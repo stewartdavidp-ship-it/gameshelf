@@ -547,8 +547,8 @@
       ".write": "auth != null"
     },
     "users": {
-      ".read": "auth != null",
       "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
         ".write": "auth != null && auth.uid === $uid"
       }
     },
@@ -572,6 +572,10 @@
       "$reportId": {
         ".write": "auth != null && !data.exists()"
       }
+    },
+    "health": {
+      ".read": "data.child('ok').val() === true",
+      ".write": false
     }
   }
 }
