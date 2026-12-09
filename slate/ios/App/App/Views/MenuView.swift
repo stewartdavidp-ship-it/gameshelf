@@ -161,12 +161,12 @@ struct HowToPlayView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                section("Goal", "Find all 8 five-letter words. The vowels are already there. Lowest score wins.")
-                section("Fill a square: free", "Tap a square, then a letter. If the word's right, it's solved. A real word that's wrong adds 1 to your Word Cost. A made-up word comes back out, with no penalty.")
-                section("Show a letter everywhere: +1", "Hold a letter until the gold ring fills. It appears in every word, and your Word Cost goes up by 1.")
-                section("Scoring", "Each word scores the Word Cost at the moment you solve it. Your score is the total. Solve words early, while the cost is low.")
-                section("Free letters (Easy)", "Solving a word shows its consonants in the other words for free. In Hard mode they stay hidden.")
-                section("The limit", "Over 50 points, or no way left to stay under 50, and the game ends.")
+                section("The goal", "Find all 8 five-letter words. The vowels are filled in. Lower score is better.")
+                section("Guessing is free", "Tap a square, then a letter. When a word is full, it's checked. A made-up word just clears, at no cost.")
+                section("What adds points", "A real word that's wrong, or a letter clue (hold a letter until the gold ring fills, and it shows in every word). Each one adds 1 point to every word you haven't solved yet. Word Cost, at the top, shows what the next word you solve will add.")
+                section("Solve early", "Words you solve before any mistakes or clues score 0.")
+                section("Easy mode", "Solve a word and its letters show up in the other words for free. Hard mode doesn't do that.")
+                section("The limit", "The game ends at 50 points, or as soon as you can't finish under 50.")
             }
             .padding(20)
         }
@@ -190,9 +190,10 @@ struct TutorialView: View {
     @State private var page = 0
 
     private let pages: [(String, String, String)] = [
-        ("8 words, vowels only", "Every day, the same eight five-letter words for everyone. The vowels are already filled in.", "square.grid.3x3.fill"),
-        ("Tap, then type: free", "Tap a square, then a letter. Your guesses cost nothing. A wrong real word adds 1 to your Word Cost.", "hand.tap.fill"),
-        ("Hold to show a letter: +1", "Stuck? Hold a letter to show it in every word. Each word scores the Word Cost when you solve it. Lowest total wins.", "hand.point.up.braille.fill"),
+        ("Find 8 words", "Eight five-letter words, the same for everyone today. The vowels are filled in for you.", "square.grid.3x3.fill"),
+        ("Lower score wins", "A wrong word or a letter clue adds 1 point to every word you haven't solved yet. So solve words early.", "arrow.down.circle.fill"),
+        ("Tap to guess, hold for a clue", "Tap a square, then a letter. Guessing is free. Hold a letter to show it in every word: that's a clue.", "hand.tap.fill"),
+        ("Easy mode helps", "Solve a word and its letters show up in the other words for free. Hard mode doesn't do that.", "sparkles"),
     ]
 
     var body: some View {

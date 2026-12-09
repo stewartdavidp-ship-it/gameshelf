@@ -135,8 +135,8 @@ struct GameView: View {
             .padding(.bottom, 8)
         } else {
             VStack(spacing: 8) {
-                Text(model.selected == nil ? "Pick a square, then a letter: free.\nHold a letter to show it in every word (+1)."
-                                           : "Tap a letter to fill the gold square — free.\nHold a letter to show it in every word (+1).")
+                Text(model.selected == nil ? "Tap a square, then a letter. Guessing is free.\nHold a letter for a clue: it shows in every word."
+                                           : "Tap a letter to fill the gold square. Guessing is free.\nHold a letter for a clue: it shows in every word.")
                     .font(.system(size: 13, design: .rounded)).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
                 KeyboardView(model: model, width: width - 16)
             }

@@ -70,6 +70,24 @@ final class TapTest: XCTestCase {
         return nil
     }
 
+    /// The first-launch tutorial: four cards, each Next changes the card, and Let's play opens the board.
+    func testTutorialWalksThrough() throws {
+        app.terminate()
+        app.launchArguments = ["-SlateDay", "2026-03-01", "-SlateReset", "-SlateNoGameCenter"]
+        app.launch()
+        let next = any("tutorial-next")
+        XCTAssertTrue(next.waitForExistence(timeout: 5), "the tutorial shows on first launch")
+        for page in 1...3 { snap("tutorial-\(page)"); tap(next, "Next on card \(page)") }
+        snap("tutorial-4")
+        XCTAssertTrue(app.buttons["Let's play"].exists || next.label == "Let's play", "the last card says Let's play")
+        tap(next, "Let's play")
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 5), "the board shows after the tutorial")
+        snap("board-hint")
+        tap(any("menu"), "menu")
+        tap(any("menu-how"), "How to play")
+        snap("how-to-play")
+    }
+
     func testEveryControlResponds() throws {
         // The board: pick a square, fill it, pick again.
         let tile = try XCTUnwrap(firstBlankTile(), "no blank square on a fresh board")
