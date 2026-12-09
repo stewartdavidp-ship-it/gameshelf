@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="version" content="1.3.3">
+    <meta name="version" content="1.3.4">
     <title>Rungs - Daily Puzzle</title>
     
     <!-- PWA Support -->
@@ -1794,14 +1794,8 @@
         return { init, signIn, signOut, isSignedIn, sync, updateUI, get currentUser() { return currentUser; } };
     })();
     </script>
-    <!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XRL2SVN0YF"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-XRL2SVN0YF');
-    </script>
+    <!-- Visit counter without cookies (GoatCounter). See /privacy -->
+    <script data-goatcounter="https://gameshelf.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
     <div class="container" style="position: relative;">
@@ -1866,7 +1860,7 @@
         </div>
 
         <footer class="footer">
-            v1.3.3 &bull; Rungs
+            v1.3.4 &bull; Rungs
         </footer>
     </div>
 
@@ -2367,7 +2361,7 @@
         // ============ END GAME SHELF INTEGRATION ============
 
         // ============ CONFIGURATION ============
-        const VERSION = '1.3.3';
+        const VERSION = '1.3.4';
         const GAME_URL = 'https://gameshelf.co/rungs/';
         const DEBUG_MODE = false; // Set to true to show test mode in menu
         

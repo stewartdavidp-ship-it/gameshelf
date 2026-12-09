@@ -1,19 +1,13 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XRL2SVN0YF"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('js', new Date());
-        gtag('config', 'G-XRL2SVN0YF');
-    </script>
+<!-- Visit counter without cookies (GoatCounter). See /privacy -->
+    <script data-goatcounter="https://gameshelf.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
     
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-    <meta name="version" content="1.17.0">
+    <meta name="version" content="1.17.1">
     <meta name="gs-app-id" content="gameshelf">
     <meta name="theme-color" content="#667eea">
     <meta name="description" content="Track your daily puzzle games, build streaks, compete with friends!">
@@ -11377,7 +11371,7 @@
             </svg>
             <div style="display: flex; flex-direction: column; line-height: 1.2;">
                 <span>Game Shelf</span>
-                <span id="header-version-badge" style="font-size: 0.55rem; color: var(--accent-orange); font-weight: 600;">v1.17.0</span>
+                <span id="header-version-badge" style="font-size: 0.55rem; color: var(--accent-orange); font-weight: 600;">v1.17.1</span>
             </div>
             <a href="https://gameshelf.co/beta/" class="beta-badge-link" target="_blank">BETA</a>
         </div>
@@ -11435,12 +11429,7 @@
             </div>
 
             <div class="settings-section" style="border-top: 1px solid var(--border); margin-top: 8px; padding-top: 16px;">
-                <a class="settings-link" href="https://gameshelf.co/terms" target="_blank">
-                    <span class="icon">📋</span>
-                    Terms of Service
-                    <span class="menu-chevron">›</span>
-                </a>
-                <a class="settings-link" href="https://gameshelf.co/privacy" target="_blank" style="margin-top: 8px;">
+                <a class="settings-link" href="https://gameshelf.co/privacy" target="_blank">
                     <span class="icon">🔒</span>
                     Privacy Policy
                     <span class="menu-chevron">›</span>
@@ -11904,9 +11893,7 @@
                 
                 <!-- Terms acknowledgment -->
                 <p style="font-size: 0.7rem; color: var(--text-muted); margin-top: 20px; text-align: center; line-height: 1.5;">
-                    By continuing, you agree to our<br>
-                    <a href="https://gameshelf.co/terms" target="_blank" style="color: var(--accent);">Terms of Service</a> 
-                    and 
+                    What Game Shelf keeps and why:<br>
                     <a href="https://gameshelf.co/privacy" target="_blank" style="color: var(--accent);">Privacy Policy</a>
                 </p>
             </div>
@@ -19220,10 +19207,13 @@
         }
         
         // ============ WHAT'S NEW SYSTEM ============
-        const APP_VERSION = '1.17.0';
+        const APP_VERSION = '1.17.1';
         { const v = document.querySelector('.settings-version'); if (v) v.textContent = 'Game Shelf v' + APP_VERSION; }
 
         const RELEASE_NOTES = {
+            '1.17.1': [
+                { icon: '🔒', title: 'No more Google Analytics', desc: 'Game Shelf now counts visits with a simple counter that sets no cookies and does not follow you. See gameshelf.co/privacy' }
+            ],
             '1.17.0': [
                 { icon: '☰', title: 'A simpler menu', desc: 'The menu now holds just what you need: change your games, theme, feedback and updates.' }
             ],
@@ -30583,7 +30573,7 @@
             // v1.10.0: Start day-change detection interval
             startDayCheckInterval();
             
-            console.log('🧩 Game Shelf PWA v1.17.0 initialized');
+            console.log('🧩 Game Shelf PWA v1.17.1 initialized');
             console.log('🌅 Day-change engine active. Current day:', _lastKnownDay);
             console.log('Setup complete:', isSetupComplete());
             console.log('Standalone:', isStandalone(), 'iOS:', isIOS());
