@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
@@ -153,6 +154,10 @@ class TapTest {
         // A message that's about to fade would count as a change, so wait for it to go first.
         waitFor("the last message to clear", 5000) { !exists("toast") }
         waitFor("$tag to appear") { exists(tag) }
+        // A control below the fold (Share, under a long story) is brought into view first, as a person would scroll to it.
+        // The scroll happens before the "before" snapshot, so moving the page never counts as the tap doing something.
+        runCatching { node(tag).performScrollTo() }
+        compose.waitForIdle()
         val before = snapshot()
         val sent = Intents.getIntents().size
         action(node(tag))
