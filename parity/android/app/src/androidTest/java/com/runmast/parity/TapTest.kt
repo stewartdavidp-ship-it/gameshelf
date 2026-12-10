@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.graphics.Bitmap
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -36,10 +37,12 @@ import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * The tap test (servicehouse phone-apps.md section 3): taps every control in Parity and fails on any tap that changes nothing.
@@ -61,9 +64,9 @@ class TapTest {
     /** Buttons that are alternatives to each other: one run can only take one path through the dialog. */
     private val alternatives = mapOf("ask-reminder-yes" to "ask-reminder-no")
 
-    private fun launch(skipLessons: Boolean = true, vararg extra: Pair<String, String>) {
+    private fun launch(skipLessons: Boolean = true, vararg extra: Pair<String, String>, at: DayKey = day, reset: Boolean = true) {
         val i = Intent(InstrumentationRegistry.getInstrumentation().targetContext, MainActivity::class.java)
-            .putExtra("parityDay", day.toString()).putExtra("parityReset", true).putExtra("parityNoGames", true)
+            .putExtra("parityDay", at.toString()).putExtra("parityReset", reset).putExtra("parityNoGames", true)
             .putExtra("paritySkipLessons", skipLessons)
         for ((k, v) in extra) i.putExtra(k, v)
         scenario = ActivityScenario.launch(i)
@@ -230,5 +233,66 @@ class TapTest {
             }
         }
         waitFor("the first practice board", 15000) { exists("chip") && text("chip").startsWith("PRACTICE") }
+    }
+    // Play's phone screenshots
+
+    /** Saves the screen as files/shots/NAME.png in the app's own storage (pulled with run-as). */
+    private fun shot(name: String) {
+        compose.waitForIdle(); Thread.sleep(800); compose.waitForIdle()
+        val ins = InstrumentationRegistry.getInstrumentation()
+        val dir = File(ins.targetContext.filesDir, "shots").apply { mkdirs() }
+        File(dir, "$name.png").outputStream().use { ins.uiAutomation.takeScreenshot().compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** A move that takes you one step further from home: the kind of slip a person makes. */
+    private fun slip(board: List<Int>, table: com.runmast.parity.engine.Table): Swap =
+        Parity.legalSwaps(board, Rules.easy).firstOrNull { table.distance(it.applied(board)) > table.distance(board) }
+            ?: table.bestMove(board)!!
+
+    private fun closeIfAsked(vararg tags: String) {
+        Thread.sleep(600); compose.waitForIdle()
+        for (t in tags) if (exists(t)) tap(t)
+    }
+
+    /**
+     * Not part of the tap test: makes the five store screenshots, and is skipped unless the run passes `-e storeShots 1`.
+     * Plays the six days before [day] first (one slip on most of them), so stats and the streak look like a real week.
+     */
+    @Test fun storeShots() {
+        assumeTrue(InstrumentationRegistry.getArguments().getString("storeShots") != null)
+        val table = Tables.get(Rules.easy)
+        for (back in 6 downTo 1) {
+            val d = day.adding(-back)
+            launch(true, "parityLevel" to "easy", at = d, reset = back == 6)
+            waitFor("the board for $d") { exists("tile-1") }
+            var b = Daily.deal(d, Rules.easy, table).board
+            if (back % 3 != 0) b = play(b, slip(b, table))
+            while (b != Parity.goal) b = play(b, table.bestMove(b)!!)
+            waitFor("the result for $d", 10000) { exists("finish") }
+            scenario.close()
+        }
+
+        launch(true, "parityLevel" to "easy", reset = false)
+        waitFor("today's board") { exists("tile-1") }
+        var b = Daily.deal(day, Rules.easy, table).board
+        b = play(b, slip(b, table))
+        repeat(2) { b = play(b, table.bestMove(b)!!) }
+        shot("1-board")
+        while (b != Parity.goal) b = play(b, table.bestMove(b)!!)
+        waitFor("the result", 10000) { exists("finish") }
+        shot("2-finish")
+
+        tap("close-finish")
+        closeIfAsked("ask-reminder-no", "suggest-no")
+        tap("menu"); tap("menu-stats")
+        shot("5-stats")
+        tap("back")
+        tap("menu-how")
+        shot("4-howto")
+        tap("play-lessons")
+        waitFor("the first lesson") { exists("lesson-title") }
+        val first = Lessons.all.first()
+        tap("tile-${first.board[first.steps.first().move.first]}")
+        shot("3-lesson")
     }
 }
