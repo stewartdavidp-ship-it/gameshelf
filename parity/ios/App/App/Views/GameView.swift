@@ -11,6 +11,7 @@ struct GameView: View {
         VStack(spacing: 12) {
             header
             if let g = model.game {
+                if !g.kind.isDaily && !g.kind.isLesson { todayButton }
                 if let l = model.lesson { lessonHeader(l) } else { hero(g) }
                 BoardView(model: model)
                     .aspectRatio(1, contentMode: .fit)
@@ -66,11 +67,34 @@ struct GameView: View {
         switch g.kind {
         case .starter:
             let s = store.stats.starterStep
-            return s >= Level.starterLadder.count ? "STARTER · PRACTICE" : "STARTER · \(min(s + 1, Level.starterLadder.count)) OF \(Level.starterLadder.count)"
-        case .daily(let d): return "\(g.rules.label.uppercased()) · \(Daily.dayNames[d.weekday].prefix(3).uppercased())"
-        case .free: return "\(g.rules.label.uppercased()) · FREE"
+            return s >= Level.starterLadder.count ? "PRACTICE" : "PRACTICE · \(min(s + 1, Level.starterLadder.count)) OF \(Level.starterLadder.count)"
+        case .daily(let d): return "TODAY #\(Daily.number(for: d)) · \(g.rules.label.uppercased())"
+        case .free: return "PRACTICE · \(g.rules.label.uppercased()) · FREE"
         case .lesson: return ""
         }
+    }
+
+    /// On practice and free boards: the way to today's puzzle, big enough that nobody wonders which board they're on.
+    private var todayButton: some View {
+        let t = model.today
+        return Button { model.playToday() } label: {
+            HStack(spacing: 8) {
+                Image(systemName: t.done ? "checkmark.circle.fill" : "calendar").font(.system(size: 16, weight: .semibold))
+                Text(t.done ? "Today’s puzzle: done" : "Play today’s puzzle").font(Theme.text(16, .bold))
+                Text("#\(t.number) · par \(t.par)").font(Theme.text(13)).opacity(0.8)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.system(size: 13, weight: .bold))
+            }
+            .lineLimit(1)
+            .foregroundStyle(t.done ? Theme.ok : Theme.bgDeep)
+            .padding(.horizontal, 14)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(t.done ? Theme.ok.opacity(0.14) : Theme.accent, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(t.done ? Theme.ok : .clear))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(t.done ? "Today’s puzzle, number \(t.number): done. See your result" : "Play today’s puzzle, number \(t.number), \(t.rules.label), par \(t.par)")
+        .accessibilityIdentifier("play-today")
     }
 
     private func hero(_ g: Game) -> some View {

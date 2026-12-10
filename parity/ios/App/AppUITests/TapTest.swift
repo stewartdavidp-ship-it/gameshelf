@@ -112,8 +112,10 @@ final class TapTest: XCTestCase {
         }
         XCTAssertEqual(moves, 4, "four lesson moves (sideways; up and down, then a sum-10 trade; the 5's jump)")
         XCTAssertTrue(any("chip").waitForExistence(timeout: 5), "a real board follows the lessons")
-        XCTAssertTrue(any("chip").label.hasPrefix("STARTER"), "new players start on Starter")
+        XCTAssertTrue(any("chip").label.hasPrefix("PRACTICE"), "new players start on a practice board")
         snap("after-lessons")
+        tap(any("play-today"), "play today's puzzle")
+        XCTAssertEqual(any("chip").label, "TODAY #7 · EASY", "the button goes to today's Easy board")
     }
 
     func testSkipLessons() throws {
@@ -175,7 +177,7 @@ final class TapTest: XCTestCase {
         tap(any("haptics-toggle"), "haptics switch", at: CGVector(dx: 0.94, dy: 0.5))
         tap(any("haptics-toggle"), "haptics switch back", at: CGVector(dx: 0.94, dy: 0.5))
         tap(any("menu-done"), "done")
-        XCTAssertTrue(any("chip").label.hasPrefix("EASY · MON"), "today's Easy board: \(any("chip").label)")
+        XCTAssertEqual(any("chip").label, "TODAY #7 · EASY", "today's Easy board")
         XCTAssertEqual(any("distance").label.prefix(2), "10", "Monday's Easy board is 10 moves")
         snap("6-easy-daily")
 
@@ -189,15 +191,22 @@ final class TapTest: XCTestCase {
         snap("8-share")
         // Close the share sheet with its own Close button.
         let close = app.buttons["Close"].firstMatch
-        if close.waitForExistence(timeout: 4) { close.tap() } else { app.swipeDown(velocity: .fast) }
-        XCTAssertTrue(any("close-finish").waitForExistence(timeout: 4), "the share sheet closes")
-        sleep(1)
+        for _ in 0..<4 where close.waitForExistence(timeout: 3) {
+            sleep(1)   // let the sheet finish sliding in, or the tap lands on nothing
+            if close.isHittable { close.tap() }
+            if close.waitForNonExistence(timeout: 3) { break }
+        }
+        XCTAssertFalse(close.exists, "the share sheet closes")
+        XCTAssertTrue(any("close-finish").waitForExistence(timeout: 4))
         tap(any("close-finish"), "back to the board")
 
         // A free board from the menu.
         tap(any("menu"), "menu again")
         tap(any("play-free"), "new free board")
         XCTAssertTrue(any("chip").label.hasSuffix("FREE"))
+        XCTAssertTrue(any("play-today").label.contains("done"), "the button says today's puzzle is done")
+        tap(any("play-today"), "today's puzzle, done")
+        XCTAssertTrue(any("see-results").waitForExistence(timeout: 4), "it opens the finished board")
         print("TAP TEST: \(taps) taps, all responded")
     }
 }
