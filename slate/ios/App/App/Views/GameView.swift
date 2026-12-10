@@ -1,0 +1,207 @@
+import SwiftUI
+
+struct GameView: View {
+    @ObservedObject var model: GameModel
+    @ObservedObject var store: Store
+    @State private var showMenu = false
+    @State private var showStats = false
+    @State private var showTutorial = false
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            // Tiles as big as fit: 5 tiles + the score column across, and the board's share of the height.
+            let byWidth = (width - 48) / 5.9 - 6
+            let byHeight = (geo.size.height - 360) / 8.9
+            let tile = max(34, min(58, byWidth, byHeight))
+            VStack(spacing: 0) {
+                header
+                pills.padding(.top, 10)
+                if model.isPractice { practiceBar.padding(.top, 8) }
+                Spacer(minLength: 8)
+                BoardView(model: model, tileSize: tile)
+                    .padding(.leading, tile * 0.9 + tile * 0.13)   // balance the score column on the right
+                Spacer(minLength: 8)
+                footer(width: width)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 6)
+            .frame(width: width, height: geo.size.height)
+        }
+        .background(SlateBackground())
+        .overlay(alignment: .top) { toast }
+        .overlay { ChalkDust(trigger: model.celebrate).allowsHitTesting(false) }
+        .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]) }
+        .sheet(isPresented: $showMenu) { MenuView(model: model, store: store) }
+        .sheet(isPresented: $showStats) { NavigationStack { StatsView(store: store) } .presentationDetents([.medium, .large]) }
+        .fullScreenCover(isPresented: $showTutorial) { TutorialView { store.tutorialDone = true; showTutorial = false } }
+        .onAppear {
+            Haptics.shared.prepare()
+            if !store.tutorialDone && !ProcessInfo.processInfo.arguments.contains("-SlateSkipTutorial") { showTutorial = true }
+        }
+        .onChange(of: phase) { _, p in if p == .active { model.refreshDay() } }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("SLATE")
+                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .tracking(4)
+                    .foregroundStyle(Theme.chalk)
+                    .shadow(color: Theme.chalk.opacity(0.18), radius: 9)
+                Text(subtitle)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded)).tracking(1.5)
+                    .foregroundStyle(Theme.muted)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            HStack(spacing: 10) {
+                circleButton(model.streak > 0 ? "flame.fill" : "chart.bar.fill", label: "Statistics", id: "stats") { showStats = true }
+                circleButton("trophy.fill", label: "Leaderboards", id: "leaderboards") { GameCenter.shared.showLeaderboards() }
+                circleButton("ellipsis", label: "Menu", id: "menu") { showMenu = true }
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private var subtitle: String {
+        let f = DateFormatter(); f.dateFormat = "MMM d"
+        return "\(f.string(from: model.game.day.date()).uppercased()) · #\(model.game.puzzleNumber)"
+    }
+
+    private func circleButton(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(symbol == "flame.fill" ? Color.orange : Color(white: 0.82))
+                .frame(width: 40, height: 40)
+                .background(.white.opacity(0.07), in: Circle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+
+    private var pills: some View {
+        HStack(spacing: 8) {
+            pill("SCORE", "\(model.game.score)", Theme.chalk)
+            pill("WORDS", "\(model.game.wordsCompleted)/8", Theme.chalk)
+            pill("WORD COST", "\(model.game.consonantCount)", Theme.gold)
+        }
+    }
+
+    private func pill(_ title: String, _ value: String, _ color: Color) -> some View {
+        VStack(spacing: 1) {
+            Text(title).font(.system(size: 10.5, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Theme.muted)
+            Text(value).font(.system(size: 21, weight: .heavy, design: .rounded)).foregroundStyle(color)
+                .contentTransition(.numericText())
+                .animation(.spring, value: value)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 6)
+        .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    private var practiceBar: some View {
+        HStack {
+            Image(systemName: "clock.arrow.circlepath")
+            Text("Practice · doesn't count")
+            Spacer()
+            Button("Back to today") { model.backToToday() }.fontWeight(.bold).accessibilityIdentifier("back-to-today")
+        }
+        .font(.system(size: 14, weight: .medium, design: .rounded))
+        .foregroundStyle(Theme.gold)
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .card()
+    }
+
+    @ViewBuilder private func footer(width: CGFloat) -> some View {
+        if model.game.over {
+            VStack(spacing: 12) {
+                Text(model.game.won ? "Solved · score \(model.game.score)" : "Not this time")
+                    .font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(Theme.chalk)
+                if !model.isPractice { NextPuzzleCountdown() }
+                Button { model.showFinish = true } label: {
+                    Text("See results").font(.system(size: 18, weight: .heavy, design: .rounded))
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .foregroundStyle(Color(red: 0.14, green: 0.11, blue: 0.04))
+                        .background(LinearGradient(colors: [Theme.gold, Theme.goldDeep], startPoint: .top, endPoint: .bottom),
+                                    in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .accessibilityIdentifier("see-results")
+            }
+            .padding(.bottom, 8)
+        } else {
+            VStack(spacing: 8) {
+                Text(model.selected == nil ? "Tap a square, then a letter. Guessing is free.\nHold a letter for a clue: it shows in every word."
+                                           : "Tap a letter to fill the gold square. Guessing is free.\nHold a letter for a clue: it shows in every word.")
+                    .font(.system(size: 13, design: .rounded)).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
+                KeyboardView(model: model, width: width - 16)
+            }
+        }
+    }
+
+    @ViewBuilder private var toast: some View {
+        if let t = model.toast {
+            Text(t.text)
+                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .foregroundStyle(t.tone == .bad ? Color(red: 1, green: 0.85, blue: 0.82) : t.tone == .good ? Theme.good : Theme.chalk)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.1)))
+                .padding(.top, 4)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .id(t.id)
+                .accessibilityIdentifier("toast")
+                .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+}
+
+struct NextPuzzleCountdown: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let cal = Calendar.current
+            let next = cal.startOfDay(for: cal.date(byAdding: .day, value: 1, to: ctx.date)!)
+            let s = Int(next.timeIntervalSince(ctx.date))
+            Text("Next Slate in \(s / 3600)h \(s % 3600 / 60)m \(s % 60)s")
+                .font(.system(size: 14, weight: .medium, design: .rounded).monospacedDigit())
+                .foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+/// Chalk dust that bursts across the screen on a win.
+struct ChalkDust: View {
+    let trigger: Int
+    @State private var start: Date?
+
+    var body: some View {
+        TimelineView(.animation(paused: start == nil)) { ctx in
+            Canvas { g, size in
+                guard let start else { return }
+                let t = ctx.date.timeIntervalSince(start)
+                guard t < 2.2 else { return }
+                var rng = SplitMix(seed: UInt64(trigger) &* 977)
+                for _ in 0..<140 {
+                    let angle = Double(rng.next() % 6283) / 1000
+                    let speed = 120 + Double(rng.next() % 520)
+                    let size0 = 2 + Double(rng.next() % 5)
+                    let origin = CGPoint(x: size.width / 2, y: size.height * 0.42)
+                    let x = origin.x + cos(angle) * speed * t
+                    let y = origin.y + sin(angle) * speed * t + 260 * t * t
+                    let alpha = max(0, 1 - t / 2.2)
+                    let gold = rng.next() % 4 == 0
+                    g.fill(Path(ellipseIn: CGRect(x: x, y: y, width: size0, height: size0)),
+                           with: .color((gold ? Theme.gold : Theme.chalk).opacity(alpha)))
+                }
+            }
+        }
+        .onChange(of: trigger) { _, _ in
+            start = Date()
+            Task { try? await Task.sleep(for: .seconds(2.3)); start = nil }
+        }
+    }
+}
