@@ -1,0 +1,32 @@
+<!DOCTYPE html><!-- Word Boxing's Google Play feature graphic, 1024x500. Same look as icon.html. Render: Chrome --headless --screenshot --window-size=1024,500 --><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1024px;height:500px;overflow:hidden}
+.bg{width:1024px;height:500px;position:relative;overflow:hidden;background:radial-gradient(700px 520px at 30% 20%,#E23A57,#C41E3A 55%,#7E0E22)}
+.rope{position:absolute;left:-10px;right:-10px;height:9px;border-radius:5px;background:#F3E7C7}
+.txt{position:absolute;left:70px;top:92px;z-index:1}
+h1{margin:0;font:900 96px/.98 ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;letter-spacing:.04em;color:#FFF6E2;text-shadow:0 5px 0 rgba(90,6,22,.55)}
+p{margin:22px 0 0;font:700 29px/1.3 -apple-system,"Segoe UI",Roboto,sans-serif;color:#FFE1D9}
+.rows{position:absolute;right:66px;top:300px;z-index:1;display:grid;gap:12px}
+.r{display:flex;gap:9px}
+.t{width:54px;height:58px;border-radius:12px;display:flex;align-items:center;justify-content:center;font:900 34px ui-rounded,"SF Pro Rounded",-apple-system,sans-serif}
+.o{background:#FFF6E2;color:#7E0E22;box-shadow:0 4px 0 #9A1430}
+.h{background:rgba(60,0,12,.45);box-shadow:inset 0 3px 8px rgba(0,0,0,.45)}
+.k{background:linear-gradient(#F7D774,#C9962A);color:#5a3a00;box-shadow:0 4px 0 #8a6416}
+svg{position:absolute;right:120px;top:22px;z-index:1}
+</style></head><body><div class="bg">
+<div class="rope" style="top:392px;opacity:.32"></div><div class="rope" style="top:420px;opacity:.22"></div><div class="rope" style="top:448px;opacity:.13"></div>
+<div class="txt"><h1>WORD<br>BOXING</h1><p>Guess their word before<br>they guess yours.</p></div>
+<svg width="300" height="290" viewBox="-150 -140 300 290"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F7D774"/><stop offset="100%" stop-color="#C9962A"/></linearGradient></defs>
+<g transform="rotate(-12) scale(.95)">
+<ellipse cx="6" cy="14" rx="112" ry="102" fill="#000" opacity="0.22"/>
+<ellipse cx="0" cy="0" rx="110" ry="100" fill="url(#gold)"/>
+<ellipse cx="-90" cy="-40" rx="40" ry="55" fill="url(#gold)" transform="rotate(-30 -90 -40)"/>
+<rect x="-50" y="70" width="100" height="56" rx="10" fill="#F3EEDF"/>
+<rect x="-50" y="84" width="100" height="9" fill="#C41E3A" opacity="0.55"/>
+<path d="M-60 -20 Q0 20 60 -20" stroke="#9A1430" stroke-width="8" fill="none" opacity="0.45" stroke-linecap="round"/>
+<path d="M-50 20 Q0 50 50 20" stroke="#9A1430" stroke-width="6" fill="none" opacity="0.32" stroke-linecap="round"/>
+<ellipse cx="-30" cy="-55" rx="38" ry="16" fill="#fff" opacity="0.28" transform="rotate(-18 -30 -55)"/></g></svg>
+<div class="rows"><div class="r" id="a"></div></div>
+</div>
+<script>
+const a=document.getElementById("a");[..."C_A_E"].forEach((c,i)=>{const d=document.createElement("div");d.className="t "+(c==="_"?"h":(i===4?"k":"o"));d.textContent=c==="_"?"":c;a.appendChild(d)});
+</script></body></html>
