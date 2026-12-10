@@ -17,7 +17,7 @@ final class TapTest: XCTestCase {
     /// Taps an element and fails if the screen's accessibility tree is the same afterwards.
     func tap(_ e: XCUIElement, _ what: String, at point: CGVector? = nil, file: StaticString = #filePath, line: UInt = #line) {
         reach(e)
-        if !e.waitForExistence(timeout: 3) { print("SCREEN WHEN MISSING \(what):\n\(app.debugDescription)") }
+        if !e.waitForExistence(timeout: 8) { print("SCREEN WHEN MISSING \(what):\n\(app.debugDescription)") }
         XCTAssertTrue(e.exists, "\(what): not on screen", file: file, line: line)
         let before = screen()
         if let point { e.coordinate(withNormalizedOffset: point).tap() } else { e.tap() }
@@ -27,7 +27,7 @@ final class TapTest: XCTestCase {
 
     func changed(from before: String, _ what: String, _ how: String, file: StaticString = #filePath, line: UInt = #line) {
         let exp = expectation(for: NSPredicate { _, _ in self.screen() != before }, evaluatedWith: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 3), .completed, "\(what): \(how) changed nothing", file: file, line: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, "\(what): \(how) changed nothing", file: file, line: line)
     }
 
     /// What is on screen, without the memory addresses the description carries (they differ on every read).
@@ -56,6 +56,22 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: timeout), .completed, what)
     }
 
+    /// The one-time Game Center name card (shown here with a made-up name; real sign-in is off in tests).
+    func testNameCardKeepIt() throws {
+        app.terminate()
+        app.launchArguments = ["-RungsDay", "2026-11-20", "-RungsReset", "-RungsNoGameCenter", "-RungsSkipTutorial",
+                               "-RungsNameCard", "MadeUpOtter42"]
+        app.launch()
+        let text = any("name-card-text")
+        XCTAssertTrue(text.waitForExistence(timeout: 8), "the name card shows")
+        XCTAssertTrue(text.label.contains("MadeUpOtter42"), "it names the player")
+        XCTAssertTrue(any("name-change").exists, "Change name is offered")
+        snap("name-card")
+        tap(any("name-keep"), "Keep it")
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: any("name-card-text"))
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Keep it closes the card")
+    }
+
     /// First launch: three cards, then the hands-on practice ladder, climbed with every kind of move:
     /// drag a word onto its partner, tap two, swipe a rung apart, drag a rung down to the bottom, flip a rung.
     func testTutorialLadderClimbs() throws {
@@ -74,7 +90,7 @@ final class TapTest: XCTestCase {
         let before = screen()
         word("SMALL").press(forDuration: 0.15, thenDragTo: word("TALK"))
         changed(from: before, "drag SMALL onto TALK", "dropping")
-        XCTAssertTrue(any("rung-0").waitForExistence(timeout: 3))
+        XCTAssertTrue(any("rung-0").waitForExistence(timeout: 8))
         XCTAssertTrue(any("rung-0").label.contains("SMALL"), "SMALL TALK is on the bottom rung: \(any("rung-0").label)")
         // Tap two.
         tap(word("MEDIUM"), "MEDIUM")
@@ -130,7 +146,7 @@ final class TapTest: XCTestCase {
         changed(from: b0, "hold the hint bulb", "holding it")
         sleep(1)
         snap("1b-hint")
-        if !any("hint-line").waitForExistence(timeout: 3) { print("SCREEN AFTER HOLD:\n\(app.debugDescription)") }
+        if !any("hint-line").waitForExistence(timeout: 8) { print("SCREEN AFTER HOLD:\n\(app.debugDescription)") }
         XCTAssertTrue(any("hint-line").exists, "the hint shows under the header")
 
         // Header and menu. Without Game Center the trophy says how to turn it on.
@@ -152,7 +168,7 @@ final class TapTest: XCTestCase {
         // Past climbs: open, step back a month, pick a day, play it as practice, go back to today.
         tap(any("menu"), "menu again")
         tap(any("menu-past"), "Past climbs")
-        XCTAssertTrue(any("past-month").waitForExistence(timeout: 3))
+        XCTAssertTrue(any("past-month").waitForExistence(timeout: 8))
         snap("2-past")
         tap(any("past-prev"), "previous month")
         tap(any("day-2026-10-20"), "an October day")

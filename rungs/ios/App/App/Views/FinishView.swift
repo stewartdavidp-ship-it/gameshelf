@@ -4,6 +4,7 @@ struct FinishView: View {
     @ObservedObject var model: GameModel
     @ObservedObject var store: Store
     @ObservedObject private var reminders = Reminders.shared
+    @ObservedObject private var gameCenter = GameCenter.shared
     @Environment(\.dismiss) private var dismiss
     @State private var sharing: ShareItems?
 
@@ -103,7 +104,7 @@ struct FinishView: View {
     }
 
     private var standingDetail: String {
-        if !GameCenter.shared.signedIn { return "Sign in to Game Center to see where you placed" }
+        if !gameCenter.signedIn { return "Sign in to Game Center to see where you placed" }
         guard let s = model.standing else { return "Game Center · fewest tries" }
         return "Game Center · \(s.players.formatted()) players"
     }
@@ -215,3 +216,4 @@ struct LadderQuestionView: View {
         .accessibilityIdentifier("ladder-question")
     }
 }
+
