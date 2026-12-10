@@ -55,13 +55,16 @@ fun FinishSheet(model: GameModel, reminderOn: Boolean, reminderTime: String, onR
             model.suggestion?.let { SuggestionBox(model, it) }
             if (g.kind.isDaily) {
                 Column(Modifier.fillMaxWidth().panel()) {
-                    val s = model.standing
-                    InfoRow("🏆", "Today’s leaderboard",
-                        if (s != null) "Google Play Games, today" else "Google Play Games: tap to see where you placed",
-                        Modifier.clickable(onClick = onLeaderboards).testTag("finish-leaderboard")) {
-                        if (s != null) Text("#${s.rank} of ${s.players}", fontWeight = FontWeight.Bold, color = PColors.ok)
+                    // Only once Play Games is set up for Parity: until then the row would lead nowhere.
+                    if (model.playGames.configured) {
+                        val s = model.standing
+                        InfoRow("🏆", "Today’s leaderboard",
+                            if (s != null) "Google Play Games, today" else "Google Play Games: tap to see where you placed",
+                            Modifier.clickable(onClick = onLeaderboards).testTag("finish-leaderboard")) {
+                            if (s != null) Text("#${s.rank} of ${s.players}", fontWeight = FontWeight.Bold, color = PColors.ok)
+                        }
+                        HorizontalDivider(color = PColors.line)
                     }
-                    HorizontalDivider(color = PColors.line)
                     val n = stats.liveStreak(model.today)
                     InfoRow("🔥", if (n <= 1) (if (n == 1) "1-day streak" else "No streak right now") else "$n-day streak",
                         "Best: ${stats.maxStreak} ${if (stats.maxStreak == 1) "day" else "days"}")

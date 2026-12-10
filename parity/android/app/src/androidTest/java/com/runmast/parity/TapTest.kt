@@ -178,7 +178,7 @@ class TapTest {
         tap("close-finish")
         tap("ask-reminder-no")
         tap("see-results")
-        tap("finish-leaderboard")
+        if (exists("finish-leaderboard")) tap("finish-leaderboard")  // shown only once Play Games is set up
         tap("reminder-switch"); tap("reminder-switch")
         tap("share")
         tap("finish-next")
