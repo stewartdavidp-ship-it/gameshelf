@@ -370,9 +370,11 @@ private fun Key(letter: Char, size: Dp, used: Boolean, model: GameModel) {
             .drawBehind { if (!pressing) drawRoundRect(Color.Black.copy(alpha = 0.5f), topLeft = Offset(0f, 2.dp.toPx()), cornerRadius = CornerRadius(10.dp.toPx())) }
             .clip(RoundedCornerShape(10.dp))
             .background(Brush.verticalGradient(if (pressing) listOf(SlateColors.gold, SlateColors.goldDeep) else listOf(Color(0xFF3A444D), Color(0xFF30383F)))))
-        Canvas(Modifier.fillMaxSize().padding((-3).dp)) {
-            if (pressing) drawRoundRect(SlateColors.gold, size = Size(this.size.width, this.size.height), cornerRadius = CornerRadius(12.dp.toPx()),
-                style = Stroke(3.dp.toPx(), cap = StrokeCap.Round), alpha = progress.value)
+        Canvas(Modifier.fillMaxSize()) {
+            // The ring sits just outside the key (a negative padding would crash Compose).
+            val o = 3.dp.toPx()
+            if (pressing) drawRoundRect(SlateColors.gold, topLeft = Offset(-o, -o), size = Size(this.size.width + 2 * o, this.size.height + 2 * o),
+                cornerRadius = CornerRadius(12.dp.toPx()), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round), alpha = progress.value)
         }
         Text(letter.toString(), fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.ExtraBold,
             color = if (pressing) Color(0xFF29240F) else Color(0xFFF0F0F0))
