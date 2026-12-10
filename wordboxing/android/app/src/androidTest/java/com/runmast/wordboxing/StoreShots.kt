@@ -102,7 +102,7 @@ class StoreShots {
                     // letter that splits them best, and the knockout once one word is left.
                     val open = ('A'..'Z').filter(::keyOpen).toSet()
                     val fits = Words.shared.everyday.filter { w ->
-                        (0 until 5).all { i -> shown[i]?.let { it == w[i] } ?: (w[i] in open) }
+                        (0 until 5).all { i -> shown[i]?.let { it[0] == w[i] } ?: (w[i] in open) }
                     }
                     if (fits.size == 1 || null !in shown) {
                         val target = fits.firstOrNull() ?: shown.joinToString("")
