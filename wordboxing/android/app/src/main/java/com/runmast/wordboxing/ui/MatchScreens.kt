@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -151,7 +152,7 @@ fun PlanWordsScreen(corner: Corner, name: String, haptics: Haptics, onDone: (Lis
             for (r in 0 until 3) {
                 val w = words[r]
                 Row(Modifier.clip(RoundedCornerShape(14.dp)).background(if (row == r) Color.White.copy(alpha = 0.06f) else Color.Transparent)
-                    .clickable(role = Role.Button) { row = r; haptics.tick() }.testTag("plan-row-$r").padding(8.dp),
+                    .selectable(selected = row == r, role = Role.Tab) { row = r; haptics.tick() }.testTag("plan-row-$r").padding(8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("R${r + 1}", style = WB.label(12.sp), color = if (row == r) WB.gold else WB.muted, modifier = Modifier.width(26.dp))
                     TileRow((0 until 5).map { w.getOrNull(it) }, (0 until 5).map { i ->
