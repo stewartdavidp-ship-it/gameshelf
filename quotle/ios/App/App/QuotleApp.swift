@@ -22,6 +22,14 @@ struct QuotleApp: App {
             GameView(model: model, store: store, source: source)
                 .preferredColorScheme(.dark)
                 .tint(Theme.gold)
+                .onAppear {
+                    #if DEBUG
+                    let args = ProcessInfo.processInfo.arguments
+                    if let i = args.firstIndex(of: "-QuotleNameCard"), i + 1 < args.count {
+                        GameCenter.shared.showNameCardForTesting(args[i + 1])
+                    }
+                    #endif
+                }
         }
         .onChange(of: phase) { _, p in
             guard p == .active else { return }

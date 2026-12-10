@@ -96,21 +96,33 @@ final class GameCenter: ObservableObject {
 
     /// Once per phone, across every Game Shelf game: the name the player shows as, with a way to change it.
     private func askNameOnce() {
-        let defaults = Self.sharedDefaults
-        guard Self.shouldAskName(defaults), let name = playerName, !name.isEmpty else { return }
+        guard Self.shouldAskName(Self.sharedDefaults), let name = playerName, !name.isEmpty else { return }
+        presentNameCard(name)
+    }
+
+    nonisolated static func markNameAsked(_ defaults: UserDefaults) { defaults.set(true, forKey: nameAskedKey) }
+
+    /// Same card as Slate's (gameshelf PR 70), in Quotle's look. Answered with a button, so it can't be swiped away.
+    private func presentNameCard(_ name: String) {
         let card = UIHostingController(rootView: NameCard(name: name, change: { [weak self] in
-            defaults.set(true, forKey: Self.nameAskedKey)
+            Self.markNameAsked(Self.sharedDefaults)
             Self.dismissTop { self?.showProfile() }
         }, keep: {
-            defaults.set(true, forKey: Self.nameAskedKey)
+            Self.markNameAsked(Self.sharedDefaults)
             Self.dismissTop {}
         }))
         card.view.backgroundColor = .clear
+        card.overrideUserInterfaceStyle = .dark
+        card.isModalInPresentation = true
         card.modalPresentationStyle = .pageSheet
         card.sheetPresentationController?.detents = [.medium()]
-        card.sheetPresentationController?.prefersGrabberVisible = true
         Self.present(card)
     }
+
+    #if DEBUG
+    /// -QuotleNameCard <name>: shows the card with a made-up name, for the UI test (real sign-in is off in tests).
+    func showNameCardForTesting(_ name: String) { presentNameCard(name) }
+    #endif
 
     /// Apple's own profile screen, where the nickname is changed.
     private func showProfile() {
@@ -188,16 +200,17 @@ struct NameCard: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            Image(systemName: "person.crop.circle").font(.system(size: 40)).foregroundStyle(Theme.gold).padding(.top, 26)
-            Text("You're signed in to Game Center").font(Theme.serif(22)).foregroundStyle(Theme.text)
+            Image(systemName: "person.crop.circle.badge.checkmark").font(.system(size: 46)).foregroundStyle(Theme.gold)
+                .padding(.top, 28)
+            Text("Your leaderboard name").font(Theme.serif(23)).foregroundStyle(Theme.text)
             (Text("On leaderboards you'll appear as ") + Text(name).bold().foregroundColor(Theme.gold) + Text("."))
-                .font(Theme.body(16)).foregroundStyle(Theme.text.opacity(0.9)).multilineTextAlignment(.center)
-                .accessibilityIdentifier("gc-name")
-            Text("Apple picks a name if you never chose one. You can change it any time.")
-                .font(Theme.body(13.5)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            Button(action: change) { Text("Change name").goldButton() }.accessibilityIdentifier("gc-change-name").padding(.top, 6)
+                .font(Theme.body(17)).foregroundStyle(Theme.text.opacity(0.9)).multilineTextAlignment(.center)
+                .padding(.horizontal, 6)
+                .accessibilityIdentifier("name-card-text")
+            Spacer(minLength: 0)
+            Button(action: change) { Text("Change name").goldButton() }.accessibilityIdentifier("name-change")
             Button("Keep it", action: keep).font(Theme.body(16, .medium)).foregroundStyle(Theme.muted)
-                .accessibilityIdentifier("gc-keep-name")
+                .accessibilityIdentifier("name-keep").padding(.bottom, 16)
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 26)

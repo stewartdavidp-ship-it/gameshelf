@@ -212,7 +212,7 @@ final class GameTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: suite) }
         XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked")
         XCTAssertTrue(GameCenter.shouldAskName(defaults))
-        defaults.set(true, forKey: GameCenter.nameAskedKey)
+        GameCenter.markNameAsked(defaults)
         XCTAssertFalse(GameCenter.shouldAskName(defaults))
     }
 }

@@ -170,11 +170,22 @@ final class GameModel: ObservableObject {
 
     // MARK: The end
 
+    /// What to send Game Center once the results are on screen (set by finish, run by resultsShown).
+    private var pendingGameCenter: (() -> Void)?
+
+    /// The results sheet appeared: now Game Center may sign in (and show Apple's screen, if it needs to).
+    func resultsShown() {
+        guard let pending = pendingGameCenter else { return }
+        pendingGameCenter = nil
+        Task { try? await Task.sleep(for: .milliseconds(600)); pending() }
+    }
+
     private func finish() {
         showPicker = false
         if game.practice {
             store.practiceStats.record(game)
-            GameCenter.shared.finished(game, stats: store.stats)  // signs in; a practice game sends no score
+            let g = game, stats = store.stats
+            pendingGameCenter = { GameCenter.shared.finished(g, stats: stats) }  // signs in; a practice game sends no score
         } else {
             store.stats.record(game)
             store.saveFinished(game)
@@ -183,9 +194,13 @@ final class GameModel: ObservableObject {
             savedForShelf = ShelfStore.save(ShelfStore.payload(for: game, stats: store.stats, version: AppInfo.version))
             Task { await Reminders.shared.reschedule(playedToday: true, streak: store.stats.currentStreak) }
             let mode = game.mode
-            // Game Center signs in here, after the first finished game, not at launch (David, 2026-12-09).
-            GameCenter.shared.finished(game, stats: store.stats) { [weak self] in
-                Task { self?.standing = await GameCenter.shared.todayStanding(mode: mode) }
+            // Game Center signs in after the first finished game, not at launch (David, 2026-12-09), and only once the
+            // results are up: Apple's sign-in screen shown first would stop SwiftUI showing them (Rungs; Slate PR 73).
+            let g = game, stats = store.stats
+            pendingGameCenter = { [weak self] in
+                GameCenter.shared.finished(g, stats: stats) {
+                    Task { self?.standing = await GameCenter.shared.todayStanding(mode: mode) }
+                }
             }
         }
         if game.won {
