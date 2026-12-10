@@ -70,6 +70,21 @@ final class TapTest: XCTestCase {
         return nil
     }
 
+    /// The one-time Game Center name card (shown here with a made-up name; real sign-in is off in tests).
+    func testNameCardKeepIt() throws {
+        app.terminate()
+        app.launchArguments = ["-SlateDay", "2026-03-01", "-SlateReset", "-SlateNoGameCenter", "-SlateSkipTutorial",
+                               "-SlateNameCard", "MadeUpOtter42"]
+        app.launch()
+        let text = any("name-card-text")
+        XCTAssertTrue(text.waitForExistence(timeout: 5), "the name card shows")
+        XCTAssertTrue(text.label.contains("MadeUpOtter42"), "it names the player")
+        XCTAssertTrue(any("name-change").exists, "Change name is offered")
+        snap("name-card")
+        tap(any("name-keep"), "Keep it")
+        XCTAssertFalse(any("name-card-text").waitForExistence(timeout: 2), "Keep it closes the card")
+    }
+
     /// The first-launch tutorial: four cards, each Next changes the card, and Let's play opens the board.
     func testTutorialWalksThrough() throws {
         app.terminate()
