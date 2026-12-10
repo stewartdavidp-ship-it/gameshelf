@@ -7,6 +7,13 @@ on:
     paths:
       - '.github/servicehouse/features.py'
       - '.github/workflows/same-on-every-platform.yml'
+      - 'app/android/**'
+      - 'app/catalog.json'
+      - 'app/features.json'
+      - 'app/index.html'
+      - 'app/ios/**'
+      - 'app/manifest.json'
+      - 'app/sw.js'
       - 'slate/android/**'
       - 'slate/features.json'
       - 'slate/index.html'
