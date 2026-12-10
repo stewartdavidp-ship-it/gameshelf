@@ -22,6 +22,7 @@ struct QuotleApp: App {
             GameView(model: model, store: store, source: source)
                 .preferredColorScheme(.dark)
                 .tint(Theme.gold)
+                .onOpenURL { url in if Quotle.isTodayURL(url) { model.openToday() } }
                 .onAppear {
                     #if DEBUG
                     let args = ProcessInfo.processInfo.arguments

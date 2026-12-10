@@ -186,5 +186,21 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Keep it closes the card")
     }
 
+    /// The Game Shelf app opens Quotle at gameshelf-quotle://today: from the background, it comes up on today's quote.
+    func testGameShelfLinkOpensToday() throws {
+        XCTAssertTrue(any("quote").waitForExistence(timeout: 10), "today's quote shows at launch")
+        // Another app in front (the Home button doesn't send an app away on the iPhone Duo simulator), then the link,
+        // opened by the system as the Game Shelf app opens it.
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        settings.activate()
+        XCTAssertTrue(settings.wait(for: .runningForeground, timeout: 10), "Settings came to the front")
+        XCUIDevice.shared.system.open(URL(string: "gameshelf-quotle://today")!)
+        let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Open"]
+        if allow.waitForExistence(timeout: 3) { allow.tap() }  // iOS asks "Open in Quotle?" the first time
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10), "the link brought Quotle back")
+        XCTAssertTrue(any("quote").waitForExistence(timeout: 5), "on today's quote")
+        XCTAssertTrue(app.staticTexts["MAR 1 · #53 · EASY"].exists, "today's (the test's) quote, not a practice day")
+    }
+
     func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
 }
