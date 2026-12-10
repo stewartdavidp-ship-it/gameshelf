@@ -13,6 +13,12 @@ on:
       - 'slate/ios/**'
       - 'slate/manifest.json'
       - 'slate/sw.js'
+      - 'wordboxing/android/**'
+      - 'wordboxing/features.json'
+      - 'wordboxing/index.html'
+      - 'wordboxing/ios/**'
+      - 'wordboxing/manifest.json'
+      - 'wordboxing/sw.js'
 concurrency:
   group: same-on-every-platform-${{ github.event.pull_request.number }}
   cancel-in-progress: true
