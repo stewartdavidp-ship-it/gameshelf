@@ -302,6 +302,46 @@ final class GameModel: ObservableObject {
 
     private func persist() { if game.counts { store.saveInProgress(game) } }
 
+    #if DEBUG
+    /// Debug-only, for App Store screenshots: plays today's game as a player would, one letter per step.
+    /// `b` builds two right rungs and stops; `p` climbs with two pairs crossed (2 of 4 hold); `o` climbs with every pair
+    /// right but two rungs swapped (the ladder question opens); `n` names the ladder; `w` climbs the right ladder.
+    func playDemo(_ plan: String) {
+        let p = game.puzzle
+        func right(_ r: Int) -> [Int] { p.pairs[p.order[r]] }
+        func build(_ rungs: [[Int]]) {
+            _ = game.reset()
+            for r in rungs { game.pair(r[0], r[1]) }
+        }
+        for step in plan where !game.over {
+            switch step {
+            case "b":
+                build([right(0), right(1)])
+            case "p":
+                let a = right(0), b = right(1)
+                build([[a[0], b[1]], [b[0], a[1]], right(2), right(3)])
+                _ = game.climb()
+                note = "2 of 4 pairs hold. The words on cracked rungs belong with each other."
+            case "o":
+                build([right(1), right(0), right(2), right(3)])
+                _ = game.climb()
+                note = "All four pairs hold. 2 of 4 are on the right rung."
+                showLadderQuestion = game.canGuessLadder && step == plan.last
+            case "n":
+                _ = game.guessLadder(0)
+            case "w":
+                build((0..<Rungs.rungCount).map(right))
+                _ = game.climb()
+            default:
+                break
+            }
+        }
+        persist()
+        // A signed build saves for Game Shelf; the unsigned screenshot build can't reach the shared folder.
+        if game.over { finish(); savedForShelf = true }
+    }
+    #endif
+
     func say(_ text: String, _ tone: Toast.Tone) {
         withAnimation(.spring(duration: 0.3)) { toast = Toast(text: text, tone: tone) }
         toastTask?.cancel()

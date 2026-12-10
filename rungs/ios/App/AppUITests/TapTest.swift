@@ -56,6 +56,51 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: timeout), .completed, what)
     }
 
+    /// App Store screenshots, only when RUNGS_APPSTORE_SHOTS is set (run on an iPhone 17 Pro Max simulator, not the Duo).
+    /// The debug-only -RungsDemo plays as a player would (see GameModel.playDemo), so tries, streak and stats are real.
+    func testAppStoreShots() throws {
+        guard ProcessInfo.processInfo.environment["RUNGS_APPSTORE_SHOTS"] != nil else { throw XCTSkip("App Store shots not asked for") }
+        func relaunch(_ extra: [String], reset: Bool = false) {
+            app.terminate()
+            app.launchArguments = (reset ? ["-RungsReset"] : []) + ["-RungsNoGameCenter", "-RungsSkipTutorial"] + extra
+            app.launch()
+            XCTAssertTrue(any("menu").waitForExistence(timeout: 10))
+        }
+        // A week of climbs before today, so the streak and stats are real: won in 2, 3, 1, 2, 4, 2, and 2 with the ladder named.
+        let cal = Calendar(identifier: .gregorian)
+        let fmt = DateFormatter(); fmt.dateFormat = "yyyy-MM-dd"; fmt.locale = Locale(identifier: "en_US_POSIX")
+        let plans = ["pw", "pow", "w", "ow", "ppow", "pw", "onw"]
+        for back in (1...7).reversed() {
+            let day = fmt.string(from: cal.date(byAdding: .day, value: -back, to: Date())!)
+            relaunch(["-RungsDay", day, "-RungsDemo", plans[7 - back]], reset: back == 7)
+            sleep(2)
+        }
+        // 1. Today, under way: two rungs built, a word picked in the pool.
+        relaunch(["-RungsDemo", "b"])
+        sleep(1)
+        let pool = poolWords.allElementsBoundByIndex.filter { $0.isHittable }
+        if let w = pool.dropFirst(1).first { w.tap() }
+        sleep(1); snap("appstore-1-board")
+        // 2. A climb with every pair right but two rungs swapped: the hidden-ladder question.
+        relaunch(["-RungsDemo", "o"])
+        XCTAssertTrue(any("ladder-question").waitForExistence(timeout: 10), "the ladder question shows")
+        sleep(2); snap("appstore-2-ladder")
+        // 3. Today's climb, won on the second try.
+        relaunch(["-RungsDemo", "w"])
+        XCTAssertTrue(any("share").waitForExistence(timeout: 10), "the results show")
+        sleep(2); snap("appstore-3-results")
+        // 4. Statistics.
+        relaunch([])
+        if any("close-finish").waitForExistence(timeout: 3) { any("close-finish").tap(); sleep(1) }
+        tap(any("menu"), "menu"); tap(any("menu-stats"), "Statistics")
+        sleep(1); snap("appstore-4-stats")
+        // 5. How to play.
+        relaunch([])
+        if any("close-finish").waitForExistence(timeout: 3) { any("close-finish").tap(); sleep(1) }
+        tap(any("menu"), "menu"); tap(any("menu-how"), "How to play")
+        sleep(1); snap("appstore-5-howto")
+    }
+
     /// The Game Shelf app opens Rungs at gameshelf-rungs://today: from a practice day with Past climbs open, the link
     /// closes the sheet and shows today's puzzle.
     func testTodayLinkOpensTodaysPuzzle() throws {
