@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play Games ids for Word Boxing's leaderboards and achievements (Play Console > Play Games Services), the same set as the
+     iPhone app's Game Center. Written from Play Console once they exist; empty until then, and Word Boxing plays without
+     Play Games. Never typed by hand. -->
+<resources>
+    <string name="leaderboard_match_wins" translatable="false"></string>
+    <string name="leaderboard_best_streak" translatable="false"></string>
+    <string name="achievement_first_ko" translatable="false"></string>
+    <string name="achievement_flawless" translatable="false"></string>
+    <string name="achievement_beat_champ" translatable="false"></string>
+    <string name="achievement_advanced_win" translatable="false"></string>
+    <string name="achievement_one_letter" translatable="false"></string>
+    <string name="achievement_streak_5" translatable="false"></string>
+    <string name="achievement_pass_play" translatable="false"></string>
+</resources>
