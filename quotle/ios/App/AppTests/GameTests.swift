@@ -215,4 +215,16 @@ final class GameTests: XCTestCase {
         GameCenter.markNameAsked(defaults)
         XCTAssertFalse(GameCenter.shouldAskName(defaults))
     }
+
+    /// The Game Shelf app's link to today's quote.
+    func testGameShelfTodayURL() {
+        XCTAssertTrue(Quotle.isTodayURL(URL(string: "gameshelf-quotle://today")!))
+        XCTAssertTrue(Quotle.isTodayURL(URL(string: "GAMESHELF-QUOTLE://today")!))
+        XCTAssertTrue(Quotle.isTodayURL(URL(string: "gameshelf-quotle:")!))
+        XCTAssertFalse(Quotle.isTodayURL(URL(string: "gameshelf-slate://today")!))
+        XCTAssertFalse(Quotle.isTodayURL(URL(string: "gameshelf-quotle://stats")!))
+        let plist = Bundle(for: GameModel.self).infoDictionary?["CFBundleURLTypes"] as? [[String: Any]]
+        let schemes = plist?.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] } ?? []
+        XCTAssertTrue(schemes.contains(Quotle.scheme), "Info.plist declares gameshelf-quotle")
+    }
 }

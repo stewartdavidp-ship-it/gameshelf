@@ -62,6 +62,16 @@ final class GameModel: ObservableObject {
     var streak: Int { store.stats.liveStreak() }
     var shareText: String { game.shareText(streak: game.practice ? 0 : store.stats.currentStreak) }
 
+    /// gameshelf-quotle://today, from the Game Shelf app: today's quote, wherever you were (a practice day, another day).
+    func openToday() {
+        let today = GameModel.startDay
+        showPicker = false
+        guard isPractice || game.day != today else { return }
+        if let done = store.finishedGame(for: today) { load(done) }
+        else if let g = store.gameInProgress(for: today) { load(g) }
+        else { load(.daily(today, library: library, mode: store.mode)) }
+    }
+
     /// A new day began while the app was open: move to it unless a game is under way.
     func refreshDay() {
         let today = GameModel.startDay

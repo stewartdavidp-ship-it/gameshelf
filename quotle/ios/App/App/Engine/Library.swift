@@ -5,6 +5,11 @@ enum Quotle {
     static let tries = 4
     static let launch = DayKey(year: 2026, month: 1, day: 26)
     static let gameURL = URL(string: "https://gameshelf.co/quotle/")!
+    /// The Game Shelf app opens the game at gameshelf-quotle://today (servicehouse ios-apps.md section 11).
+    static let scheme = "gameshelf-quotle"
+    static func isTodayURL(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == scheme && (url.host?.lowercased() ?? "today") == "today"
+    }
     static let feedURL = URL(string: "https://quotle.info/data/game/feed.json")!
     static func recordURL(slug: String) -> URL {
         URL(string: "https://quotle.info/data/quotes/\(slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? slug).json")!
