@@ -172,4 +172,16 @@ final class GameTests: XCTestCase {
         XCTAssertFalse(GameCenter.shouldAskName(d))
         XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked")
     }
+
+    /// The Game Shelf hub's link opens the app (servicehouse ios-apps.md 11).
+    func testGameShelfLinkOpensHome() throws {
+        XCTAssertTrue(DeepLink.opensHome(URL(string: "gameshelf-wordboxing://today")!))
+        XCTAssertTrue(DeepLink.opensHome(URL(string: "gameshelf-wordboxing://")!))
+        XCTAssertFalse(DeepLink.opensHome(URL(string: "gameshelf-slate://today")!))
+        XCTAssertFalse(DeepLink.opensHome(URL(string: "gameshelf-wordboxing://somewhere-else")!))
+        // The scheme is declared in Info.plist, so iOS hands the link to this app.
+        let types = Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]] ?? []
+        let schemes = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+        XCTAssertTrue(schemes.contains(DeepLink.scheme), "Info.plist declares \(DeepLink.scheme)")
+    }
 }

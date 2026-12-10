@@ -56,6 +56,17 @@ struct RootView: View {
             }
             if let name = gameCenter.nameCard { GameCenterNameCard(name: name, answer: gameCenter.answerNameCard) }
         }
+        .onOpenURL(perform: open)
+    }
+
+    /// The Game Shelf hub opens gameshelf-wordboxing://today (servicehouse ios-apps.md 11). Word Boxing has no daily
+    /// game, so it opens the home screen, unless a match is under way: that is never thrown away by a link.
+    private func open(_ url: URL) {
+        guard DeepLink.opensHome(url) else { return }
+        switch route {
+        case .local, .onlineMatch: return
+        default: go(.home)
+        }
     }
 
     private func go(_ r: Route) { withAnimation(.easeInOut(duration: 0.2)) { route = r } }
@@ -94,5 +105,14 @@ struct GameCenterNameCard: View {
             .padding(.horizontal, 28)
         }
         .transition(.opacity)
+    }
+}
+
+/// Links the app answers: gameshelf-wordboxing://today from the Game Shelf hub.
+enum DeepLink {
+    static let scheme = "gameshelf-wordboxing"
+
+    static func opensHome(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == scheme && (url.host?.lowercased() == "today" || url.host == nil || url.host == "")
     }
 }
