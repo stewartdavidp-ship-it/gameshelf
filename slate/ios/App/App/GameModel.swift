@@ -193,9 +193,10 @@ final class GameModel: ObservableObject {
             store.stats.record(game)
             store.saveFinished(game)
             savedForShelf = ShelfStore.save(ShelfStore.payload(for: game, stats: store.stats, version: AppInfo.version))
-            // The first finished game of a launch is when Slate signs in to Game Center; the score goes once it has.
+            // Game Center signs in once the results sheet is up (resultsShown), not now: Apple's sign-in screen
+            // presented first would stop the sheet from appearing. The score goes once signed in.
             let finished = game, stats = store.stats
-            GameCenter.shared.signIn { [weak self] in
+            pendingGameCenter = { [weak self] in
                 GameCenter.shared.report(finished, stats: stats)
                 Task { self?.standing = await GameCenter.shared.todayStanding(mode: finished.mode) }
             }
@@ -209,6 +210,19 @@ final class GameModel: ObservableObject {
             haptics.lose()
             say(game.lossReason ?? "Game over", .bad)
             Task { try? await Task.sleep(for: .milliseconds(2500)); showFinish = true }
+        }
+    }
+
+    private var pendingGameCenter: (() -> Void)?
+
+    /// Called when the results sheet appears: signs in to Game Center (Apple's screen and the name card then show
+    /// over the results) and sends the finished game.
+    func resultsShown() {
+        guard let send = pendingGameCenter else { return }
+        pendingGameCenter = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))   // let the sheet finish sliding up
+            GameCenter.shared.signIn(then: send)
         }
     }
 
