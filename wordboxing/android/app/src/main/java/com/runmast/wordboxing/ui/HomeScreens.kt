@@ -3,6 +3,7 @@ package com.runmast.wordboxing.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -128,7 +129,7 @@ fun MenuScreen(hapticsOn: Boolean, onHowTo: () -> Unit, onTrophy: () -> Unit, on
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(WB.card)) {
             MenuRow("❓", "How to play", "menu-howto", onHowTo)
             MenuRow("🏆", "Leaderboards", "menu-leaderboards", onTrophy)
-            Row(Modifier.fillMaxWidth().clickable(role = Role.Switch) { onHaptics(!hapticsOn) }.testTag("menu-haptics")
+            Row(Modifier.fillMaxWidth().toggleable(value = hapticsOn, role = Role.Switch, onValueChange = onHaptics).testTag("menu-haptics")
                 .padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("📳", fontSize = 18.sp); Spacer(Modifier.width(14.dp))
                 Text("Vibration", style = WB.text(16.sp), color = WB.ink, modifier = Modifier.weight(1f))
