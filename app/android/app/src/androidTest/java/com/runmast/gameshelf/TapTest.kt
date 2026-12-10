@@ -123,10 +123,12 @@ class TapTest {
     /** Taps a control and fails if nothing changed within 8 seconds. */
     private fun tap(tag: String, action: (SemanticsNodeInteraction) -> Unit = { it.performClick() }) {
         // A message that's about to fade would count as a change, so send it away first. Its 3-second timer runs on the
-        // test's clock, which doesn't move while the test sleeps: tap it (it's tap-to-dismiss), and move the clock too.
+        // test's clock, which doesn't move while the test sleeps: tap it (it's tap-to-dismiss). If the tap alone sent it
+        // away, the message counts as a control that works; otherwise move the clock past its timer.
         if (exists("toast")) {
             runCatching { node("toast").performClick() }
-            compose.mainClock.advanceTimeBy(3500)
+            compose.waitForIdle()
+            if (!exists("toast")) tapped += "toast" else compose.mainClock.advanceTimeBy(3500)
         }
         waitFor("the last message to clear", 6000) { !exists("toast") }
         waitFor("$tag to appear") { exists(tag) }
