@@ -16,6 +16,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.swipe
@@ -119,6 +120,8 @@ class TapTest {
     /** Taps a control and fails if nothing changed within 8 seconds. */
     private fun tap(tag: String, action: (SemanticsNodeInteraction) -> Unit = { it.performClick() }) {
         waitFor("$tag to appear") { exists(tag) }
+        // A control below the fold of a scrolling sheet is out of reach until scrolled to, for a finger and for the test.
+        try { node(tag).performScrollTo() } catch (_: AssertionError) { } catch (_: IllegalStateException) { }
         compose.waitForIdle()
         val before = snapshot()
         val sent = Intents.getIntents().size
