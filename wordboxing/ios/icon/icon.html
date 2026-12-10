@@ -1,0 +1,31 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:#8E1028}
+</style></head><body>
+<!-- Word Boxing app icon: the website's gold glove on the red corner, full bleed (iOS rounds the corners). Render at 1024 x 1024. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="30%" r="80%">
+      <stop offset="0%" stop-color="#E23A57"/><stop offset="60%" stop-color="#C41E3A"/><stop offset="100%" stop-color="#7E0E22"/>
+    </radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#F7D774"/><stop offset="100%" stop-color="#C9962A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- ring ropes -->
+  <g stroke-linecap="round" opacity="0.9">
+    <line x1="-10" y1="430" x2="522" y2="430" stroke="#F3E7C7" stroke-width="7" opacity="0.35"/>
+    <line x1="-10" y1="458" x2="522" y2="458" stroke="#F3E7C7" stroke-width="7" opacity="0.25"/>
+    <line x1="-10" y1="486" x2="522" y2="486" stroke="#F3E7C7" stroke-width="7" opacity="0.15"/>
+  </g>
+  <g transform="translate(262, 225) scale(1.25)">
+    <ellipse cx="6" cy="14" rx="112" ry="102" fill="#000" opacity="0.22"/>
+    <ellipse cx="0" cy="0" rx="110" ry="100" fill="url(#gold)"/>
+    <ellipse cx="-90" cy="-40" rx="40" ry="55" fill="url(#gold)" transform="rotate(-30 -90 -40)"/>
+    <rect x="-50" y="70" width="100" height="56" rx="10" fill="#F3EEDF"/>
+    <rect x="-50" y="84" width="100" height="9" fill="#C41E3A" opacity="0.55"/>
+    <path d="M-60 -20 Q0 20 60 -20" stroke="#9A1430" stroke-width="8" fill="none" opacity="0.45" stroke-linecap="round"/>
+    <path d="M-50 20 Q0 50 50 20" stroke="#9A1430" stroke-width="6" fill="none" opacity="0.32" stroke-linecap="round"/>
+    <ellipse cx="-30" cy="-55" rx="38" ry="16" fill="#fff" opacity="0.28" transform="rotate(-18 -30 -55)"/>
+  </g>
+</svg></body></html>
