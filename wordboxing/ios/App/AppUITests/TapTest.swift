@@ -244,11 +244,11 @@ final class TapTest: XCTestCase {
         // Game Center's own screen can't open with Game Center off in the test, so it isn't tapped.
         tap(app.buttons["BackButton"], "back from menu")
         tap(any("home-online"), "box online")
-        let field = any("nickname")
-        XCTAssertTrue(field.waitForExistence(timeout: 5))
-        tap(field, "ring name field")
-        field.typeText("Tap Test")
-        XCTAssertTrue(any("nickname-go").isEnabled, "a name enables the button")
+        // The game gives the ring name: there is no name field, only the button (not tapped: it would make a real guest).
+        XCTAssertTrue(any("online-intro").waitForExistence(timeout: 5))
+        XCTAssertFalse(any("nickname").exists, "no ring name field")
+        XCTAssertEqual(app.textFields.count, 0, "nothing to type before stepping in")
+        XCTAssertTrue(any("nickname-go").isEnabled, "step in without typing")
         snap("10-online")
         tap(app.buttons["BackButton"], "back from online")
         XCTAssertTrue(any("home-title").waitForExistence(timeout: 5))

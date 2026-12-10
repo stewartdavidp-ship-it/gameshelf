@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.0.31">
+    <meta name="version" content="1.0.32">
     <title>Word Boxing 🥊</title>
     <!-- Version 1.0.22 -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥊</text></svg>">
@@ -2425,6 +2425,23 @@
             overflow-y: auto;
         }
 
+        .new-name-btn {
+            margin: 6px 0 2px;
+            padding: 6px 12px;
+            border: 1px solid #444;
+            border-radius: 8px;
+            background: #2a2a2a;
+            color: #eee;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+
+        .new-name-note {
+            font-size: 0.75rem;
+            color: #888;
+            margin-bottom: 6px;
+        }
+
         .profile-header {
             display: flex;
             align-items: center;
@@ -3538,6 +3555,8 @@
                 <img class="profile-avatar" id="profile-avatar" src="" alt="Avatar">
                 <div class="profile-details">
                     <h2 id="profile-name">Player Name</h2>
+                    <button class="new-name-btn" id="new-name-btn" onclick="rollRingName()">🎲 New name</button>
+                    <div class="new-name-note">The game gives every boxer a ring name. Tap for another.</div>
                     <div id="profile-rank-badge"></div>
                 </div>
             </div>
@@ -3736,7 +3755,7 @@
 
             <!-- 6. GAME INFO -->
             <div class="settings-version">
-                Word Boxing v1.0.31<br>
+                Word Boxing v1.0.32<br>
                 <span style="font-size: 0.7rem;">© 2026 RB Games</span>
             </div>
         </div>
@@ -3839,7 +3858,7 @@
         </div>
     </div>
 
-    <div class="version">v1.0.31 &bull; Word Boxing</div>
+    <div class="version">v1.0.32 &bull; Word Boxing</div>
 
     <script>
         // ============ GAME SHELF INTEGRATION MODULE v1.0.13 ============
@@ -3971,29 +3990,112 @@
             isFirebaseReady = false;
         }
 
+        // ============ RING NAMES ============
+        // Online play never takes a typed name: the game gives every player a ring name, an adjective, an animal and a
+        // number ("Swift Fox 42"), from the fixed lists below, so no player-written text reaches other players.
+        // The iPhone app has the same lists and the same rules (wordboxing/tools/ring-names.mjs keeps them in step,
+        // and writes the database rule that accepts only these names). Any stored name that isn't one of ours,
+        // from before this change, is shown as the name the game gives that player's id.
+        // RING-NAMES-BEGIN
+        const RING_ADJECTIVES = ['Agile', 'Bold', 'Brave', 'Breezy', 'Bright', 'Brisk', 'Bubbly', 'Calm', 'Cheery', 'Clever',
+            'Cosmic', 'Cozy', 'Crafty', 'Curious', 'Daring', 'Dapper', 'Dashing', 'Eager', 'Fearless', 'Feisty', 'Gallant',
+            'Gentle', 'Golden', 'Graceful', 'Happy', 'Honest', 'Jaunty', 'Jazzy', 'Jolly', 'Keen', 'Kind', 'Lively', 'Loyal',
+            'Lucky', 'Mellow', 'Merry', 'Mighty', 'Nifty', 'Nimble', 'Noble', 'Peppy', 'Plucky', 'Proud', 'Quick', 'Quiet',
+            'Quirky', 'Radiant', 'Rapid', 'Snappy', 'Snowy', 'Speedy', 'Spry', 'Steady', 'Stellar', 'Sturdy', 'Sunny', 'Swift',
+            'Trusty', 'Valiant', 'Vivid', 'Wise', 'Witty', 'Zesty', 'Zippy'];
+        const RING_ANIMALS = ['Alpaca', 'Badger', 'Bear', 'Bison', 'Bobcat', 'Condor', 'Crane', 'Cricket', 'Dolphin', 'Eagle',
+            'Falcon', 'Finch', 'Flamingo', 'Fox', 'Gazelle', 'Gecko', 'Giraffe', 'Hamster', 'Hare', 'Hawk', 'Hedgehog', 'Heron',
+            'Jaguar', 'Kiwi', 'Koala', 'Lemur', 'Leopard', 'Lion', 'Llama', 'Lynx', 'Macaw', 'Magpie', 'Meerkat', 'Moose',
+            'Narwhal', 'Octopus', 'Orca', 'Osprey', 'Ostrich', 'Otter', 'Owl', 'Panda', 'Panther', 'Parrot', 'Pelican',
+            'Penguin', 'Pony', 'Puffin', 'Puma', 'Rabbit', 'Raven', 'Rhino', 'Robin', 'Sparrow', 'Stork', 'Swan', 'Tiger',
+            'Toucan', 'Turtle', 'Wolf', 'Wombat', 'Wren', 'Yak', 'Zebra'];
+        // 1 to 99, leaving out numbers with a hateful or crude meaning (14, 18, 69, 88).
+        const RING_NUMBERS = Array.from({ length: 99 }, (_, i) => i + 1).filter(n => ![14, 18, 69, 88].includes(n));
+
+        // FNV-1a, 32 bits, over the id's UTF-8 bytes: the same number on every platform.
+        function ringNameHash(id) {
+            let h = 0x811c9dc5;
+            for (const b of new TextEncoder().encode(String(id || ''))) {
+                h ^= b;
+                h = Math.imul(h, 0x01000193) >>> 0;
+            }
+            return h >>> 0;
+        }
+
+        // The name the game gives this player id, always the same one.
+        function ringNameFor(id) {
+            const h = ringNameHash(id);
+            const a = RING_ADJECTIVES.length, b = RING_ANIMALS.length;
+            return RING_ADJECTIVES[h % a] + ' ' + RING_ANIMALS[Math.floor(h / a) % b] + ' ' +
+                RING_NUMBERS[Math.floor(h / (a * b)) % RING_NUMBERS.length];
+        }
+
+        // A fresh name, for the "New name" button.
+        function randomRingName() {
+            const pick = (list) => list[Math.floor(Math.random() * list.length)];
+            return pick(RING_ADJECTIVES) + ' ' + pick(RING_ANIMALS) + ' ' + pick(RING_NUMBERS);
+        }
+
+        // True only for a name the game could have given: one of our adjectives, one of our animals, one of our numbers.
+        function isRingName(name) {
+            if (typeof name !== 'string') return false;
+            const parts = name.split(' ');
+            return parts.length === 3 && RING_ADJECTIVES.includes(parts[0]) && RING_ANIMALS.includes(parts[1]) &&
+                /^[1-9][0-9]?$/.test(parts[2]) && RING_NUMBERS.includes(Number(parts[2]));
+        }
+
+        // What to show for a stored name: ours as it is, anything else as the name the game gives that id.
+        function shownName(stored, id) {
+            return isRingName(stored) ? stored : ringNameFor(id);
+        }
+        // RING-NAMES-END
+
+        // This player's ring name: the one on their record if it is ours, else the one this browser last used, else
+        // the one the game gives their account.
+        function myRingName(uid, stored) {
+            if (isRingName(stored)) return stored;
+            let saved = null;
+            try { saved = localStorage.getItem('wb_nickname'); } catch (e) {}
+            return isRingName(saved) ? saved : ringNameFor(uid);
+        }
+
+        // The name this player shows in games and the lobby.
+        function myName() {
+            if (!currentUser) return ringNameFor(deviceId);
+            if (userProfile.odid === currentUser.uid && isRingName(userProfile.displayName)) return userProfile.displayName;
+            return myRingName(currentUser.uid, null);
+        }
+
+        // "New name": roll another ring name and keep it on the record and the leaderboard.
+        async function rollRingName() {
+            if (!currentUser) return;
+            const before = userProfile.displayName;
+            let name = randomRingName();
+            while (name === before) name = randomRingName();
+            userProfile.displayName = name;
+            try { localStorage.setItem('wb_nickname', name); } catch (e) {}
+            document.getElementById('profile-name').textContent = name;
+            document.getElementById('user-name').textContent = name;
+            await saveUserProfile();
+        }
+
         // ============ USER STATE ============
         
         let currentUser = null;
         let pendingNickname = null;
 
-        // Online play needs an identity. Without a Google sign-in, ask for a
-        // nickname and sign in as a guest (same device keeps the same guest).
+        // Online play needs an identity: sign in as a guest (same device keeps the same guest). The game gives the
+        // ring name; there is nothing to type.
         async function ensurePlayer() {
             if (currentUser) return true;
             if (!auth) {
                 showMessage('Online play is not available right now', 'error');
                 return false;
             }
-            let saved = '';
-            try { saved = localStorage.getItem('wb_nickname') || ''; } catch (e) {}
-            const answer = prompt('Pick a nickname for online play', saved);
-            if (answer === null) return false;
-            const name = answer.trim().slice(0, 20) || 'Player';
             try {
-                pendingNickname = name;
                 const cred = await auth.signInAnonymously();
-                await cred.user.updateProfile({ displayName: name });
-                try { localStorage.setItem('wb_nickname', name); } catch (e) {}
+                const name = myRingName(cred.user.uid, null);
+                pendingNickname = name;
                 currentUser = cred.user;
                 document.getElementById('user-name').textContent = name;
                 return true;
@@ -4086,7 +4188,7 @@
                 document.getElementById('sign-in-btn').style.display = 'none';
                 document.getElementById('user-profile').style.display = 'flex';
                 document.getElementById('user-avatar').src = user.photoURL || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="%23666"/><text x="50" y="65" text-anchor="middle" font-size="40" fill="%23fff">?</text></svg>';
-                document.getElementById('user-name').textContent = user.displayName || pendingNickname || 'Player';
+                document.getElementById('user-name').textContent = myRingName(user.uid, null);
                 
                 // Load user profile from database
                 loadUserProfile(user.uid);
@@ -4136,8 +4238,8 @@
                     const data = snapshot.val();
                     userProfile = {
                         odid: odid,
-                        displayName: data.displayName || currentUser.displayName || pendingNickname || 'Player',
-                        photoURL: data.photoURL || currentUser.photoURL,
+                        displayName: myRingName(odid, data.displayName),
+                        photoURL: null,
                         rating: data.rating || STARTING_RATING,
                         peakRating: data.peakRating || STARTING_RATING,
                         gamesPlayed: data.gamesPlayed || 0,
@@ -4151,8 +4253,8 @@
                     // Create new user profile
                     userProfile = {
                         odid: odid,
-                        displayName: currentUser.displayName || pendingNickname || 'Player',
-                        photoURL: currentUser.photoURL,
+                        displayName: myRingName(odid, null),
+                        photoURL: null,
                         rating: STARTING_RATING,
                         peakRating: STARTING_RATING,
                         gamesPlayed: 0,
@@ -4169,7 +4271,7 @@
                     await db.ref('leaderboard/' + odid).set({
                         odid: odid,
                         displayName: userProfile.displayName,
-                        photoURL: userProfile.photoURL,
+                        photoURL: null,
                         rating: STARTING_RATING,
                         gamesPlayed: 0,
                         wins: 0,
@@ -4180,6 +4282,11 @@
                 
                 // Update UI
                 document.getElementById('user-rating').textContent = userProfile.rating;
+                document.getElementById('user-name').textContent = userProfile.displayName;
+                try { localStorage.setItem('wb_nickname', userProfile.displayName); } catch (e) {}
+                if (snapshot.exists() && (snapshot.val().displayName !== userProfile.displayName || snapshot.val().photoURL)) {
+                    await saveUserProfile();
+                }
                 
             } catch (error) {
                 console.error('Error loading profile:', error);
@@ -4192,7 +4299,7 @@
             try {
                 await db.ref('users/' + currentUser.uid).update({
                     displayName: userProfile.displayName,
-                    photoURL: userProfile.photoURL,
+                    photoURL: null,
                     rating: userProfile.rating,
                     peakRating: userProfile.peakRating,
                     gamesPlayed: userProfile.gamesPlayed,
@@ -4207,7 +4314,7 @@
                 await db.ref('leaderboard/' + currentUser.uid).set({
                     odid: currentUser.uid,
                     displayName: userProfile.displayName,
-                    photoURL: userProfile.photoURL,
+                    photoURL: null,
                     rating: userProfile.rating,
                     gamesPlayed: userProfile.gamesPlayed,
                     wins: userProfile.wins,
@@ -4296,7 +4403,7 @@
             modal.classList.add('active');
             
             // Fill profile data
-            document.getElementById('profile-avatar').src = userProfile.photoURL || currentUser.photoURL || '';
+            document.getElementById('profile-avatar').src = currentUser.photoURL || '';
             document.getElementById('profile-name').textContent = userProfile.displayName;
             document.getElementById('profile-rating').textContent = userProfile.rating;
             document.getElementById('profile-peak-rating').textContent = userProfile.peakRating;
@@ -4315,7 +4422,7 @@
             } else {
                 historyEl.innerHTML = userProfile.matchHistory.slice(0, 10).map(match => `
                     <div class="match-item">
-                        <span class="match-opponent">${match.opponentName}</span>
+                        <span class="match-opponent">${escapeHtml(shownName(match.opponentName, match.odponentId))}</span>
                         <span class="match-result ${match.result}">${match.result.toUpperCase()} ${match.score}</span>
                         <span class="match-rating-change ${match.ratingChange >= 0 ? 'positive' : 'negative'}">
                             ${match.ratingChange >= 0 ? '+' : ''}${match.ratingChange}
@@ -4382,7 +4489,7 @@
                     friendsListEl.innerHTML = friendEntries.map(friend => `
                         <div class="friend-item">
                             <div class="friend-info">
-                                <span class="friend-name">${friend.displayName || 'Player'}</span>
+                                <span class="friend-name">${escapeHtml(shownName(friend.displayName, friend.odid))}</span>
                                 <span class="friend-rating">${friend.rating || 1200}</span>
                             </div>
                             <button class="friend-remove" onclick="removeFriend('${friend.odid}')" title="Remove friend">×</button>
@@ -4429,7 +4536,7 @@
         async function removeFriend(odid) {
             if (!currentUser || !db) return;
             
-            const friendName = friendsList[odid]?.displayName || 'Friend';
+            const friendName = shownName(friendsList[odid]?.displayName, odid);
             
             try {
                 await db.ref('friends/' + currentUser.uid + '/' + odid).remove();
@@ -4569,7 +4676,7 @@
                     if (typeof data === 'number') {
                         leaderboardData.push({
                             odid: child.key,
-                            displayName: 'Player',
+                            displayName: ringNameFor(child.key),
                             photoURL: '',
                             rating: data,
                             wins: 0,
@@ -4578,8 +4685,8 @@
                     } else {
                         leaderboardData.push({
                             odid: child.key,
-                            displayName: data.displayName || 'Player',
-                            photoURL: data.photoURL || '',
+                            displayName: shownName(data.displayName, child.key),
+                            photoURL: '',
                             rating: data.rating || 1200,
                             wins: data.wins || 0,
                             losses: data.losses || 0
@@ -4637,7 +4744,7 @@
                     return `
                         <li class="leaderboard-item ${isMe ? 'me' : ''} ${isFriendEntry ? 'friend' : ''}">
                             <span class="leaderboard-rank ${index < 3 ? 'top-3' : ''}">${rankDisplay}</span>
-                            <img class="leaderboard-avatar" src="${escapeHtml(entry.photoURL || defaultAvatar)}" alt="">
+                            <img class="leaderboard-avatar" src="${defaultAvatar}" alt="">
                             <span class="leaderboard-name">${escapeHtml(entry.displayName)}${isMe ? ' (You)' : ''}${friendIcon}</span>
                             <span class="leaderboard-record">${record}</span>
                             <span class="leaderboard-rating">${entry.rating}</span>
@@ -4670,8 +4777,8 @@
                             <li class="leaderboard-divider-line"></li>
                             <li class="leaderboard-item me">
                                 <span class="leaderboard-rank">${myRank + 1}</span>
-                                <img class="leaderboard-avatar" src="${userProfile.photoURL || defaultAvatar}" alt="">
-                                <span class="leaderboard-name">${userProfile.displayName} (You)</span>
+                                <img class="leaderboard-avatar" src="${defaultAvatar}" alt="">
+                                <span class="leaderboard-name">${escapeHtml(userProfile.displayName)} (You)</span>
                                 <span class="leaderboard-record">${record}</span>
                                 <span class="leaderboard-rating">${userProfile.rating}</span>
                             </li>
@@ -5431,7 +5538,7 @@
                     red: {
                         deviceId: deviceId,
                         odid: currentUser ? currentUser.uid : null,
-                        displayName: currentUser ? currentUser.displayName : 'Guest',
+                        displayName: myName(),
                         rating: userProfile.rating,
                         word: '',
                         score: 0,
@@ -5525,8 +5632,8 @@
                     red: {
                         deviceId: deviceId,
                         odid: currentUser ? currentUser.uid : null,
-                        displayName: currentUser ? currentUser.displayName : 'Guest',
-                        photoURL: currentUser ? currentUser.photoURL : null,
+                        displayName: myName(),
+                        photoURL: null,
                         rating: userProfile.rating,
                         word: '',
                         score: 0,
@@ -5558,9 +5665,9 @@
                 lobbyEntry.set({
                     gameCode: gameState.gameCode,
                     hostId: currentUser ? currentUser.uid : deviceId,
-                    hostName: (currentUser && currentUser.displayName) || userProfile.displayName || 'Player',
+                    hostName: myName(),
                     hostRating: userProfile.rating,
-                    hostPhotoURL: currentUser ? currentUser.photoURL : null,
+                    hostPhotoURL: null,
                     isRated: gameState.isRatedGame,
                     createdAt: firebase.database.ServerValue.TIMESTAMP
                 }).then(() => {
@@ -5713,17 +5820,14 @@
             noGamesEl.style.display = 'none';
             
             listEl.innerHTML = games.map(game => {
-                // hostName can be missing on older or malformed lobby entries; one of
-                // those used to throw here and leave the whole lobby stuck on skeletons.
-                const hostName = game.hostName || 'Player';
+                // Only a name the game gave is shown; anything else (missing, older or typed) shows as the name
+                // the game gives the host's id.
+                const hostName = shownName(game.hostName, game.hostId || game.gameCode);
                 return `
                 <div class="game-card" data-code="${game.gameCode}">
                     <div class="game-card-info">
                         <div class="game-card-avatar">
-                            ${game.hostPhotoURL 
-                                ? `<img src="${escapeHtml(game.hostPhotoURL)}" alt="${escapeHtml(hostName)}">`
-                                : hostName.charAt(0).toUpperCase()
-                            }
+                            ${hostName.charAt(0).toUpperCase()}
                         </div>
                         <div class="game-card-details">
                             <div class="game-card-host">${escapeHtml(hostName)}</div>
@@ -5776,7 +5880,7 @@
                     gameRef.child('blue').update({
                         deviceId: deviceId,
                         odid: currentUser ? currentUser.uid : null,
-                        displayName: currentUser ? currentUser.displayName : 'Guest',
+                        displayName: myName(),
                         rating: userProfile.rating,
                         connected: true,
                         lastSeen: firebase.database.ServerValue.TIMESTAMP
@@ -5795,7 +5899,7 @@
                     
                     // Get opponent info
                     gameState.opponentUserId = game.red.odid;
-                    gameState.opponentDisplayName = game.red.displayName || 'Opponent';
+                    gameState.opponentDisplayName = shownName(game.red.displayName, game.red.odid || game.red.deviceId);
                     gameState.opponentUserRating = game.red.rating || 1200;
                     
                     // Listen for game updates
@@ -5913,7 +6017,7 @@
                         if (game.status === 'waiting' && !game.blue.deviceId) {
                             // Store opponent info
                             gameState.opponentUserId = game.red.odid;
-                            gameState.opponentDisplayName = game.red.displayName || 'Opponent';
+                            gameState.opponentDisplayName = shownName(game.red.displayName, game.red.odid || game.red.deviceId);
                             gameState.opponentUserRating = game.red.rating || 1200;
 
                             // Game is rated only if both players are signed in
@@ -5923,7 +6027,7 @@
                             gameRef.child('blue').update({
                                 deviceId: deviceId,
                                 odid: currentUser ? currentUser.uid : null,
-                                displayName: currentUser ? currentUser.displayName : 'Guest',
+                                displayName: myName(),
                                 rating: userProfile.rating,
                                 connected: true,
                                 lastSeen: firebase.database.ServerValue.TIMESTAMP
@@ -6046,7 +6150,7 @@
             if (gameState.myRole === 'red' && game.status === 'setup' && gameState.status === 'waiting') {
                 // Capture opponent info
                 gameState.opponentUserId = game.blue.odid;
-                gameState.opponentDisplayName = game.blue.displayName || 'Opponent';
+                gameState.opponentDisplayName = shownName(game.blue.displayName, game.blue.odid || game.blue.deviceId);
                 gameState.opponentUserRating = game.blue.rating || 1200;
                 gameState.isRatedGame = game.isRated;
                 
@@ -9211,7 +9315,7 @@ wordboxing.com`;
                 // Get opponent info
                 const opponent = myRole === 'red' ? 'blue' : 'red';
                 gameState.opponentUserId = game[opponent].odid;
-                gameState.opponentDisplayName = game[opponent].displayName || 'Opponent';
+                gameState.opponentDisplayName = shownName(game[opponent].displayName, game[opponent].odid || game[opponent].deviceId);
                 gameState.opponentUserRating = game[opponent].rating || 1200;
                 
                 // Set up game ref and listener

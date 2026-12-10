@@ -45,7 +45,7 @@ struct MenuView: View {
                 }
                 Section {
                     if account.signedIn {
-                        LabeledContent("Ring name", value: account.profile.displayName)
+                        LabeledContent("Ring name", value: account.ringName)
                         LabeledContent("Rating", value: "\(account.profile.rating)")
                         Button("Delete my online profile", role: .destructive) { confirmDelete = true }
                             .accessibilityIdentifier("menu-delete-profile")

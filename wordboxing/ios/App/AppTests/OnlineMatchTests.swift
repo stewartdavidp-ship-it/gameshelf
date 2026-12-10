@@ -39,7 +39,7 @@ final class OnlineMatchTests: XCTestCase {
     func testBoxTheWebsite() async throws {
         let env = ProcessInfo.processInfo.environment
         guard let way = env["WB_WEB"] else { throw XCTSkip("set TEST_RUNNER_WB_WEB=join|host") }
-        let a = try await account("web", "WB Test iPhone")
+        let a = try await account("web")
         let m: OnlineMatch
         if way == "join" {
             m = try await OnlineMatch.join(code: try XCTUnwrap(env["WB_CODE"]), fromLobby: false, account: a)
@@ -102,13 +102,15 @@ final class OnlineMatchTests: XCTestCase {
     /// Progress lines for whoever drives the website side; written unbuffered so they show at once.
     private func say(_ line: String) { FileHandle.standardError.write(Data((line + "\n").utf8)) }
 
-    private func account(_ slot: String, _ name: String) async throws -> OnlineAccount {
+    private func account(_ slot: String) async throws -> OnlineAccount {
         let fb = Firebase(slot: "test-\(slot)")
         fb.forget()
         let a = OnlineAccount(fb: fb, deviceId: "ios_test_\(slot)_\(Int.random(in: 1000...9999))")
         accounts.append(a)
-        let ok = await a.signIn(name)
-        XCTAssertTrue(ok, "\(name) signed in: \(a.problem ?? "")")
+        let ok = await a.signIn()
+        XCTAssertTrue(ok, "\(slot) signed in: \(a.problem ?? "")")
+        XCTAssertTrue(RingNames.isRingName(a.ringName), "the game gave \(slot) a ring name")
+        XCTAssertEqual(a.profile.displayName, a.ringName)
         XCTAssertEqual(a.profile.rating, Elo.starting)
         return a
     }
@@ -131,8 +133,8 @@ final class OnlineMatchTests: XCTestCase {
     }
 
     func testTwoGuestsFinishAMatchAndARematch() async throws {
-        let a = try await account("a", "WB Test Red")
-        let b = try await account("b", "WB Test Blue")
+        let a = try await account("a")
+        let b = try await account("b")
 
         // Red hosts; Blue joins by code.
         let red = try await OnlineMatch.host(public: false, account: a)
@@ -141,7 +143,7 @@ final class OnlineMatchTests: XCTestCase {
         let blue = try await OnlineMatch.join(code: red.code, fromLobby: false, account: b)
         matches.append(blue)
         try await wait("red sees the challenger") { red.screen == .chooseMode }
-        XCTAssertEqual(red.theirs?.displayName, "WB Test Blue")
+        XCTAssertEqual(red.theirs?.displayName, b.ringName)
         try await wait("blue waits for the rules") { blue.screen == .waitingForMode }
 
         // Match 1, Beginner: Red wins 2-1.
@@ -173,9 +175,11 @@ final class OnlineMatchTests: XCTestCase {
         XCTAssertEqual(blue.outcome?.rating?.after, Elo.newRating(1200, 1200, won: false, gamesPlayed: 0))
         let saved = try await a.fb.get("users/\(a.uid!)")
         XCTAssertEqual(saved["rating"].int, 1224)
-        XCTAssertEqual(saved["matchHistory"].list.first?["opponentName"].string, "WB Test Blue")
+        XCTAssertEqual(saved["matchHistory"].list.first?["opponentName"].string, b.ringName)
+        XCTAssertEqual(saved["displayName"].string, a.ringName)
         let board = try await b.fb.get("leaderboard/\(b.uid!)")
         XCTAssertEqual(board["rating"].int, 1176)
+        XCTAssertEqual(board["displayName"].string, b.ringName)
 
         // Rematch: both ask; Red resets the game and picks Advanced.
         await blue.askRematch()
