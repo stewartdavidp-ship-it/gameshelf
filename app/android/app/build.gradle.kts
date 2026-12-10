@@ -34,8 +34,8 @@ android {
         versionCode = ((project.findProperty("versionCode") ?: "1") as String).toInt()
         versionName = (project.findProperty("versionName") ?: "1.0") as String
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Play Games' project id (Play Console > Play Games Services). Empty until it exists: Game Shelf then works without it.
-        resValue("string", "game_services_project_id", (project.findProperty("playGamesProjectId") ?: "") as String)
+        // Play Games' project id (Play Console > Play Games Services > Configuration). Public, not a secret.
+        resValue("string", "game_services_project_id", (project.findProperty("playGamesProjectId") ?: "32892668246") as String)
     }
 
     signingConfigs {
