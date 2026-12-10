@@ -19,6 +19,7 @@ struct RungsApp: App {
             GameView(model: model, store: store)
                 .preferredColorScheme(.dark)
                 .tint(Theme.gold)
+                .onOpenURL { model.open($0) }
                 .onAppear {
                     #if DEBUG
                     let args = ProcessInfo.processInfo.arguments
