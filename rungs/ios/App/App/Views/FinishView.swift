@@ -19,6 +19,10 @@ struct FinishView: View {
     }
 
     var body: some View {
+        content.onAppear { model.resultsShown() }
+    }
+
+    @ViewBuilder private var content: some View {
         let game = model.game
         ScrollView {
             VStack(spacing: 0) {
