@@ -51,7 +51,8 @@ class TapTest {
     @get:Rule val compose = createEmptyComposeRule()
     @get:Rule val notifications: GrantPermissionRule = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
 
-    private val day = DayKey(2026, 3, 1)
+    // After the website's PRACTICE_START (2026-10-12), so Past climbs has an earlier month to step back to.
+    private val day = DayKey(2026, 12, 1)
     private val seen = mutableSetOf<String>()
     private val tapped = mutableSetOf<String>()
     private lateinit var scenario: ActivityScenario<MainActivity>
@@ -84,7 +85,7 @@ class TapTest {
     private val tagged = SemanticsMatcher("has a test tag") { it.config.getOrNull(SemanticsProperties.TestTag) != null }
     private val tappable = SemanticsMatcher("can be tapped") { SemanticsActions.OnClick in it.config }
 
-    /** Groups like word-PUPPY, rung-2, choice-1 and day-2026-02-15 count as one control each for coverage. */
+    /** Groups like word-PUPPY, rung-2, choice-1 and day-2026-11-15 count as one control each for coverage. */
     private fun group(tag: String) = listOf("word-", "rung-", "choice-", "day-").firstOrNull { tag.startsWith(it) }?.dropLast(1) ?: tag
 
     private fun snapshot(): String {
@@ -231,7 +232,7 @@ class TapTest {
         // Past climbs: another month, then an earlier day as practice.
         tap("menu"); tap("menu-past")
         tap("past-prev"); tap("past-next"); tap("past-prev")
-        tap("day-2026-02-15"); tap("start-practice")
+        tap("day-2026-11-15"); tap("start-practice")
         waitFor("practice") { exists("back-to-today") }
         tap("back-to-today")
 
