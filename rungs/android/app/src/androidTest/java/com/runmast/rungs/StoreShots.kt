@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -59,6 +60,7 @@ class StoreShots {
 
     private fun tap(tag: String) {
         waitFor("$tag to appear") { exists(tag) }
+        runCatching { compose.onNode(hasTestTag(tag), useUnmergedTree = true).performScrollTo() }
         compose.onNode(hasTestTag(tag), useUnmergedTree = true).performClick()
         compose.waitForIdle()
     }

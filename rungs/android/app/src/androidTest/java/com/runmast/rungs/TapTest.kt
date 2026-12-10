@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
@@ -123,6 +124,10 @@ class TapTest {
         // A message that's about to fade would count as a change, so wait for it to go first.
         waitFor("the last message to clear", 5000) { !exists("toast") }
         waitFor("$tag to appear") { exists(tag) }
+        // Scroll it into view first, as a person would: a control at the bottom of a scrolling sheet is off screen, and a
+        // tap there lands on nothing (close-finish on a tall results sheet, 2026-12-10).
+        runCatching { node(tag).performScrollTo() }
+        compose.waitForIdle()
         val before = snapshot()
         val sent = Intents.getIntents().size
         action(node(tag))
@@ -130,10 +135,20 @@ class TapTest {
         val end = System.currentTimeMillis() + 8000
         while (true) {
             compose.waitForIdle()
-            if (Intents.getIntents().size > sent || snapshot() != before) return
+            val now = snapshot()
+            if (now != before) { lastChange = diff(before, now) }
+            if (Intents.getIntents().size > sent || now != before) return
             if (System.currentTimeMillis() > end) throw AssertionError("Tapping $tag changed nothing")
             Thread.sleep(100)
         }
+    }
+
+    /** What the last successful tap changed on screen, for a failure message. */
+    private var lastChange = ""
+
+    private fun diff(a: String, b: String): String {
+        val x = a.lines().map { it.trim() }; val y = b.lines().map { it.trim() }
+        return ((x - y.toSet()).map { "- $it" } + (y - x.toSet()).map { "+ $it" }).take(20).joinToString("\n")
     }
 
     private fun back() { Espresso.pressBack(); compose.waitForIdle() }
@@ -235,13 +250,14 @@ class TapTest {
     /** The test must catch a control that does nothing: with the menu button broken on purpose, tapping it must fail. */
     @Test fun catchesABrokenControl() {
         launch("rungsBreak" to "menu")
+        settle()
         try {
             tap("menu")
         } catch (e: AssertionError) {
             assertTrue(e.message!!, e.message!!.contains("Tapping menu changed nothing"))
             return
         }
-        fail("The broken menu button wasn't caught")
+        fail("The broken menu button wasn't caught. What changed:\n$lastChange")
     }
 
     /** First launch: the intro cards, then straight to today's puzzle. */
