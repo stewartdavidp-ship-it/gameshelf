@@ -32,6 +32,20 @@ final class GameTests: XCTestCase {
         XCTAssertFalse(g.canPlace("P"))
     }
 
+    func testTappingYourLetterErasesIt() {
+        var g = Game(day: .today, mode: .easy, words: board)
+        let blank = (0..<5).map { Spot(row: 0, col: $0) }.first { g.cells[0][$0.col].kind == .empty }!
+        g.place("Q", at: blank)
+        XCTAssertEqual(g.cells[blank.row][blank.col].kind, .guess)
+        XCTAssertTrue(g.erase(at: blank))
+        XCTAssertEqual(g.cells[blank.row][blank.col].kind, .empty)
+        XCTAssertEqual(g.cells[blank.row][blank.col].letter, "")
+        XCTAssertFalse(g.erase(at: blank), "nothing left to erase")
+        let vowel = (0..<5).map { Spot(row: 0, col: $0) }.first { g.cells[0][$0.col].kind == .vowel }!
+        XCTAssertFalse(g.erase(at: vowel), "a given vowel can't be erased")
+        XCTAssertEqual(g.consonantCount, 0, "erasing is free")
+    }
+
     func testHardModeFreesNothing() {
         var g = Game(day: .today, mode: .hard, words: board)
         _ = type(&g, 0, "PLANT")

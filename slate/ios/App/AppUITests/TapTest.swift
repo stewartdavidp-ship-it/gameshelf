@@ -79,13 +79,22 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(next.waitForExistence(timeout: 5), "the tutorial shows on first launch")
         for page in 1...3 { snap("tutorial-\(page)"); tap(next, "Next on card \(page)") }
         snap("tutorial-4")
-        XCTAssertTrue(app.buttons["Let's play"].exists || next.label == "Let's play", "the last card says Let's play")
+        XCTAssertEqual(next.label, "Let's play", "the last card says Let's play")
         tap(next, "Let's play")
         XCTAssertTrue(any("menu").waitForExistence(timeout: 5), "the board shows after the tutorial")
         snap("board-hint")
         tap(any("menu"), "menu")
+        // How to play replays the same cards, ending in Got it, with the full rules one tap away.
         tap(any("menu-how"), "How to play")
-        snap("how-to-play")
+        XCTAssertFalse(any("tutorial-skip").exists, "no Skip when replaying from the menu")
+        snap("replay-1")
+        tap(any("tutorial-rules"), "All the rules")
+        snap("all-rules")
+        tap(any("BackButton"), "back from all the rules")
+        for page in 1...3 { tap(any("tutorial-next"), "Next on replayed card \(page)") }
+        XCTAssertEqual(any("tutorial-next").label, "Got it")
+        tap(any("tutorial-next"), "Got it")
+        XCTAssertTrue(any("menu-how").waitForExistence(timeout: 3), "Got it goes back to the menu")
     }
 
     func testEveryControlResponds() throws {
@@ -96,6 +105,12 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(any(id).isSelected, "the square shows as picked")
         snap("1-picked")
         tap(key("B"), "letter B with a square picked")
+        // Tapping the square that holds B takes the B back out and picks that square.
+        XCTAssertTrue(any(id).label.contains("B"), "B is in the square")
+        tap(any(id), "the square holding B (erase)")
+        XCTAssertFalse(any(id).label.contains("B"), "B is gone after tapping its square")
+        XCTAssertTrue(any(id).isSelected, "the erased square is picked")
+        tap(key("B"), "letter B again")
         // A letter with no square picked explains itself.
         // Placing B moved the pick to the next blank square; tapping that square again unpicks it.
         let picked = try XCTUnwrap(pickedTile(), "placing a letter moves the pick to the next blank square")

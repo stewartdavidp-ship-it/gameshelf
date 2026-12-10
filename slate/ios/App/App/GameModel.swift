@@ -79,7 +79,13 @@ final class GameModel: ObservableObject {
 
     func tap(_ s: Spot) {
         guard !busy else { return }
-        if game.canSelect(s) {
+        if game.canSelect(s), game.cells[s.row][s.col].kind == .guess {
+            // Tapping a letter you placed takes it back out, and picks that square for the next letter.
+            game.erase(at: s)
+            selected = game.canSelect(s) ? s : nil
+            haptics.select()
+            persist()
+        } else if game.canSelect(s) {
             selected = (selected == s) ? nil : s
             haptics.select()
         } else if game.over {
