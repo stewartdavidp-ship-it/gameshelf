@@ -7,8 +7,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
-import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -83,6 +82,7 @@ class StoreShots {
                 it != quote.name && library.profile(it)?.gender == quote.gender && library.profile(it)?.period != quote.period
             }
             guess(wrong)
+            pause(3500)  // let the "3 tries left" message fade: it sits over the title
             shot("1-quote")
 
             tap("who-said-it")
@@ -95,7 +95,8 @@ class StoreShots {
             pause(6000)  // the story from quotle.info
             shot("3-answer")
 
-            node("finish").performTouchInput { swipeUp(durationMillis = 600) }
+            // Down the sheet to the end of the story, today's standing and Share (a swipe on the sheet didn't scroll it).
+            node("share").performScrollTo()
             shot("4-story")
 
             tap("close-finish")
