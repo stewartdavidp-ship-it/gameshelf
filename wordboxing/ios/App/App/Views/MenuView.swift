@@ -111,7 +111,7 @@ struct AboutView: View {
                 Link("Privacy policy", destination: URL(string: "https://gameshelf.co/privacy/")!)
                 Link("More games at Game Shelf", destination: URL(string: "https://gameshelf.co/")!)
             } footer: {
-                Text("Word Boxing by GameShelf. No ads and no tracking. Online play keeps only your ring name and rating.")
+                Text("Word Boxing by GameShelf. No ads and no tracking. Online play keeps your ring name, rating, record and online games.")
             }
         }
         .scrollContentBackground(.hidden)
