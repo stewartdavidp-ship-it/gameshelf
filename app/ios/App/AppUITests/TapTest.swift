@@ -157,7 +157,7 @@ final class TapTest: XCTestCase {
         tap(tab("More"), "More tab")
         shot("appstore-more")
         // 2. The widget on the Home Screen, if the springboard lets the test add it.
-        if addWidget() { shot("widget-with-runner") }   // the store shot is retaken without the test runner's icon (tools/appstore-shots.sh)
+        if addWidget() { shot("appstore-2-widget") }
     }
 
     /// Adds Game Shelf's medium widget to the Home Screen through the springboard. Returns false, printing the
@@ -181,7 +181,9 @@ final class TapTest: XCTestCase {
         }
         XCUIDevice.shared.press(.home)
         sleep(2)
-        sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.72)).press(forDuration: 1.5)
+        // The first page: newly installed apps (the test runner among them) go on the last one, so it stays out of the picture.
+        for _ in 0..<3 { sb.swipeRight(); usleep(600_000) }
+        sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 1.5)
         let edit = sb.buttons["Edit"].firstMatch
         guard step(edit, "Edit") else { return false }
         edit.tap()

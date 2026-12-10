@@ -74,8 +74,8 @@ The widget (small, medium and Lock Screen) shows today's shelf and streak.
 Taken by `AppUITests/TapTest.testAppStoreShots` through `app/ios/tools/appstore-shots.sh` on mini2, on an iPhone 17 Pro Max
 simulator (standard iOS runtime). The debug-only `-GSFixtures -GSShots` switches write three weeks of made-up results in
 each game app's own file format and put only Game Shelf's own games on the shelf, so no other company's game names are in
-the pictures. The test adds the widget through the springboard; the widget picture is taken after the test runner's icon
-is removed from the Home Screen.
+the pictures. The test adds the widget through the springboard, on the first Home Screen page, so the test runner's own
+icon (installed on the last page) isn't in the picture.
 
 1. `appstore-1-today.png`: Today: results from Slate, Parity, Rungs and Quotle arrived on their own; 4 of 5 played, a 9-day shelf streak, Word Boxing left to play
 2. `appstore-2-widget.png`: The medium widget on the Home Screen: today's shelf and streak
