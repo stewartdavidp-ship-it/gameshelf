@@ -1,0 +1,106 @@
+{
+  "history" : [
+    {
+      "date" : "2026-12-09",
+      "gameIcon" : "🔢",
+      "gameId" : "parity",
+      "gameName" : "Parity",
+      "gameUrl" : "gameshelf.co\/parity",
+      "gameVersion" : "1.0.0",
+      "meta" : {
+        "difficulty" : 9,
+        "mode" : "hard daily"
+      },
+      "puzzleId" : "2026-12-09",
+      "puzzleNumber" : 214,
+      "result" : {
+        "attempts" : 11,
+        "gaveUp" : false,
+        "hintsUsed" : 1,
+        "perfect" : false,
+        "score" : 11,
+        "won" : true
+      },
+      "shareText" : "Parity #214 Hard 🔢\n11 moves (par 9)",
+      "source" : "ios-app",
+      "streak" : 3,
+      "timestamp" : "2026-12-09T21:40:00Z"
+    },
+    {
+      "date" : "2026-12-09",
+      "gameIcon" : "🔢",
+      "gameId" : "parity",
+      "gameName" : "Parity",
+      "gameUrl" : "gameshelf.co\/parity",
+      "gameVersion" : "1.0.0",
+      "meta" : {
+        "difficulty" : 7,
+        "mode" : "easy daily"
+      },
+      "puzzleId" : "2026-12-09",
+      "puzzleNumber" : 214,
+      "result" : {
+        "attempts" : 7,
+        "gaveUp" : false,
+        "hintsUsed" : 0,
+        "perfect" : true,
+        "score" : 7,
+        "won" : true
+      },
+      "shareText" : "Parity #214 Easy 🔢\n7 moves (par 7) ⭐",
+      "source" : "ios-app",
+      "streak" : 3,
+      "timestamp" : "2026-12-09T21:31:12Z"
+    },
+    {
+      "date" : "2026-12-07",
+      "gameIcon" : "🔢",
+      "gameId" : "parity",
+      "gameName" : "Parity",
+      "gameUrl" : "gameshelf.co\/parity",
+      "gameVersion" : "1.0.0",
+      "meta" : {
+        "difficulty" : 7,
+        "mode" : "easy daily"
+      },
+      "puzzleId" : "2026-12-07",
+      "result" : {
+        "attempts" : 9,
+        "gaveUp" : false,
+        "hintsUsed" : 0,
+        "perfect" : false,
+        "score" : 9,
+        "won" : true
+      },
+      "shareText" : "Parity Easy 🔢\n9 moves (par 7)",
+      "source" : "ios-app",
+      "timestamp" : "2026-12-07T19:02:51Z"
+    }
+  ],
+  "latest" : {
+    "date" : "2026-12-09",
+    "gameIcon" : "🔢",
+    "gameId" : "parity",
+    "gameName" : "Parity",
+    "gameUrl" : "gameshelf.co\/parity",
+    "gameVersion" : "1.0.0",
+    "meta" : {
+      "difficulty" : 9,
+      "mode" : "hard daily"
+    },
+    "puzzleId" : "2026-12-09",
+    "puzzleNumber" : 214,
+    "result" : {
+      "attempts" : 11,
+      "gaveUp" : false,
+      "hintsUsed" : 1,
+      "perfect" : false,
+      "score" : 11,
+      "won" : true
+    },
+    "shareText" : "Parity #214 Hard 🔢\n11 moves (par 9)",
+    "source" : "ios-app",
+    "streak" : 3,
+    "timestamp" : "2026-12-09T21:40:00Z"
+  }
+}

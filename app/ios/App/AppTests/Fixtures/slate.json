@@ -1,0 +1,100 @@
+{
+  "history" : [
+    {
+      "date" : "2026-12-09",
+      "gameIcon" : "🪨",
+      "gameId" : "slate",
+      "gameName" : "Slate",
+      "gameUrl" : "https:\/\/gameshelf.co\/slate\/",
+      "gameVersion" : "1.0.0",
+      "grid" : "🟢🟢🟡🟢🟢🟢🟢🟢",
+      "meta" : {
+        "consonantCount" : 3,
+        "mode" : "easy",
+        "rating" : "🟢",
+        "wordsCompleted" : 8
+      },
+      "puzzleId" : "2026-12-09",
+      "puzzleNumber" : 142,
+      "result" : {
+        "gaveUp" : false,
+        "hintsUsed" : 0,
+        "perfect" : false,
+        "score" : 3,
+        "won" : true
+      },
+      "scoreLine" : "3 · 🟢",
+      "shareText" : "Slate #142 🪨\n3 · 🟢\n🟢🟢🟡🟢🟢🟢🟢🟢\ngameshelf.co\/slate",
+      "source" : "ios-app",
+      "streak" : {
+        "current" : 2,
+        "max" : 5
+      },
+      "timestamp" : "2026-12-09T23:10:04Z"
+    },
+    {
+      "date" : "2026-12-08",
+      "gameIcon" : "🪨",
+      "gameId" : "slate",
+      "gameName" : "Slate",
+      "gameUrl" : "https:\/\/gameshelf.co\/slate\/",
+      "gameVersion" : "1.0.0",
+      "grid" : "🟢🔴🔴🟢🟢🟢",
+      "meta" : {
+        "consonantCount" : 50,
+        "mode" : "hard",
+        "rating" : "💀",
+        "wordsCompleted" : 6
+      },
+      "puzzleId" : "2026-12-08",
+      "puzzleNumber" : 141,
+      "result" : {
+        "gaveUp" : false,
+        "hintsUsed" : 0,
+        "perfect" : false,
+        "score" : 50,
+        "won" : false
+      },
+      "scoreLine" : "✗ · 6 of 8",
+      "shareText" : "Slate #141 🪨\n✗ · 6 of 8",
+      "source" : "ios-app",
+      "streak" : {
+        "current" : 1,
+        "max" : 5
+      },
+      "timestamp" : "2026-12-08T22:01:44Z"
+    }
+  ],
+  "latest" : {
+    "date" : "2026-12-09",
+    "gameIcon" : "🪨",
+    "gameId" : "slate",
+    "gameName" : "Slate",
+    "gameUrl" : "https:\/\/gameshelf.co\/slate\/",
+    "gameVersion" : "1.0.0",
+    "grid" : "🟢🟢🟡🟢🟢🟢🟢🟢",
+    "meta" : {
+      "consonantCount" : 3,
+      "mode" : "easy",
+      "rating" : "🟢",
+      "wordsCompleted" : 8
+    },
+    "puzzleId" : "2026-12-09",
+    "puzzleNumber" : 142,
+    "result" : {
+      "gaveUp" : false,
+      "hintsUsed" : 0,
+      "perfect" : false,
+      "score" : 3,
+      "won" : true
+    },
+    "scoreLine" : "3 · 🟢",
+    "shareText" : "Slate #142 🪨\n3 · 🟢\n🟢🟢🟡🟢🟢🟢🟢🟢\ngameshelf.co\/slate",
+    "source" : "ios-app",
+    "streak" : {
+      "current" : 2,
+      "max" : 5
+    },
+    "timestamp" : "2026-12-09T23:10:04Z"
+  }
+}
