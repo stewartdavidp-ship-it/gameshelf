@@ -14,6 +14,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.runmast.wordboxing.engine.Words
 import org.junit.After
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -68,6 +69,10 @@ class StoreShots {
 
     private val order = "EASRIOTLNUDCYPMHGBKFWVZJXQ"
 
+    /** A key that can still be jabbed: not landed, missed, or one of your own word's letters. */
+    private fun keyOpen(c: Char) = exists("key-$c") &&
+        node("key-$c").fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() == "$c"
+
     @Test fun storeShots() {
         assumeTrue(InstrumentationRegistry.getArguments().getString("storeShots") == "1")
         val i = Intent(inst.targetContext, MainActivity::class.java)
@@ -93,13 +98,23 @@ class StoreShots {
                     val shown = (0 until 5).map(::theirLetter)
                     val known = shown.count { it != null }
                     if (!fightShot && known >= 2) { shot("2-fight"); fightShot = true }
-                    if (null !in shown) { hold("knockout"); tap("solve-throw") }
-                    else if (!koShot && known >= 3) {
+                    // Play it sharp, from the word list, so the pictures show a win: the words that still fit, then the
+                    // letter that splits them best, and the knockout once one word is left.
+                    val open = ('A'..'Z').filter(::keyOpen).toSet()
+                    val fits = Words.shared.everyday.filter { w ->
+                        (0 until 5).all { i -> shown[i]?.let { it == w[i] } ?: (w[i] in open) }
+                    }
+                    if (fits.size == 1 || null !in shown) {
+                        val target = fits.firstOrNull() ?: shown.joinToString("")
                         hold("knockout")
-                        shot("3-knockout")
-                        koShot = true
-                        tap("solve-cancel")
-                    } else tap("key-${order.first { enabled("key-$it") }}")
+                        for (i in 0 until 5) if (shown[i] == null) tap("key-${target[i]}")
+                        if (!koShot) { shot("3-knockout"); koShot = true }
+                        tap("solve-throw")
+                    } else {
+                        val best = open.maxByOrNull { c -> val n = fits.count { w -> c in w }; minOf(n, fits.size - n) }
+                            ?: order.first { enabled("key-$it") }
+                        tap("key-$best")
+                    }
                 }
             }
         }
