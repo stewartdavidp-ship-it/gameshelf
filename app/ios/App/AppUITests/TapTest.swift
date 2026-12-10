@@ -181,8 +181,10 @@ final class TapTest: XCTestCase {
         }
         XCUIDevice.shared.press(.home)
         sleep(2)
-        // The first page: newly installed apps (the test runner among them) go on the last one, so it stays out of the picture.
-        for _ in 0..<3 { sb.swipeRight(); usleep(600_000) }
+        // The first page (Home again on the Home Screen goes there; a swipe past it opens the Today View): newly installed
+        // apps, the test runner among them, go on the last page, so it stays out of the picture.
+        XCUIDevice.shared.press(.home)
+        sleep(2)
         sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 1.5)
         let edit = sb.buttons["Edit"].firstMatch
         guard step(edit, "Edit") else { return false }
