@@ -18,7 +18,7 @@ struct FinishView: View {
                     .font(Theme.body(13, .bold)).tracking(1).foregroundStyle(Theme.muted)
                     .padding(.top, 26)
                 seal(game).padding(.top, 14)
-                Text(game.quote.author).font(Theme.serif(28)).foregroundStyle(Theme.gold)
+                Text(game.quote.name).font(Theme.serif(28)).foregroundStyle(Theme.gold)
                     .multilineTextAlignment(.center).padding(.top, 10)
                     .accessibilityIdentifier("answer")
                 Text("\(game.quote.category) · \(game.quote.period == "Ancient" ? "Ancient times" : "The \(game.quote.period)")")
@@ -77,6 +77,17 @@ struct FinishView: View {
             .padding(.horizontal, 20)
         }
         .background(RoomBackground())
+        // Always in reach, however far down the story you've read (David, 2026-12-09: the only way out was at the very bottom).
+        .overlay(alignment: .topTrailing) {
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 15, weight: .bold)).foregroundStyle(Theme.text)
+                    .frame(width: 34, height: 34).background(.ultraThinMaterial, in: Circle())
+                    .overlay(Circle().stroke(Theme.line, lineWidth: 1))
+            }
+            .padding(.top, 14).padding(.trailing, 16)
+            .accessibilityLabel("Close the story")  // not "Close": the tap test finds the share sheet's Close by that name
+            .accessibilityIdentifier("finish-x")
+        }
         .sheet(item: $sharing) { ShareSheet(items: [$0.text, $0.image]) }
         .onAppear { withAnimation(.spring(response: 0.35, dampingFraction: 0.5).delay(0.15)) { pressed = true } }
     }
@@ -90,7 +101,7 @@ struct FinishView: View {
                                      center: .init(x: 0.35, y: 0.3), startRadius: 2, endRadius: 52))
                 .shadow(color: (game.won ? Theme.wine : .black).opacity(0.55), radius: 14, y: 6)
             Circle().strokeBorder(.white.opacity(0.12), lineWidth: 5).padding(6)
-            Text(Monogram.initial(game.quote.author)).font(Theme.serif(36)).foregroundStyle(Color(red: 0.95, green: 0.83, blue: 0.75))
+            Text(Monogram.initial(game.quote.name)).font(Theme.serif(36)).foregroundStyle(Color(red: 0.95, green: 0.83, blue: 0.75))
         }
         .frame(width: 88, height: 88)
         .scaleEffect(pressed ? 1 : 1.6)
@@ -171,7 +182,7 @@ struct StorySection: View {
                     section("💬 " + (Rich.text(ctx.heading ?? "").isEmpty ? "The story behind it" : Rich.text(ctx.heading!)), ctx.lead)
                 }
                 if let bio = story.author?.bio {
-                    section("👤 About " + (Rich.text(story.author?.name ?? "").isEmpty ? quote.author : Rich.text(story.author!.name!)), [bio])
+                    section("👤 About " + (Rich.text(story.author?.name ?? "").isEmpty ? quote.name : Rich.text(story.author!.name!)), [bio])
                 }
                 if let slug = quote.slug ?? model.library.quote(number: quote.number)?.slug {
                     Link(destination: Quotle.pageURL(slug: slug)) {
@@ -183,7 +194,7 @@ struct StorySection: View {
             } else if model.storyLoading {
                 HStack(spacing: 10) { ProgressView(); Text("Finding the story…").foregroundStyle(Theme.muted) }
             } else if let ctx = model.source.fallbackContext(for: quote) {
-                section("💡 About \(quote.author)", ctx.components(separatedBy: "\n\n"), plain: true)
+                section("💡 About \(quote.name)", ctx.components(separatedBy: "\n\n"), plain: true)
                 Text("Connect to the internet for the full story from quotle.info.").font(Theme.body(12.5)).foregroundStyle(Theme.muted)
             } else {
                 Text("The full story from quotle.info shows here when you're online.").font(Theme.body(14)).foregroundStyle(Theme.muted)

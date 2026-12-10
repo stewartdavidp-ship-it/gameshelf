@@ -33,7 +33,7 @@ final class TapTest: XCTestCase {
         taps += 1
         let changed = NSPredicate { _, _ in self.screen() != before }
         let exp = expectation(for: changed, evaluatedWith: nil)
-        let result = XCTWaiter.wait(for: [exp], timeout: 3)
+        let result = XCTWaiter.wait(for: [exp], timeout: 8)  // each look reads the whole screen: slow on a busy build Mac
         if result != .completed { print("SCREEN AFTER \(what):\n\(app.debugDescription)") }
         XCTAssertEqual(result, .completed, "\(what): tapping it changed nothing", file: file, line: line)
     }
@@ -57,7 +57,7 @@ final class TapTest: XCTestCase {
         e.press(forDuration: 1.0)
         taps += 1
         let exp = expectation(for: NSPredicate { _, _ in self.screen() != before }, evaluatedWith: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 3), .completed, "\(what): holding it changed nothing", file: file, line: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, "\(what): holding it changed nothing", file: file, line: line)
     }
 
     /// Saves a screenshot when QUOTLE_SNAP_DIR is set (xcodebuild: TEST_RUNNER_QUOTLE_SNAP_DIR=/some/dir).
@@ -166,6 +166,7 @@ final class TapTest: XCTestCase {
         sleep(1)
         tap(any("close-finish"), "back to the quote")
         tap(any("see-story"), "the story behind it")
+        tap(any("finish-x"), "close the story with the X at the top")
         print("TAP TEST: \(taps) taps, all responded")
     }
 

@@ -60,7 +60,7 @@ struct DayResult: Codable, Equatable {
 
     init(game: Game) {
         won = game.won; attempts = game.attempts; gaveUp = game.gaveUp; mode = game.mode
-        quoteNumber = game.quote.number; author = game.quote.author
+        quoteNumber = game.quote.number; author = game.quote.name
     }
 }
 

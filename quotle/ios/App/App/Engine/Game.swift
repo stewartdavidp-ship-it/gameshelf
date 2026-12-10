@@ -62,7 +62,7 @@ struct Game: Codable, Equatable, Sendable {
         guard let loc = quote.location else { return nil }
         return "This person lived in \(loc) in the \(quote.year ?? quote.period)"
     }
-    var firstLetter: String? { firstLetterUsed ? quote.author.first.map { String($0).uppercased() } : nil }
+    var firstLetter: String? { firstLetterUsed ? quote.name.first.map { String($0).uppercased() } : nil }
 
     // MARK: Guessing
 
@@ -83,12 +83,12 @@ struct Game: Codable, Equatable, Sendable {
     mutating func guess(_ author: String, library: Library, mixups: [String] = []) -> Outcome {
         guard !over else { return .over }
         if alreadyGuessed(author) { return .alreadyGuessed(author) }
-        if author != quote.author && mixups.contains(author) {
+        if author != quote.name && mixups.contains(author) {
             if !mixupsSpotted.contains(author) { mixupsSpotted.append(author) }
             return .mixup(author)
         }
         guard let them = library.profile(of: author) else { return .over }
-        let correct = author == quote.author
+        let correct = author == quote.name
         let categoryMatch = library.author(author, hasCategory: quote.category)
         let g = Guess(author: author, correct: correct, gender: them.gender,
                       category: categoryMatch ? quote.category : them.category, period: them.period,
@@ -108,7 +108,7 @@ struct Game: Codable, Equatable, Sendable {
     private mutating func trim(by them: Quote, library: Library) {
         let quote = self.quote
         let genderMatch = them.gender == quote.gender
-        let categoryMatch = library.author(them.author, hasCategory: quote.category)
+        let categoryMatch = library.author(them.name, hasCategory: quote.category)
         let periodMatch = them.period == quote.period
         keepOnly(library) { a in
             guard let p = library.profile(of: a) else { return false }
@@ -138,8 +138,8 @@ struct Game: Codable, Equatable, Sendable {
     mutating func useNarrow(library: Library, using rng: inout some RandomNumberGenerator) -> Bool {
         guard !over, !narrowUsed else { return false }
         narrowUsed = true
-        let others = library.authors.filter { $0 != quote.author }.shuffled(using: &rng).prefix(4)
-        let five = (Array(others) + [quote.author]).shuffled(using: &rng)
+        let others = library.authors.filter { $0 != quote.name }.shuffled(using: &rng).prefix(4)
+        let five = (Array(others) + [quote.name]).shuffled(using: &rng)
         narrowList = five
         eligible = five
         return true

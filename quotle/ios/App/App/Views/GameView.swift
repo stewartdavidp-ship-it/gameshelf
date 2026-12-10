@@ -31,7 +31,7 @@ struct GameView: View {
         .sheet(isPresented: $model.showPicker) {
             PickerView(model: model).presentationDetents([.large]).presentationDragIndicator(.visible)
         }
-        .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]) }
+        .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]).presentationDragIndicator(.visible) }
         .sheet(isPresented: $showMenu) { MenuView(model: model, store: store) }
         .sheet(isPresented: $showStats) {
             NavigationStack {
@@ -139,9 +139,9 @@ struct GameView: View {
     private var finished: some View {
         VStack(spacing: 12) {
             HStack(spacing: 12) {
-                Monogram(name: model.game.quote.author, size: 44)
+                Monogram(name: model.game.quote.name, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.game.quote.author).font(Theme.serif(20)).foregroundStyle(Theme.text)
+                    Text(model.game.quote.name).font(Theme.serif(20)).foregroundStyle(Theme.text)
                     Text(model.game.won ? "Got it in \(model.game.attempts)" : model.game.gaveUp ? "You gave up" : "Not this time")
                         .font(Theme.body(14)).foregroundStyle(Theme.muted)
                 }

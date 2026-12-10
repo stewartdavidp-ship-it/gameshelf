@@ -130,5 +130,5 @@ final class QuoteSource: ObservableObject {
     }
 
     /// The website's own short history of the author, for when quotle.info's story can't be had.
-    func fallbackContext(for quote: Quote) -> String? { library.contexts[quote.author] }
+    func fallbackContext(for quote: Quote) -> String? { library.contexts[quote.author] ?? library.contexts[quote.name] }
 }
