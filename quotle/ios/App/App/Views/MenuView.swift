@@ -63,7 +63,7 @@ struct MenuView: View {
                     Text("The reminder is set on your phone. It's skipped on days you've already played. Hold the quote to hear it read aloud.")
                 }
                 Section {
-                    NavigationLink { AboutView() } label: { Label("About Quotle", systemImage: "info.circle") }
+                    NavigationLink { AboutView(quotePage: model.finishedQuotePage) } label: { Label("About Quotle", systemImage: "info.circle") }
                         .accessibilityIdentifier("menu-about")
                 }
             }
@@ -151,6 +151,9 @@ struct StatsView: View {
 }
 
 struct AboutView: View {
+    /// The finished quote's page on quotle.info. Before you finish it stays nil, so this link can't give the answer away.
+    var quotePage: URL? = nil
+
     var body: some View {
         List {
             Section {
@@ -160,7 +163,11 @@ struct AboutView: View {
             } footer: { Text("When you report a problem, please include the version and build.") }
             Section {
                 Link("Quotle on the web", destination: Quotle.gameURL)
-                Link("Who really said it: quotle.info", destination: URL(string: "https://quotle.info")!)
+                if let quotePage {
+                    Link("Who really said today's quote: quotle.info", destination: quotePage)
+                } else {
+                    Link("Who really said it: quotle.info", destination: URL(string: "https://quotle.info")!)
+                }
                 Link("More games: Game Shelf", destination: URL(string: "https://gameshelf.co")!)
                 Link("Privacy", destination: URL(string: "https://gameshelf.co/privacy/")!)
             } footer: {

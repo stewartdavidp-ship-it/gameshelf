@@ -43,7 +43,7 @@ struct Story: Decodable, Equatable, Sendable {
             let about = Rich.text(item.tag ?? "") + " " + Rich.text(item.scope ?? "")
             if skip.firstMatch(in: about, range: NSRange(about.startIndex..., in: about)) != nil { continue }
             for part in Self.splitNames(item.who ?? "") {
-                if let name = byKey[Self.nameKey(Rich.text(part))], name != quote.author, !names.contains(name) { names.append(name) }
+                if let name = byKey[Self.nameKey(Rich.text(part))], name != quote.name, !names.contains(name) { names.append(name) }
             }
         }
         return names
@@ -54,8 +54,8 @@ struct Story: Decodable, Equatable, Sendable {
 
     /// "Right person, but not quite these words" when the research names the same person.
     func rightPerson(_ quote: Quote) -> Bool {
-        Self.nameKey(Rich.text(answer?.authorName ?? "")) == Self.nameKey(quote.author)
-            || Self.nameKey(creditedTo ?? "") == Self.nameKey(quote.author)
+        Self.nameKey(Rich.text(answer?.authorName ?? "")) == Self.nameKey(quote.name)
+            || Self.nameKey(creditedTo ?? "") == Self.nameKey(quote.name)
     }
 
     /// Lowercase letters only, as the website compares names.

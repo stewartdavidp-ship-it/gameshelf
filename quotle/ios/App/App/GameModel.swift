@@ -54,6 +54,11 @@ final class GameModel: ObservableObject {
     var library: Library { source.library }
     var isPractice: Bool { game.practice }
     var hasStarted: Bool { game.hasStarted }
+    /// The quote's own page on quotle.info, once the game is over (it names the answer).
+    var finishedQuotePage: URL? {
+        guard game.over, let slug = game.quote.slug ?? library.quote(number: game.quote.number)?.slug else { return nil }
+        return Quotle.pageURL(slug: slug)
+    }
     var streak: Int { store.stats.liveStreak() }
     var shareText: String { game.shareText(streak: game.practice ? 0 : store.stats.currentStreak) }
 

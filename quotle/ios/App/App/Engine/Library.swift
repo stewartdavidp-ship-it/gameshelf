@@ -70,6 +70,11 @@ struct Quote: Codable, Equatable, Hashable, Sendable {
     let year: String?
     var slug: String?
     var authorSlug: String?
+    /// The person's name as the game lists it, when the data spells them another way too ("C. S. Lewis" and
+    /// "C.S. Lewis" in quotle.info's feed). Not saved: Library sets it. The daily order still reads `author`, as the website does.
+    var person: String?
+    /// Who said it, as you guess and see it.
+    var name: String { person ?? author }
 
     enum CodingKeys: String, CodingKey {
         case number = "index", text, author, gender, category, period, difficulty, hint, location, year, slug, authorSlug
@@ -127,6 +132,17 @@ final class Library: @unchecked Sendable {
                 }
             }
         }
+        // One name per person: spellings that differ only in spaces, dots or accents ("C. S. Lewis", "C.S. Lewis")
+        // become the first one in the list, so the person is listed once and either spelling is the right answer.
+        var spelling: [String: String] = [:]
+        for i in quotes.indices {
+            let key = Library.personKey(quotes[i].author)
+            if let first = spelling[key] {
+                if first != quotes[i].author { quotes[i].person = first }
+            } else {
+                spelling[key] = quotes[i].author
+            }
+        }
         self.quotes = quotes
         self.baseCount = builtIn.count
         self.feed = usable
@@ -135,12 +151,19 @@ final class Library: @unchecked Sendable {
         var first: [String: Int] = [:]
         var cats: [String: Set<String>] = [:]
         for (i, q) in quotes.enumerated() {
-            if first[q.author] == nil { first[q.author] = i }
-            cats[q.author, default: []].insert(q.category)
+            if first[q.name] == nil { first[q.name] = i }
+            cats[q.name, default: []].insert(q.category)
         }
         firstQuote = first
         categories = cats
         authors = first.keys.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+    }
+
+    /// Letters and digits only, accents folded, lower case: "C. S. Lewis" and "C.S. Lewis" give the same key.
+    static func personKey(_ name: String) -> String {
+        let folded = name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "en_US"))
+        let key = String(folded.unicodeScalars.filter { CharacterSet.alphanumerics.contains($0) }.map(Character.init))
+        return key.isEmpty ? name : key
     }
 
     struct DataFile: Decodable { let builtIn: [Quote]; let feed: Feed?; let contexts: [String: String]? }

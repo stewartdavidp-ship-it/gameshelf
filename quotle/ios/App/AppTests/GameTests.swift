@@ -176,4 +176,32 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(link?.absoluteString, "https://quotle.info/quotes/x")
         XCTAssertNil(Rich.attributed("<a href=\"javascript:alert(1)\">x</a>").runs.compactMap { $0.link }.first)
     }
+
+    /// quotle.info's feed spells some people two ways ("C. S. Lewis", "C.S. Lewis"). The list shows them once, and
+    /// the quote spelled the other way is still theirs: picking the listed name is right.
+    func testOnePersonSpelledTwoWaysIsListedOnceAndEitherQuoteIsTheirs() {
+        let lib = Library(builtIn: [
+            Self.q(1, "C.S. Lewis", "Male", "Literature", "1900s"),
+            Self.q(2, "Ada", "Female", "Science", "1800s"),
+            Self.q(3, "C. S. Lewis", "Male", "Religion", "1900s"),
+            Self.q(4, "Molière", "Male", "Literature", "1600s"),
+            Self.q(5, "Moliere", "Male", "Literature", "1600s"),
+        ], feed: nil)
+        XCTAssertEqual(lib.authors, ["Ada", "C.S. Lewis", "Molière"])
+        let other = lib.quote(number: 3)!
+        XCTAssertEqual(other.author, "C. S. Lewis", "the daily order still reads the spelling in the data")
+        XCTAssertEqual(other.name, "C.S. Lewis")
+        XCTAssertTrue(lib.author("C.S. Lewis", hasCategory: "Religion"))
+        var g = Game(day: day, quote: other, mode: .easy)
+        guard case .right = g.guess("C.S. Lewis", library: lib) else { return XCTFail("the listed spelling should win") }
+    }
+
+    /// The real list: nobody appears twice under spellings that differ only in spaces, dots, case or accents.
+    func testRealListHasNoTwoSpellingsOfOnePerson() {
+        let data = Library.bundled(.main)
+        let lib = Library(builtIn: data.builtIn, feed: data.feed)
+        let keys = lib.authors.map(Library.personKey)
+        XCTAssertEqual(Set(keys).count, keys.count, Dictionary(grouping: lib.authors, by: Library.personKey).values.filter { $0.count > 1 }.description)
+        XCTAssertFalse(lib.authors.contains("C. S. Lewis") && lib.authors.contains("C.S. Lewis"))
+    }
 }
