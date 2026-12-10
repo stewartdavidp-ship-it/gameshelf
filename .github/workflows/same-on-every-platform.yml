@@ -1,0 +1,32 @@
+# Written by ServiceHouse's features.py install (docs/services/same-on-every-platform.md). Don't edit: run it again.
+# Runs only when a pull request touches a path a feature list names. One short Linux job: about a minute of runner time.
+name: Same on every platform
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+    paths:
+      - '.github/servicehouse/features.py'
+      - '.github/workflows/same-on-every-platform.yml'
+      - 'slate/android/**'
+      - 'slate/features.json'
+      - 'slate/index.html'
+      - 'slate/ios/**'
+      - 'slate/manifest.json'
+      - 'slate/sw.js'
+concurrency:
+  group: same-on-every-platform-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: The feature lists, and the game rules
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: python3 .github/servicehouse/features.py pr --base HEAD^1 --head HEAD
