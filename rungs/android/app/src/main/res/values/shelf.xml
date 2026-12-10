@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Who may read Rungs' results (ResultsProvider): the SHA-256 of the Game Shelf Android app's signing certificates, its Play
+     App Signing key and its upload key. Empty until the Game Shelf Android app exists; an app signed like Rungs may always read. -->
+<resources>
+    <string-array name="shelf_readers" translatable="false"></string-array>
+</resources>
