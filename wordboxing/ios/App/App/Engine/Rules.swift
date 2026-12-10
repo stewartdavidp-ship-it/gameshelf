@@ -4,18 +4,21 @@ import Foundation
 /// list and letter points come from the website itself (tools/gen-fixture.mjs), and the parity test checks every rule
 /// here against the website's own functions.
 enum Words {
-    private struct File: Decodable { let values: [String: Int]; let valid: [String]; let bot: [String] }
+    private struct File: Decodable { let values: [String: Int]; let valid: [String]; let blocked: [String]; let bot: [String] }
 
     private static let file: File = {
         guard let url = Bundle(for: BundleToken.self).url(forResource: "wordboxing-words", withExtension: "json"),
               let data = try? Data(contentsOf: url), let f = try? JSONDecoder().decode(File.self, from: data) else {
-            return File(values: [:], valid: [], bot: [])
+            return File(values: [:], valid: [], blocked: [], bot: [])
         }
         return f
     }()
 
     /// Every word a player may pick or solve with (the website's VALID_WORDS).
     static let valid: Set<String> = Set(file.valid)
+    /// Words a player may not pick or plan as their secret word, because the other boxer sees it (the website's
+    /// BLOCKED_WORDS: slurs, sexual and crude words). They are still words: a knockout guess may be one, and simply misses.
+    static let blocked: Set<String> = Set(file.blocked)
     /// The same words in the website's order, for the computer's search.
     static let list: [String] = file.valid
     /// Everyday words the computer picks from: Word Boxing's list and Slate's everyday-word list together.
@@ -25,6 +28,8 @@ enum Words {
     static let points: [Character: Int] = Dictionary(uniqueKeysWithValues: file.values.compactMap { k, v in k.first.map { ($0, v) } })
 
     static func isWord(_ w: String) -> Bool { valid.contains(w) }
+    /// A word a player may pick or plan as their secret word.
+    static func canPick(_ w: String) -> Bool { isWord(w) && !blocked.contains(w) }
 }
 
 private final class BundleToken {}
@@ -68,11 +73,30 @@ enum Rules {
         return hit
     }
 
+    /// secretWordProblem: why a five-letter word can't be a player's secret word, in the website's words; nil if it can.
+    static func secretWordProblem(_ word: String) -> String? {
+        if !Words.isWord(word) { return "\"\(word)\" is not a valid word" }
+        if Words.blocked.contains(word) { return "\"\(word)\" isn't allowed. Pick another word." }
+        return nil
+    }
+
+    /// validateWord: Beginner mode's word. The message (only for a blocked word) and Submit's state are the website's own.
+    struct PickCheck: Equatable {
+        var message: String
+        var ok: Bool
+    }
+
+    static func checkPick(_ word: String) -> PickCheck {
+        guard word.count == length else { return PickCheck(message: "", ok: false) }
+        if Words.canPick(word) { return PickCheck(message: "", ok: true) }
+        return PickCheck(message: Words.blocked.contains(word) ? secretWordProblem(word) ?? "" : "", ok: false)
+    }
+
     /// validatePlan: Advanced mode's three words. The message and Submit's state are the website's own.
     struct PlanCheck: Equatable {
         var message: String
         var ok: Bool
-        /// Words (0 to 2) that are five letters but not a word.
+        /// Words (0 to 2) that are five letters but not a word, or a blocked word.
         var badWords: [Int]
         /// Letters that appear in more than one of the words.
         var repeated: [Character]
@@ -86,8 +110,8 @@ enum Rules {
             var unique: [Character] = []
             for c in word where !unique.contains(c) { unique.append(c) }
             lettersByWord.append(unique)
-            if word.count == length && !Words.isWord(word) {
-                errors.append("\"\(word)\" is not a valid word")
+            if word.count == length, let problem = secretWordProblem(word) {
+                errors.append(problem)
                 bad.append(i)
             }
         }

@@ -53,10 +53,10 @@ class Duel(val mode: Mode, red: String, blue: String) {
 
     // Picking
 
-    /** Beginner: a corner's word for this round. Returns false if it isn't a word. */
+    /** Beginner: a corner's word for this round. Returns false if it isn't a word or is a blocked word. */
     fun pick(c: Corner, word: String): Boolean {
         val w = word.uppercase()
-        if (phase != Phase.Picking || !Words.shared.isWord(w)) return false
+        if (phase != Phase.Picking || !Words.shared.canPick(w)) return false
         this[c].word = w
         startIfReady()
         return true

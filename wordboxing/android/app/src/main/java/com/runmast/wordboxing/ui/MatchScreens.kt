@@ -108,7 +108,7 @@ fun PickWordScreen(corner: Corner, name: String, round: Int, haptics: Haptics, o
             size = 56.dp, points = true, shake = shake, tag = "pick")
         Row(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             Stat("${Rules.score(letters)}", "POINTS", "pick-points", Modifier.weight(1f))
-            Stat(problem ?: if (letters.length == 5) (if (Words.shared.isWord(letters)) "✓ a word" else "not a word") else "${5 - letters.length} to go",
+            Stat(problem ?: if (letters.length == 5) pickStatus(letters) else "${5 - letters.length} to go",
                 "LOWER TOTAL SWINGS FIRST", "pick-status", Modifier.weight(1f), small = true)
         }
         Spacer(Modifier.weight(1f))
@@ -120,7 +120,7 @@ fun PickWordScreen(corner: Corner, name: String, round: Int, haptics: Haptics, o
                 Text("🎲", fontSize = 26.sp)
             }
             BigButton("Lock it in", "pick-submit", Modifier.weight(1f), enabled = letters.length == 5) {
-                if (!Words.shared.isWord(letters)) { shake++; problem = "✗ not a word"; haptics.nope() }
+                if (!Words.shared.canPick(letters)) { shake++; problem = "✗ ${pickStatus(letters)}"; haptics.nope() }
                 else if (!onDone(letters)) { shake++; haptics.nope() }
             }
         }
@@ -129,6 +129,13 @@ fun PickWordScreen(corner: Corner, name: String, round: Int, haptics: Haptics, o
         }
         Spacer(Modifier.height(10.dp))
     }
+}
+
+/** A blocked word (slurs and crude words, which the other boxer would see) is refused like a non-word and says so. */
+private fun pickStatus(w: String) = when {
+    Words.shared.canPick(w) -> "✓ a word"
+    w in Words.shared.blocked -> "not allowed"
+    else -> "not a word"
 }
 
 /**

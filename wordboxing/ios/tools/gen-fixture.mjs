@@ -6,12 +6,14 @@
 //   node wordboxing/ios/tools/gen-fixture.mjs           write App/App/wordboxing-words.json and App/AppTests/parity-fixture.json
 //   node wordboxing/ios/tools/gen-fixture.mjs --check   make them again in memory; exit 1 if either differs from the file
 //
-// wordboxing-words.json: the accepted words (VALID_WORDS) and letter points (LETTER_VALUES) as the site has them, plus the
-// computer's word pool: the words that are both in Word Boxing's list and in Slate's everyday-word list (slate/index.html
-// WORD_DATABASE), so the computer never picks an obscure or rude word.
+// wordboxing-words.json: the accepted words (VALID_WORDS), the words a player may not pick as their secret word
+// (BLOCKED_WORDS: slurs and crude words the other boxer would see) and letter points (LETTER_VALUES) as the site has them,
+// plus the computer's word pool: the words that are both in Word Boxing's list and in Slate's everyday-word list
+// (slate/index.html WORD_DATABASE), less the blocked ones, so the computer never picks an obscure or rude word.
 //
 // parity-fixture.json: the answers of the site's OWN functions, run here with a stand-in page:
 //   scores     calculateWordScore for every accepted word
+//   picks      validateWord (Beginner mode's word): the message under the boxes and whether Submit is on
 //   plans      validatePlan (Advanced mode's three words) on made-up plans: its message and whether Submit is on
 //   firstTurn  triggerBattleStart: which corner swings first for pairs of words
 //   elo        calculateNewRating over a grid of ratings, results and games played
@@ -58,11 +60,12 @@ const document = {
 
 const code = [
   grab(html, /const VALID_WORDS = new Set\("[A-Z,]+"\.split\(','\)\);/, 'VALID_WORDS'),
+  grab(html, /const BLOCKED_WORDS = new Set\("[A-Z,]+"\.split\(','\)\);/, 'BLOCKED_WORDS'),
   grab(html, /const LETTER_VALUES = \{[\s\S]*?\};/, 'LETTER_VALUES'),
   grab(html, /const ELO_K_FACTOR[\s\S]*?const STARTING_RATING = \d+;/, 'Elo constants'),
   grab(html, /const RANK_TIERS = \[[\s\S]*?\];/, 'RANK_TIERS'),
   fn('getRankTier'), fn('calculateExpectedScore'), fn('calculateNewRating'), fn('calculateWordScore'),
-  fn('validatePlan'), fn('triggerBattleStart'), fn('setupBattleUI'), fn('guessLetter'),
+  fn('secretWordProblem'), fn('validateWord'), fn('validatePlan'), fn('triggerBattleStart'), fn('setupBattleUI'), fn('guessLetter'),
 ].join('\n');
 
 const quiet = { log() {}, warn() {}, error() {} };
@@ -70,13 +73,20 @@ const api = new Function('document', 'console', `
 let gameState = {};
 let gameRef = null;
 let planned = ['', '', ''];
+let entered = '';
 function getPlannedWords() { return planned; }
+function getEnteredWord() { return entered; }
 function updateRevealedCount() {} function setupKeyboard() {} function setupSolveInput() {} function updateBattleStatus() {}
 function showMessage() {} function endTurn() {}
 const SoundManager = { letterFound() {}, letterMiss() {} };
 ${code}
 return {
-  VALID_WORDS: [...VALID_WORDS], LETTER_VALUES, calculateWordScore, calculateNewRating, getRankTier,
+  VALID_WORDS: [...VALID_WORDS], BLOCKED_WORDS: [...BLOCKED_WORDS], LETTER_VALUES,
+  pick(word) {
+    entered = word;
+    validateWord();
+    return [document.getElementById('word-status').textContent, document.getElementById('submit-word-btn').disabled];
+  }, calculateWordScore, calculateNewRating, getRankTier,
   plan(words) {
     planned = words;
     validatePlan();
@@ -107,9 +117,16 @@ return WORD_DATABASE;`)();
 
 const valid = api.VALID_WORDS;
 const validSet = new Set(valid);
-const bot = [...new Set(slateWords)].filter((w) => validSet.has(w)).sort();
-if (valid.length < 4000 || bot.length < 400) {
-  console.error(`gen-fixture: lists look wrong (${valid.length} valid, ${bot.length} for the computer)`);
+const blocked = [...api.BLOCKED_WORDS].sort();
+const blockedSet = new Set(blocked);
+const bot = [...new Set(slateWords)].filter((w) => validSet.has(w) && !blockedSet.has(w)).sort();
+if (valid.length < 4000 || bot.length < 400 || blocked.length < 30) {
+  console.error(`gen-fixture: lists look wrong (${valid.length} valid, ${blocked.length} blocked, ${bot.length} for the computer)`);
+  process.exit(1);
+}
+const strays = blocked.filter((w) => !validSet.has(w));
+if (strays.length) {
+  console.error(`gen-fixture: BLOCKED_WORDS has words that aren't in VALID_WORDS (a typo?): ${strays.join(', ')}`);
   process.exit(1);
 }
 
@@ -136,6 +153,23 @@ for (let i = 0, made = 0; i < 20000 && made < 120; i++) {
   if ([...sets[0]].some((c) => sets[1].has(c) || sets[2].has(c)) || [...sets[1]].some((c) => sets[2].has(c))) continue;
   plans.push([words, ...api.plan(words)]);
   made++;
+}
+
+// Plans with a blocked word in each place, alone and alongside other problems.
+for (let i = 0; i < blocked.length; i++) {
+  const words = [pick(bot), pick(valid), pick(valid)];
+  words[i % 3] = blocked[i];
+  if (i % 4 === 1) words[(i + 1) % 3] = junk();
+  if (i % 4 === 2) words[(i + 1) % 3] = pick(blocked);
+  if (i % 4 === 3) words[(i + 2) % 3] = pick(valid).slice(0, 4);
+  plans.push([words, ...api.plan(words)]);
+}
+
+// Beginner's word: every blocked word, everyday and other words, non-words and unfinished words.
+const picks = [];
+for (const w of [...blocked, ...Array.from({ length: 60 }, () => pick(bot)), ...Array.from({ length: 60 }, () => pick(valid)),
+  ...Array.from({ length: 30 }, junk), ...Array.from({ length: 10 }, () => pick(valid).slice(0, 1 + Math.floor(rand() * 4))), '']) {
+  picks.push([w, ...api.pick(w)]);
 }
 
 const firstTurn = [];
@@ -172,11 +206,11 @@ const scores = Object.fromEntries(valid.map((w) => [w, api.calculateWordScore(w)
 const files = {
   words: JSON.stringify({
     note: 'Generated by wordboxing/ios/tools/gen-fixture.mjs from wordboxing/index.html (and Slate\'s everyday words). Do not edit.',
-    values: api.LETTER_VALUES, valid, bot,
+    values: api.LETTER_VALUES, valid, blocked, bot,
   }) + '\n',
   fixture: JSON.stringify({
     note: 'Generated by wordboxing/ios/tools/gen-fixture.mjs by running the website\'s own functions. Do not edit.',
-    scores, plans, firstTurn, elo, ranks, battles,
+    scores, picks, plans, firstTurn, elo, ranks, battles,
   }) + '\n',
 };
 
@@ -190,5 +224,5 @@ if (process.argv.includes('--check')) {
   console.log('gen-fixture: the app matches the website');
 } else {
   for (const [k, text] of Object.entries(files)) fs.writeFileSync(out[k], text);
-  console.log(`gen-fixture: ${valid.length} words, ${bot.length} for the computer; ${plans.length} plans, ${firstTurn.length} first turns, ${elo.length} ratings, ${battles.length} battles`);
+  console.log(`gen-fixture: ${valid.length} words, ${blocked.length} blocked, ${bot.length} for the computer; ${picks.length} picks, ${plans.length} plans, ${firstTurn.length} first turns, ${elo.length} ratings, ${battles.length} battles`);
 }

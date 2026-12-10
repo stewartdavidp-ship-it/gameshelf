@@ -349,7 +349,7 @@ final class OnlineMatch: ObservableObject {
     /// submitWord.
     func submit(word: String) async -> Bool {
         let w = word.uppercased()
-        guard Words.isWord(w) else { return false }
+        guard Words.canPick(w) else { return false }
         screen = .waitingForWord
         do {
             try await fb.patch("games/\(code)/\(me.rawValue)", ["word": .string(w), "score": JSONValue(Rules.score(w)), "ready": true])

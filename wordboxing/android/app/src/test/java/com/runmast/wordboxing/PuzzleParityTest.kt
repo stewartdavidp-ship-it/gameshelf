@@ -1,5 +1,6 @@
 package com.runmast.wordboxing
 
+import com.runmast.wordboxing.engine.Bot
 import com.runmast.wordboxing.engine.Corner
 import com.runmast.wordboxing.engine.Duel
 import com.runmast.wordboxing.engine.Elo
@@ -9,15 +10,17 @@ import com.runmast.wordboxing.engine.Rules
 import com.runmast.wordboxing.engine.Words
 import kotlinx.serialization.json.*
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
 import java.io.File
+import kotlin.random.Random
 
 /**
  * The app must play by exactly the website's rules. parity-fixture.json was made by running wordboxing/index.html's own
- * functions (wordboxing/ios/tools/gen-fixture.mjs): every word's score, who swings first, Advanced mode's plan check (its
- * message and whether Submit is on), the free reveals and each guess's reveals, the Elo change and the rank names. The iPhone
+ * functions (wordboxing/ios/tools/gen-fixture.mjs): every word's score, who swings first, Beginner's word check and Advanced
+ * mode's plan check (the message and whether Submit is on, blocked words included), the free reveals and each guess's reveals, the Elo change and the rank names. The iPhone
  * app checks the same file (PuzzleParityTests.swift).
  */
 class PuzzleParityTest {
@@ -49,6 +52,38 @@ class PuzzleParityTest {
         assertEquals(800, rows.size)
         val wrong = rows.filter { Rules.firstTurn(it[0].s, it[1].s).name != it[2].s }.map { "${it[0].s} v ${it[1].s}" }
         assertEquals(emptyList<String>(), wrong)
+    }
+
+    @Test fun pickCheckMatchesTheWebsite() {
+        val rows = arr("picks")
+        // The fixture's third value is the website's "Submit disabled", so it's the opposite of ok.
+        val wrong = rows.map { Triple(it, Rules.checkPick(it[0].s), it[0].s) }
+            .filter { (row, check) -> check.message != row[1].s || check.ok == row[2].b }
+            .map { (row, check, w) -> "$w: ${check.message} / ${check.ok} vs ${row[1].s} / ${!row[2].b}" }
+        assertEquals(emptyList<String>(), wrong)
+        assertEquals("the website refuses exactly the app's blocked words",
+            Words.shared.blocked, rows.filter { it[1].s.isNotEmpty() }.map { it[0].s }.toSet())
+        assertTrue("the fixture has words that pass", rows.count { !it[2].b } > 60)
+    }
+
+    /** A blocked word (slurs and crude words) can never be anyone's secret word: not picked, not planned, not the computer's. */
+    @Test fun blockedWordsAreNeverASecretWord() {
+        val blocked = Words.shared.blocked
+        assertTrue(blocked.size > 30)
+        assertTrue("blocked words are still words, so a guess may be one", Words.shared.valid.containsAll(blocked))
+        assertTrue("the computer never picks one", blocked.none { it in Words.shared.everydaySet })
+        for (w in blocked.sorted()) {
+            val d = Duel(Mode.beginner, "R", "B")
+            assertFalse("picked $w", d.pick(Corner.red, w))
+            assertFalse("picked $w in lower case", d.pick(Corner.red, w.lowercase()))
+            assertEquals("", d.red.word)
+            assertEquals(Rules.PickCheck("\"$w\" isn't allowed. Pick another word.", false), Rules.checkPick(w))
+            val a = Duel(Mode.advanced, "R", "B")
+            assertFalse("planned $w", a.plan(Corner.red, listOf(w, "QUICK", "FJORD")))
+            assertFalse(Rules.checkPlan(listOf("QUICK", w, "FJORD")).ok)
+        }
+        val rng = Random(11)
+        for (level in Bot.Level.entries) repeat(200) { assertFalse(Bot(level).pickWord(rng) in blocked) }
     }
 
     @Test fun planCheckMatchesTheWebsite() {
