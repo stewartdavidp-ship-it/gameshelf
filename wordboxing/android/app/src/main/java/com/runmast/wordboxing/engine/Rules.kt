@@ -18,13 +18,20 @@ class Words private constructor(
     val list: List<String>,
     /** Everyday words the computer picks from: Word Boxing's list and Slate's everyday-word list together. */
     val everyday: List<String>,
+    /**
+     * Words a player may not pick or plan as their secret word, because the other boxer sees it (the website's BLOCKED_WORDS:
+     * slurs, sexual and crude words). They are still words: a knockout guess may be one, and simply misses.
+     */
+    val blocked: Set<String>,
 ) {
     val valid: Set<String> = list.toHashSet()
     val everydaySet: Set<String> = everyday.toHashSet()
 
     fun isWord(w: String) = w in valid
+    /** A word a player may pick or plan as their secret word. */
+    fun canPick(w: String) = isWord(w) && w !in blocked
 
-    @Serializable private data class File(val values: Map<String, Int>, val valid: List<String>, val bot: List<String>)
+    @Serializable private data class File(val values: Map<String, Int>, val valid: List<String>, val blocked: List<String>, val bot: List<String>)
 
     companion object {
         /** Loaded once at start (WordBoxingApplication, or the unit tests). */
@@ -32,7 +39,7 @@ class Words private constructor(
 
         fun load(input: InputStream): Words {
             val f = Json { ignoreUnknownKeys = true }.decodeFromString<File>(input.readBytes().decodeToString())
-            return Words(f.values.mapKeys { it.key.first() }, f.valid, f.bot)
+            return Words(f.values.mapKeys { it.key.first() }, f.valid, f.bot, f.blocked.toHashSet())
         }
     }
 }
@@ -74,6 +81,22 @@ object Rules {
         return hit
     }
 
+    /** secretWordProblem: why a five-letter word can't be a player's secret word, in the website's words; null if it can. */
+    fun secretWordProblem(word: String): String? = when {
+        !words.isWord(word) -> "\"$word\" is not a valid word"
+        word in words.blocked -> "\"$word\" isn't allowed. Pick another word."
+        else -> null
+    }
+
+    /** validateWord: Beginner mode's word. The message (only for a blocked word) and Submit's state are the website's own. */
+    data class PickCheck(val message: String, val ok: Boolean)
+
+    fun checkPick(word: String): PickCheck = when {
+        word.length != LENGTH -> PickCheck("", false)
+        words.canPick(word) -> PickCheck("", true)
+        else -> PickCheck(if (word in words.blocked) secretWordProblem(word) ?: "" else "", false)
+    }
+
     /** validatePlan: Advanced mode's three words. The message and Submit's state are the website's own. */
     data class PlanCheck(val message: String, val ok: Boolean, val badWords: List<Int>, val repeated: List<Char>)
 
@@ -85,8 +108,9 @@ object Rules {
             val unique = mutableListOf<Char>()
             for (c in word) if (c !in unique) unique += c
             lettersByWord += unique
-            if (word.length == LENGTH && !words.isWord(word)) {
-                errors += "\"$word\" is not a valid word"
+            val problem = if (word.length == LENGTH) secretWordProblem(word) else null
+            if (problem != null) {
+                errors += problem
                 bad += i
             }
         }

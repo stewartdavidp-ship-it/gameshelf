@@ -76,11 +76,11 @@ struct Duel: Codable, Equatable {
 
     // MARK: Picking
 
-    /// Beginner: a corner's word for this round. Returns false if it isn't a word.
+    /// Beginner: a corner's word for this round. Returns false if it isn't a word or is a blocked word.
     @discardableResult
     mutating func pick(_ c: Corner, _ word: String) -> Bool {
         let w = word.uppercased()
-        guard phase == .picking, Words.isWord(w) else { return false }
+        guard phase == .picking, Words.canPick(w) else { return false }
         self[c].word = w
         startIfReady()
         return true
