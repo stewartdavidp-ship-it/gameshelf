@@ -285,6 +285,13 @@ jobs:
 
 def install(cwd=".", source=__file__, say=print):
     """Copy this file and the workflow into the repository at cwd. Returns the paths written."""
+    top = subprocess.run(["git", "rev-parse", "--show-toplevel"], cwd=cwd, capture_output=True, text=True).stdout.strip()
+    if not top or os.path.realpath(top) != os.path.realpath(cwd):
+        raise Problem(f"Nothing installed: run install from the top of the app's repository ({top or 'not a git repository'}), "
+                      f"not {os.path.abspath(cwd)}.")
+    if not lists(cwd):
+        raise Problem(f"Nothing installed: {os.path.abspath(cwd)} has no {NAME}, so it isn't an app with a list. A failed cd "
+                      "would write into the wrong repository (Quotle, 2026-12-10).")
     why = stale(source)
     if why:
         raise Problem("Nothing installed: " + why)
