@@ -19,6 +19,18 @@ final class GameModel: ObservableObject {
     @Published private(set) var toast: Toast?
     @Published private(set) var busy = false
     @Published var showFinish = false
+    private var pendingGameCenter: (() -> Void)?
+
+    /// Called when the results sheet appears: signs in to Game Center (Apple's screen and the name card then show
+    /// over the results) and sends the finished game.
+    func resultsShown() {
+        guard let send = pendingGameCenter else { return }
+        pendingGameCenter = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))   // let the sheet finish sliding up
+            GameCenter.shared.signIn(then: send)
+        }
+    }
     @Published var showLadderQuestion = false
     @Published private(set) var celebrate = 0
     @Published private(set) var standing: GameCenter.Standing?
@@ -238,15 +250,11 @@ final class GameModel: ObservableObject {
             Task { await Reminders.shared.reschedule(playedToday: true, streak: store.stats.currentStreak) }
             // The first finished game of a launch is when Rungs signs in to Game Center; the score goes once it has.
             let finished = game, stats = store.stats
-            // Starts after the results sheet is up, so Apple's sign-in screen (if it needs one) shows over the sheet
-            // instead of racing it: SwiftUI can't present a sheet while UIKit is already presenting.
-            let wait = game.won ? 1700 : 2000
-            Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(wait))
-                GameCenter.shared.signIn { [weak self] in
-                    GameCenter.shared.report(finished, stats: stats)
-                    Task { self?.standing = await GameCenter.shared.todayStanding() }
-                }
+            // Game Center signs in once the results sheet is up (resultsShown), not now: Apple's sign-in screen
+            // presented first would stop the sheet from appearing. The score goes once signed in. Same as Slate.
+            pendingGameCenter = { [weak self] in
+                GameCenter.shared.report(finished, stats: stats)
+                Task { self?.standing = await GameCenter.shared.todayStanding() }
             }
         }
         if game.won {
