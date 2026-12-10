@@ -1,0 +1,31 @@
+<!DOCTYPE html><!-- Rungs' Google Play feature graphic, 1024x500. Same look as icon.html; the ladder is the tutorial's (Sizes), not a daily puzzle. Render: Chrome --headless --screenshot --window-size=1024,500 --><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1024px;height:500px;overflow:hidden}
+.bg{width:1024px;height:500px;position:relative;background:
+ radial-gradient(520px 380px at 78% -10%,rgba(240,184,90,.28),transparent 70%),
+ radial-gradient(520px 420px at 0% 110%,rgba(64,122,94,.18),transparent 65%),
+ linear-gradient(180deg,#1a1e2a,#11131b 60%,#0b0c12)}
+.star{position:absolute;border-radius:50%;background:#fff}
+.txt{position:absolute;left:70px;top:118px;z-index:1}
+h1{margin:0;font:700 118px/1 "New York","Iowan Old Style",Georgia,serif;color:#f3e6cc}
+p{margin:22px 0 0;font:600 29px/1.32 -apple-system,"Segoe UI",Roboto,sans-serif;color:#b8ad98;max-width:430px}
+.lad{position:absolute;right:64px;top:34px;width:420px;height:432px}
+.rail{position:absolute;top:0;width:22px;height:432px;border-radius:11px;background:linear-gradient(90deg,#5e4026,#8a6138 45%,#7a5530);box-shadow:0 10px 24px rgba(0,0,0,.5)}
+.rung{position:absolute;left:30px;width:360px;height:76px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:12px;
+ font:800 27px -apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:.02em;color:#f3e6cc;
+ background:linear-gradient(180deg,#407a5e,#2e5c45);box-shadow:inset 0 3px 0 rgba(255,255,255,.16),0 6px 0 #1f3e2f,0 14px 26px rgba(0,0,0,.45)}
+.rung b{color:#ffd98a;text-shadow:0 0 18px rgba(255,217,138,.6)}
+.rung span{opacity:.85}
+</style></head><body><div class="bg">
+<div class="star" style="left:520px;top:40px;width:5px;height:5px;opacity:.5"></div>
+<div class="star" style="left:440px;top:420px;width:4px;height:4px;opacity:.35"></div>
+<div class="star" style="left:40px;top:50px;width:5px;height:5px;opacity:.45"></div>
+<div class="star" style="left:600px;top:250px;width:4px;height:4px;opacity:.3"></div>
+<div class="txt"><h1>Rungs</h1><p>Eight words, four rungs,<br>one hidden ladder.<br>A new climb every day.</p></div>
+<div class="lad">
+ <div class="rail" style="left:0"></div><div class="rail" style="right:0"></div>
+ <div class="rung" style="top:26px"><b>JUMBO</b><span>JET</span></div>
+ <div class="rung" style="top:130px"><b>LARGE</b><span>PRINT</span></div>
+ <div class="rung" style="top:234px"><b>MEDIUM</b><span>RARE</span></div>
+ <div class="rung" style="top:338px"><b>SMALL</b><span>TALK</span></div>
+</div>
+</div></body></html>

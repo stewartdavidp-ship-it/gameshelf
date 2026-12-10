@@ -1,0 +1,1023 @@
+{
+  "paths": {
+    "web": [
+      "index.html",
+      "manifest.json",
+      "sw.js"
+    ],
+    "ios": [
+      "ios/"
+    ],
+    "android": [
+      "android/"
+    ]
+  },
+  "rules_check": [
+    "node quotle/ios/tools/gen-quotes.mjs --check"
+  ],
+  "features": [
+    {
+      "id": "daily-quote",
+      "what": "One quote a day, the same for everyone, numbered from #1 on 2026-01-26; name who said it",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "quote-date-rule",
+      "what": "The quote changes at local midnight; file order from launch before 2026-10-12, quotle.info's feed from 2026-10-15, the spread order otherwise (guarded by rules_check)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "quote-feed",
+      "what": "Fetches quotle.info's schedule feed when opened, so new quotes arrive without an update",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "four-tries",
+      "what": "4 tries; dots show tries used and how many are left",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "category-shown",
+      "what": "The quote's field (Literature, Speech, Science...) is shown with the quote before you guess",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "difficulty-easy-hard",
+      "what": "Easy or Hard mode: Easy trims the list after each miss and gives free clues, Hard gives neither",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "mode-change-waits",
+      "what": "Changing Easy/Hard during a game",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "Today's game keeps its mode and the change starts with the next game, so one game isn't played in two modes",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Same as the iPhone: the change starts with the next game",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      }
+    },
+    {
+      "id": "search-names",
+      "what": "Search for a person by typing part of their name (website: the guess box; phones: the search box above the list)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "people-list-by-era",
+      "what": "Pick who said it from a list of everyone, grouped by era with a rail to jump between eras, showing what you know and how many are left",
+      "web": {
+        "state": "differs",
+        "why": "The website uses a type-to-search box with a drop-down of names",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "easy-list-trims",
+      "what": "In Easy mode each miss takes people who can't be the answer out of the list; after the third miss only the answer's era is left",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "no-repeat-guess",
+      "what": "Guessing someone you already guessed is refused with a message and costs nothing",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "guess-feedback",
+      "what": "Each guess shows whether that person matches the answer on gender, field and era, with a check or a cross",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "what-you-know",
+      "what": "A 'What You Know' card sums up what the guesses so far say about gender, field and era",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "free-clues",
+      "what": "Easy mode: a fact about the person after 2 misses, and where and when they lived after 3",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "mixup",
+      "what": "'Popular mix-up!': guessing someone the quote is famously misattributed to (per quotle.info's fact-check) uses no try and gives an era clue",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "quills",
+      "what": "Quills (the website's 💎 tokens): start with 3, earn 3/2/1 for a first/second/later-try win plus 1 on a 7-day streak",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "hint-first-letter",
+      "what": "Spend 1 quill to see the first letter of the name (website: tap; phones: hold the button, a tap explains)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "hint-down-to-five",
+      "what": "Spend 2 quills to narrow it to five people, the answer among them (website: tap; phones: hold the button, a tap explains)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "give-up",
+      "what": "Give up after the first guess, with a question first; it counts as a loss and ends the streak",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "resume-in-progress",
+      "what": "A game left part-way is there again when you come back the same day",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "already-played",
+      "what": "Coming back after finishing today shows today's result again instead of a new game",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "answer-reveal",
+      "what": "When the game ends: the answer's name, field and era",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "quote-difficulty",
+      "what": "The finish screen shows the quote's difficulty out of 10",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      }
+    },
+    {
+      "id": "author-page-link",
+      "what": "The answer's name links to its author page on quotle.info",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#55"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#55"
+      }
+    },
+    {
+      "id": "who-really-said-it",
+      "what": "A link to the quote's own page on quotle.info ('Who really said it?' / 'Sources on quotle.info')",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "quote-story",
+      "what": "After the game, the story from quotle.info's record: where it comes from (or that the words or credit are disputed), the fact-check, the story behind it, and the author",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "story-offline-fallback",
+      "what": "With no connection, the built-in short history of the author shows instead of the story",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "stories-saved-ahead",
+      "what": "Stories for today and the next 6 days are saved ahead, so they work offline",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "read-aloud",
+      "what": "Hear the quote read aloud (website: tap the quote or 'Listen to Quote'; phones: hold the quote)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "win-celebration",
+      "what": "A celebration on a win",
+      "web": {
+        "state": "differs",
+        "why": "The website celebrates only a first-try win, with confetti and fireworks; the apps drop gold leaf on every win, more on a first try",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "next-quote-countdown",
+      "what": "A 'next quote in' countdown after finishing the daily game",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "stats",
+      "what": "Statistics: played, win %, current streak, best streak and wins by tries",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "streak",
+      "what": "A streak of daily wins in a row that a loss or a missed day ends",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "stats-today-and-losses",
+      "what": "The tries chart marks today's result in gold, win or loss, and has a bar for losses",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#45"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#45"
+      }
+    },
+    {
+      "id": "wins-by-era",
+      "what": "Statistics show wins in each era",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "category-wins",
+      "what": "Wins in Literature, Speech and Philosophy are shown",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      }
+    },
+    {
+      "id": "extra-stats",
+      "what": "Statistics also show quills, Hard-mode wins and mix-ups spotted",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-text",
+      "what": "Share the result as text: number, tries grid, difficulty, mode, streak and a link",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-practice-label",
+      "what": "A shared practice result says '(Practice)'",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      }
+    },
+    {
+      "id": "share-picture",
+      "what": "Sharing also sends a picture of the quote, the tries and the number, never the answer",
+      "web": {
+        "state": "differs",
+        "why": "The website shares or copies text; the picture goes through the phone's share sheet",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-confirmation",
+      "what": "A message after sharing: shared, or copied to the clipboard",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The phone's share sheet is the confirmation; the apps never copy to the clipboard by themselves"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "The phone's share sheet is the confirmation; the apps never copy to the clipboard by themselves"
+      }
+    },
+    {
+      "id": "more-games",
+      "what": "Links to the other Game Shelf games after a game (website: Slate, Rungs, Word Boxing, Parity)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      }
+    },
+    {
+      "id": "practice-past-quotes",
+      "what": "Play any earlier quote from #1 to yesterday as practice, which doesn't change stats, streak or quills",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "practice-stats",
+      "what": "Practice games played and won are shown",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "practice-calendar-marks",
+      "what": "The day picker marks past days you won or lost in practice",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      }
+    },
+    {
+      "id": "return-to-daily",
+      "what": "A way back from a practice game to today's quote",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "how-to-play-intro",
+      "what": "A short how-to-play intro on the first visit",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "tutorial-choice",
+      "what": "First visit asks whether you want the walkthrough or want to start",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "A 4-card intro with Skip replaces the question",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "A 4-card intro with Skip replaces the question",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      }
+    },
+    {
+      "id": "show-intro-setting",
+      "what": "Setting 'Show on First Visit' for the intro",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The intro shows once, on first launch, with no setting",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "The intro shows once, on first launch, with no setting",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      }
+    },
+    {
+      "id": "replay-tutorial",
+      "what": "Replay the intro from the menu",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "A How to play page in the menu explains the game any time, instead of replaying the intro cards",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Same as the iPhone: How to play in the menu",
+        "decided": "Quotle Android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "full-rules",
+      "what": "A How to Play page with the full rules",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "keyboard-controls",
+      "what": "Hardware keyboard: arrows, Enter and Tab in the name list, S for the menu, P for practice, A for achievements, Space to listen, Esc to close",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "Phones have no hardware keyboard to drive the game"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Phones have no hardware keyboard to drive the game"
+      }
+    },
+    {
+      "id": "menu",
+      "what": "A menu with how to play, practice, mode and settings",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "sound-setting",
+      "what": "Sound effects with an on/off setting and a 'Test Sounds' button",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The apps use vibration instead of sound",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "The apps use vibration instead of sound",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      }
+    },
+    {
+      "id": "haptics",
+      "what": "Vibrations for picking, clue tiles turning, wrong guesses, mix-ups, spending quills, winning and losing, with an on/off setting",
+      "web": {
+        "state": "not-here",
+        "why": "Browsers can't vibrate on iPhone and vary on Android"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "plain-mode-setting",
+      "what": "'Plain Mode' setting that hides quills, achievements, practice, give up and the field badge",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      }
+    },
+    {
+      "id": "reset-statistics",
+      "what": "A button to reset all statistics",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "Stats live only in the app; no in-app reset, so a stray tap can't wipe a streak (deleting the app resets them)",
+        "decided": "Quotle Android session, 2026-12-10 (the rule Slate's apps set)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Stats live only in the app; no in-app reset, so a stray tap can't wipe a streak (deleting the app resets them)",
+        "decided": "Quotle Android session, 2026-12-10 (the rule Slate's apps set)"
+      }
+    },
+    {
+      "id": "about-version",
+      "what": "Shows the version (website: Game Info with quote number and days live; phones: About with version and build)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "privacy-link",
+      "what": "A link to the privacy page",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#66"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "google-sign-in-sync",
+      "what": "Players already signed in with Google see their account, sync status, Sync and Sign Out (no new sign-ins since 2026-11)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "No sign-in in the apps"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "No sign-in in the apps"
+      }
+    },
+    {
+      "id": "achievements",
+      "what": "Achievements, with a toast or banner when one unlocks and a screen to see them",
+      "web": {
+        "state": "differs",
+        "why": "The website keeps its own 20 achievements in the browser (practice, tokens, categories, a 100-day streak); the apps have 8 in Game Center and Google Play Games, including Mix-up and Every Era",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "leaderboards",
+      "what": "Daily Easy, daily Hard and best-streak leaderboards, and where you placed today",
+      "web": {
+        "state": "not-here",
+        "why": "Leaderboards come from Game Center and Google Play Games"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "leaderboard-name-card",
+      "what": "Once, after the first sign-in: 'Your leaderboard name' with Keep it / Change name",
+      "web": {
+        "state": "not-here",
+        "why": "No leaderboards on the website"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "daily-reminder",
+      "what": "An optional daily reminder at a chosen time, skipped on days already played, also offered on the results sheet after a win",
+      "web": {
+        "state": "not-here",
+        "why": "The website sends no notifications"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "results-to-game-shelf",
+      "what": "Each finished daily game is handed to Game Shelf in the same result shape",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "open-today-link",
+      "what": "Game Shelf can open the game straight to today's quote (gameshelf-quotle://today)",
+      "web": {
+        "state": "not-here",
+        "why": "A web page is opened by its address"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "back-to-game-shelf",
+      "what": "A '← Game Shelf' link in the header",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "On a phone you go back with the app switcher; About links to gameshelf.co",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "On a phone you go back with the back gesture or app switcher; About links to gameshelf.co",
+        "decided": "Quotle iPhone session, 2026-12-09"
+      }
+    },
+    {
+      "id": "offline-play",
+      "what": "Plays with no connection",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "install-prompt",
+      "what": "Install from the browser (web app manifest)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "It's installed from the App Store"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "It's installed from Google Play"
+      }
+    },
+    {
+      "id": "update-prompt",
+      "what": "'A new version of Quotle is available! Reload to update?' when the site updates",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The App Store updates the app"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Google Play updates the app"
+      }
+    }
+  ]
+}
