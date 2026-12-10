@@ -243,7 +243,9 @@ fun LetterKeyboard(showPoints: Boolean = false, state: (Char) -> KeyState = { Ke
 private fun Key(ch: Char, w: Dp, showPoints: Boolean, s: KeyState, enabled: Boolean, onKey: (Char) -> Unit) {
     val bg = when (s) { KeyState.normal -> WB.key; KeyState.got -> WB.keyGot; else -> WB.keyUsed }
     val fg = when (s) { KeyState.normal -> WB.ink; KeyState.got -> Color(0xFFFFE9A8); else -> Color(0xFF4D525C) }
-    val usable = enabled && s != KeyState.off && s != KeyState.missed
+    // A letter already showing in their word (landed, or shared from the start) can't be jabbed again: jabbing it would waste
+    // the turn or be refused.
+    val usable = enabled && s == KeyState.normal
     Box(
         Modifier.size(w, 48.dp).shadow(if (s == KeyState.normal) 1.dp else 0.dp, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp))
             .background(bg).clickable(enabled = usable, role = Role.Button) { onKey(ch) }.testTag("key-$ch")

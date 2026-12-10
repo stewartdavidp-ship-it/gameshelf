@@ -79,7 +79,9 @@ class StoreShots {
         tap("home-computer"); tap("level-rookie"); tap("mode-beginner"); tap("setup-start")
         type("CRANE"); tap("pick-submit")
         var fightShot = false; var koShot = false
+        var moves = 0
         while (true) {
+            if (++moves > 120) fail("The match didn't finish in 120 moves")
             waitFor("my swing or the end", 60000) {
                 exists("finish-title") || exists("round-title") || exists("pick-title") || enabled("knockout")
             }
