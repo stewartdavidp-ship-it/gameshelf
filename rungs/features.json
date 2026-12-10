@@ -1,0 +1,561 @@
+{
+  "paths": {
+    "web": [
+      "index.html",
+      "manifest.json",
+      "sw.js"
+    ],
+    "ios": [
+      "ios/"
+    ],
+    "android": [
+      "android/"
+    ]
+  },
+  "rules_check": [
+    "node rungs/ios/tools/gen-puzzles.mjs --check"
+  ],
+  "features": [
+    {
+      "id": "daily-puzzle",
+      "what": "One ladder a day, the same eight words for everyone, numbered Rungs #N",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "puzzle-date-rule",
+      "what": "The day's puzzle and number follow the website's day count, quirks included (guarded by rules_check and the phone parity tests)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "pair-words",
+      "what": "Pair two words into a phrase (website: pick two, then Place; phones: drag one onto the other, or tap two); the pair lands on the lowest open rung",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "reorder-rungs",
+      "what": "Move a rung up or down the ladder (website: arrow buttons; phones: hold and slide)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "remove-rung",
+      "what": "Take a rung apart so its words go back (website: Remove; phones: swipe it sideways)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "flip-rung",
+      "what": "Swap the two words of a rung (website: swap button; phones: tap the rung)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "reset-board",
+      "what": "Reset: clear every rung",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "four-tries",
+      "what": "Four tries; after each, wrong pairs are marked, and once all pairs hold you see how many rungs are in the right place",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "climb-animation",
+      "what": "The check plays out rung by rung: a light climbs, right pairs glow, wrong ones crack, with a vibration per rung",
+      "web": {
+        "state": "differs",
+        "why": "The website checks in one step and shows the result in a pop-up",
+        "decided": "David, 2026-12-09 (Rungs iPhone proposal: the ladder is the board, haptics, Game Center, no sign-in)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "name-the-ladder",
+      "what": "Once all pairs hold, name the hidden ladder from four choices, for free",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "hint",
+      "what": "A hint saying how today's ladder hides, marked on your result (phones: press and hold, so it can't be used by accident)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "six-kinds",
+      "what": "Six kinds of puzzle: a word in the phrase, the whole phrase, an anagram, initials, a word hidden inside, a word straddling the gap",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "difficulty",
+      "what": "Each puzzle shows its difficulty (Easy, Medium, Hard)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "results-screen",
+      "what": "A results screen: won or not, tries used, the hidden ladder and its name, today's number",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "already-played",
+      "what": "Coming back after today's game shows today's result instead of a new board",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-text",
+      "what": "Share text with the result and no spoilers",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-picture",
+      "what": "Sharing also sends a picture of the ladder with no words",
+      "web": {
+        "state": "differs",
+        "why": "The website shares or copies text; the picture card goes through the phone's share sheet",
+        "decided": "David, 2026-12-09 (Rungs iPhone proposal: the ladder is the board, haptics, Game Center, no sign-in)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "next-puzzle-countdown",
+      "what": "Time until the next puzzle (website: in the menu; phones: on the results screen)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "stats",
+      "what": "Statistics: played, won, win rate, current and best streak, average tries",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "practice-stats",
+      "what": "Separate practice statistics",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "past-puzzles",
+      "what": "Play any earlier day as practice (website: Practice Mode calendar; phones: Past climbs, colored by how you did)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "practice-doesnt-count",
+      "what": "Practice games don't change stats or streaks, and say so",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "tutorial",
+      "what": "A first-launch introduction that can be skipped and replayed from the menu (phones: short cards, then a hands-on practice ladder)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "how-to-play",
+      "what": "How to play, from the menu",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "game-info",
+      "what": "Version number and puzzle information (phones: About, with links to the website, Game Shelf and privacy)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "results-to-game-shelf",
+      "what": "Each finished daily game reaches Game Shelf without copying (website: shared storage; iPhone: shared folder; Android: results provider)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "open-today-link",
+      "what": "Game Shelf can open the game straight to today's puzzle (gameshelf-rungs://today)",
+      "web": {
+        "state": "not-here",
+        "why": "A web page is opened by its address"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "leaderboards",
+      "what": "Leaderboards: today's climb (fewest tries), longest streak, ladders climbed",
+      "web": {
+        "state": "not-here",
+        "why": "Leaderboards come from Game Center and Google Play Games"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#64"
+      }
+    },
+    {
+      "id": "achievements",
+      "what": "8 achievements: first climb, first try with no hint, named the ladder, Hard climb, every kind, last-try climb, 7- and 30-day streaks",
+      "web": {
+        "state": "not-here",
+        "why": "Achievements come from Game Center and Google Play Games"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#64"
+      }
+    },
+    {
+      "id": "leaderboard-name-card",
+      "what": "Once, after the first sign-in: 'Your leaderboard name' with Keep it / Change name",
+      "web": {
+        "state": "not-here",
+        "why": "No leaderboards on the website"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#64"
+      }
+    },
+    {
+      "id": "daily-reminder",
+      "what": "An optional daily reminder at a chosen time, skipped on days already played",
+      "web": {
+        "state": "not-here",
+        "why": "The website sends no notifications"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "haptics",
+      "what": "Vibrations for picking up, placing, moving, checking and winning, with an on/off setting",
+      "web": {
+        "state": "not-here",
+        "why": "Browsers can't vibrate on iPhone and vary on Android"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "sound-setting",
+      "what": "Sound effects with an on/off setting and a 'Test Sounds' button",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The apps use vibration instead of sound",
+        "decided": "David, 2026-12-09 (Rungs iPhone proposal: the ladder is the board, haptics, Game Center, no sign-in)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "The apps use vibration instead of sound",
+        "decided": "David, 2026-12-10 (Rungs Android proposal: the iPhone design on Android)"
+      }
+    },
+    {
+      "id": "dark-mode-setting",
+      "what": "A light/dark setting",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The apps have one night-blue look of their own",
+        "decided": "David, 2026-12-09 (Rungs iPhone proposal: the ladder is the board, haptics, Game Center, no sign-in)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "The apps have one night-blue look of their own",
+        "decided": "David, 2026-12-10 (Rungs Android proposal: the iPhone design on Android)"
+      }
+    },
+    {
+      "id": "plain-mode-setting",
+      "what": "'Plain Mode' setting that turns off the retired sign-in and cloud sync",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The apps never had sign-in or sync"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "The apps never had sign-in or sync"
+      }
+    },
+    {
+      "id": "google-sign-in-sync",
+      "what": "Players already signed in with Google see their account, sync status, Sync and Sign Out",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "No sign-in in the apps"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "No sign-in in the apps"
+      }
+    },
+    {
+      "id": "reset-statistics",
+      "what": "A button to reset all statistics",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "Stats live only in the app; no in-app reset, so a stray tap can't wipe a streak (deleting the app resets them)",
+        "decided": "Rungs Android session, 2026-12-10, as Slate"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Stats live only in the app; no in-app reset, so a stray tap can't wipe a streak (deleting the app resets them)",
+        "decided": "Rungs Android session, 2026-12-10, as Slate"
+      }
+    },
+    {
+      "id": "offline-play",
+      "what": "The game plays with no connection",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "install-prompt",
+      "what": "Install from the browser (web app manifest)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "It's installed from the App Store"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "It's installed from Google Play"
+      }
+    }
+  ]
+}
