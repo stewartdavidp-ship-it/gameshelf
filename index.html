@@ -2,1290 +2,152 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.5.9">
-    <title>Game Shelf - Your Daily Puzzle Companion</title>
-    <meta name="description" content="Track 36+ daily puzzle games, get AI-powered hints, and play original games.">
-    <meta property="og:title" content="Game Shelf - Your Daily Puzzle Companion">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="version" content="2.0.0">
+    <title>Game Shelf: small daily puzzle games</title>
+    <meta name="description" content="Five small puzzle games with a new puzzle every day: Parity, Quotle, Rungs, Slate and Word Boxing. Free, no ads, no account.">
+    <meta property="og:title" content="Game Shelf: small daily puzzle games">
+    <meta property="og:description" content="Five small puzzle games with a new puzzle every day. Free, no ads, no account.">
     <meta property="og:image" content="https://gameshelf.co/images/og-image.png">
-    <meta name="theme-color" content="#667eea">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:url" content="https://gameshelf.co/">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="canonical" href="https://gameshelf.co/">
+    <meta name="theme-color" content="#0c0c14">
+    <meta name="color-scheme" content="dark">
 
-    <!-- Installing from the marketing page must give you the APP, with the app's
-         icon. Without these, Add to Home Screen bookmarks THIS page and iOS
-         invents an icon from a screenshot. The manifest's start_url is /app/. -->
+    <!-- Add to Home Screen from this page installs the Game Shelf web app
+         (manifest start_url is /app/), with the app's own icon. -->
     <link rel="manifest" href="/manifest.json">
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
     <meta name="apple-mobile-web-app-title" content="Game Shelf">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cabinet+Grotesk:wght@700;800;900&family=Satoshi:wght@400;500;600;700&display=swap" rel="stylesheet">
+
     <style>
-        @font-face {
-            font-family: 'Cabinet Grotesk';
-            src: url('https://fonts.cdnfonts.com/css/cabinet-grotesk');
-        }
-        
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        
         :root {
-            --bg-primary: #08080c;
-            --bg-secondary: #0d0d14;
-            --bg-card: #13131d;
-            --bg-card-hover: #1a1a28;
-            --text-primary: #ffffff;
-            --text-secondary: #9898a8;
-            --text-muted: #5a5a6e;
-            --accent-purple: #7c8aff;
-            --accent-pink: #f093fb;
-            --accent-green: #4ade80;
-            --accent-orange: #fb923c;
-            --accent-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
-            --accent-gradient-subtle: linear-gradient(135deg, rgba(102,126,234,0.15), rgba(118,75,162,0.1));
-            --border: #1f1f2e;
-            --border-glow: rgba(124, 138, 255, 0.3);
-            --glow-purple: rgba(102, 126, 234, 0.4);
-            --glow-pink: rgba(240, 147, 251, 0.3);
+            --bg: #0c0c14;
+            --bg-raised: #15151f;
+            --bg-raised-2: #1c1c29;
+            --line: #262636;
+            --text: #f4f4f8;
+            --text-2: #a5a5b8;
+            --text-3: #6e6e84;
+            --brand-a: #667eea;
+            --brand-b: #8b5cf6;
+            --brand: #8f9bff;
+            --radius: 18px;
+            --gutter: 16px;
         }
-        
-        html { scroll-behavior: smooth; }
-        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        html { -webkit-text-size-adjust: 100%; }
         body {
-            font-family: 'Satoshi', -apple-system, sans-serif;
-            background: var(--bg-primary);
-            color: var(--text-primary);
-            line-height: 1.6;
-            overflow-x: hidden;
-        }
-        
-        /* Premium Typography */
-        h1, h2, h3, .hero-title, .section-title {
-            font-family: 'Cabinet Grotesk', 'Satoshi', sans-serif;
-            letter-spacing: -0.02em;
-        }
-        
-        /* Scroll-triggered animations */
-        .fade-up {
-            opacity: 0;
-            transform: translateY(40px);
-            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), 
-                        transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        
-        .fade-up.visible {
-            opacity: 1;
-            transform: translateY(0);
-        }
-        
-        .stagger-1 { transition-delay: 0.1s; }
-        .stagger-2 { transition-delay: 0.2s; }
-        .stagger-3 { transition-delay: 0.3s; }
-        .stagger-4 { transition-delay: 0.4s; }
-        .stagger-5 { transition-delay: 0.5s; }
-        
-        /* Subtle grain texture overlay */
-        body::before {
-            content: '';
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-            opacity: 0.03;
-            pointer-events: none;
-            z-index: 1000;
-        }
-        
-        /* Nav */
-        .nav {
-            position: fixed;
-            top: 0;
-            left: 0;
-            right: 0;
-            z-index: 1000;
-            padding: 16px 24px;
-            background: rgba(8, 8, 12, 0.8);
-            backdrop-filter: blur(20px) saturate(180%);
-            border-bottom: 1px solid rgba(255,255,255,0.04);
-            transition: all 0.3s ease;
-        }
-        
-        .nav.scrolled {
-            padding: 12px 24px;
-            background: rgba(8, 8, 12, 0.95);
-        }
-        
-        .nav-inner {
-            max-width: 1200px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-        }
-        
-        .nav-brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-        }
-        
-        .nav-logo {
-            width: 40px;
-            height: 40px;
-            transition: transform 0.3s ease;
-        }
-        
-        .nav-brand:hover .nav-logo {
-            transform: rotate(-5deg) scale(1.05);
-        }
-        
-        .nav-brand-text {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-size: 1.25rem;
-            font-weight: 800;
-            background: var(--accent-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        
-        .nav-link {
-            color: var(--text-secondary);
-            text-decoration: none;
-            padding: 8px 16px;
-            border-radius: 8px;
-            font-size: 0.9rem;
-            font-weight: 500;
-            transition: all 0.2s ease;
-            position: relative;
-        }
-        
-        .nav-link::after {
-            content: '';
-            position: absolute;
-            bottom: 4px;
-            left: 50%;
-            width: 0;
-            height: 2px;
-            background: var(--accent-gradient);
-            transition: all 0.3s ease;
-            transform: translateX(-50%);
-            border-radius: 2px;
-        }
-        
-        .nav-link:hover {
-            color: var(--text-primary);
-        }
-        
-        .nav-link:hover::after {
-            width: 20px;
-        }
-        
-        .nav-cta {
-            background: var(--accent-gradient);
-            color: white;
-            padding: 10px 22px;
-            border-radius: 10px;
-            font-weight: 600;
-            text-decoration: none;
-            font-size: 0.9rem;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .nav-cta::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
-            transition: left 0.5s ease;
-        }
-        
-        .nav-cta:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 24px var(--glow-purple);
-        }
-        
-        .nav-cta:hover::before {
-            left: 100%;
-        }
-        
-        @media (max-width: 700px) {
-            .nav-link { padding: 8px 10px; font-size: 0.85rem; }
-            .nav-cta { padding: 8px 14px; font-size: 0.85rem; }
-            .nav-brand-text { display: none; }
-        }
-        
-        /* Hero */
-        .hero {
-            min-height: 100vh;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 120px 24px 80px;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        /* Animated gradient background */
-        .hero-bg {
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            overflow: hidden;
-        }
-        
-        .hero-bg::before {
-            content: '';
-            position: absolute;
-            top: -50%;
-            left: -50%;
-            width: 200%;
-            height: 200%;
-            background: 
-                radial-gradient(ellipse at 20% 30%, rgba(102,126,234,0.25) 0%, transparent 50%),
-                radial-gradient(ellipse at 80% 70%, rgba(240,147,251,0.2) 0%, transparent 45%),
-                radial-gradient(ellipse at 50% 50%, rgba(118,75,162,0.15) 0%, transparent 55%);
-            animation: heroGradient 15s ease-in-out infinite alternate;
-        }
-        
-        @keyframes heroGradient {
-            0% { transform: translate(0, 0) rotate(0deg); }
-            50% { transform: translate(-5%, 5%) rotate(2deg); }
-            100% { transform: translate(5%, -5%) rotate(-2deg); }
-        }
-        
-        /* Floating orbs */
-        .hero-orb {
-            position: absolute;
-            border-radius: 50%;
-            filter: blur(60px);
-            animation: float 20s ease-in-out infinite;
-        }
-        
-        .hero-orb-1 {
-            width: 400px;
-            height: 400px;
-            background: rgba(102, 126, 234, 0.3);
-            top: 10%;
-            left: 10%;
-            animation-delay: 0s;
-        }
-        
-        .hero-orb-2 {
-            width: 300px;
-            height: 300px;
-            background: rgba(240, 147, 251, 0.25);
-            top: 60%;
-            right: 10%;
-            animation-delay: -5s;
-        }
-        
-        .hero-orb-3 {
-            width: 200px;
-            height: 200px;
-            background: rgba(74, 222, 128, 0.2);
-            bottom: 20%;
-            left: 30%;
-            animation-delay: -10s;
-        }
-        
-        @keyframes float {
-            0%, 100% { transform: translate(0, 0) scale(1); }
-            25% { transform: translate(30px, -30px) scale(1.05); }
-            50% { transform: translate(-20px, 20px) scale(0.95); }
-            75% { transform: translate(20px, 30px) scale(1.02); }
-        }
-        
-        .hero-content {
-            position: relative;
-            z-index: 1;
-            max-width: 1100px;
-            width: 100%;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 60px;
-            align-items: center;
-        }
-        
-        .hero-text { text-align: left; }
-        
-        .hero-visual {
-            display: flex;
-            justify-content: center;
-            perspective: 1000px;
-        }
-        
-        .hero-screenshot-wrapper {
-            position: relative;
-            animation: heroFloat 6s ease-in-out infinite;
-        }
-        
-        @keyframes heroFloat {
-            0%, 100% { transform: translateY(0) rotateY(-2deg); }
-            50% { transform: translateY(-15px) rotateY(2deg); }
-        }
-        
-        .hero-screenshot {
-            width: 100%;
-            max-width: 320px;
-            border-radius: 28px;
-            box-shadow: 
-                0 30px 60px rgba(0,0,0,0.5),
-                0 0 100px var(--glow-purple),
-                inset 0 0 0 1px rgba(255,255,255,0.1);
-            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        
-        .hero-screenshot:hover {
-            transform: scale(1.03) rotateY(5deg);
-        }
-        
-        /* Screenshot glow ring */
-        .hero-screenshot-wrapper::before {
-            content: '';
-            position: absolute;
-            top: -20px;
-            left: -20px;
-            right: -20px;
-            bottom: -20px;
-            background: var(--accent-gradient);
-            border-radius: 38px;
-            opacity: 0.15;
-            filter: blur(30px);
-            z-index: -1;
-            animation: pulseGlow 4s ease-in-out infinite;
-        }
-        
-        @keyframes pulseGlow {
-            0%, 100% { opacity: 0.15; transform: scale(1); }
-            50% { opacity: 0.25; transform: scale(1.02); }
-        }
-        
-        @media (max-width: 900px) {
-            .hero-content { grid-template-columns: 1fr; text-align: center; gap: 40px; }
-            .hero-text { text-align: center; order: 1; }
-            .hero-visual { order: 0; }
-            .hero-screenshot { max-width: 260px; }
-            .hero-ctas { justify-content: center; }
-            .hero-brand { justify-content: center; }
-        }
-        
-        .hero-brand {
-            display: flex;
-            align-items: center;
-            gap: 24px;
-            margin-bottom: 20px;
-            opacity: 0;
-            animation: fadeSlideUp 0.8s ease forwards 0.2s;
-        }
-        
-        .hero-logo {
-            width: 120px;
-            height: 120px;
-            filter: drop-shadow(0 10px 40px var(--glow-purple));
-            transition: transform 0.3s ease;
-            flex-shrink: 0;
-        }
-        
-        .hero-logo:hover {
-            transform: rotate(-8deg) scale(1.05);
-        }
-        
-        @media (max-width: 600px) { .hero-logo { width: 80px; height: 80px; } }
-        
-        .hero-title-group {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-        
-        .hero-title {
-            font-size: clamp(2.5rem, 7vw, 4rem);
-            font-weight: 900;
-            background: var(--accent-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-            line-height: 1.05;
-            margin: 0;
-        }
-        
-        .hero-tagline {
-            font-size: clamp(1.1rem, 2.5vw, 1.4rem);
-            color: var(--text-secondary);
-            font-weight: 600;
-            margin: 0;
-        }
-        
-        @keyframes fadeSlideUp {
-            from { opacity: 0; transform: translateY(30px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        
-        .hero-description {
-            font-size: 1.15rem;
-            color: var(--text-secondary);
-            max-width: 500px;
-            margin: 28px 0 36px 0;
-            line-height: 1.8;
-            opacity: 0;
-            animation: fadeSlideUp 0.8s ease forwards 0.4s;
-        }
-        
-        @media (max-width: 900px) { .hero-description { margin: 0 auto 36px; } }
-        
-        .hero-ctas {
-            display: flex;
-            gap: 16px;
-            flex-wrap: wrap;
-            opacity: 0;
-            animation: fadeSlideUp 0.8s ease forwards 0.5s;
-        }
-        
-        .hero-cta {
-            display: inline-flex;
-            align-items: center;
-            gap: 10px;
-            padding: 18px 36px;
-            font-size: 1.05rem;
-            font-weight: 700;
-            color: #fff;
-            background: var(--accent-gradient);
-            background-size: 200% 200%;
-            border: none;
-            border-radius: 14px;
-            text-decoration: none;
-            box-shadow: 0 4px 24px var(--glow-purple);
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .hero-cta::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.25), transparent);
-            transition: left 0.6s ease;
-        }
-        
-        .hero-cta:hover {
-            transform: translateY(-4px) scale(1.02);
-            box-shadow: 0 12px 40px var(--glow-purple);
-            background-position: 100% 100%;
-        }
-        
-        .hero-cta:hover::before {
-            left: 100%;
-        }
-        
-        .hero-cta-secondary {
-            background: transparent;
-            border: 2px solid rgba(124, 138, 255, 0.4);
-            color: var(--text-primary);
-            box-shadow: none;
-        }
-        
-        .hero-cta-secondary:hover {
-            border-color: var(--accent-purple);
-            background: rgba(102,126,234,0.1);
-            box-shadow: 0 0 30px rgba(102,126,234,0.2);
-        }
-        
-        .hero-cta-secondary:hover::before {
-            display: none;
-        }
-        
-        .hero-note {
-            margin-top: 24px;
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            opacity: 0;
-            animation: fadeSlideUp 0.8s ease forwards 0.7s;
-        }
-        
-        /* Sections Common */
-        .section-header {
-            text-align: center;
-            margin-bottom: 60px;
-        }
-        
-        .section-label {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            padding: 8px 16px;
-            border-radius: 24px;
-            font-size: 0.8rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            margin-bottom: 20px;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .section-label::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: -100%;
-            width: 100%;
-            height: 100%;
-            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
-            animation: shimmer 3s infinite;
-        }
-        
-        @keyframes shimmer {
-            0% { left: -100%; }
-            100% { left: 100%; }
-        }
-        
-        .section-label.purple { background: rgba(124,138,255,0.15); color: var(--accent-purple); border: 1px solid rgba(124,138,255,0.2); }
-        .section-label.green { background: rgba(74,222,128,0.12); color: var(--accent-green); border: 1px solid rgba(74,222,128,0.2); }
-        .section-label.orange { background: rgba(251,146,60,0.12); color: var(--accent-orange); border: 1px solid rgba(251,146,60,0.2); }
-        .section-label.pink { background: rgba(240,147,251,0.12); color: var(--accent-pink); border: 1px solid rgba(240,147,251,0.2); }
-        
-        .section-title {
-            font-size: clamp(2rem, 5vw, 3rem);
-            font-weight: 900;
-            margin-bottom: 16px;
-            line-height: 1.15;
-        }
-        
-        .section-subtitle {
-            color: var(--text-secondary);
-            font-size: 1.15rem;
-            max-width: 600px;
-            margin: 0 auto;
-            line-height: 1.7;
-        }
-        
-        .gradient-text {
-            background: var(--accent-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        
-        .green-text { color: var(--accent-green); }
-        .orange-text { color: var(--accent-orange); }
-        .pink-text { color: var(--accent-pink); }
-        
-        /* Products */
-        .products {
-            padding: 120px 24px;
-            background: var(--bg-secondary);
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .products::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 300px;
-            background: linear-gradient(180deg, rgba(124,138,255,0.06) 0%, transparent 100%);
-            pointer-events: none;
-        }
-        
-        .products-inner {
-            max-width: 1100px;
-            margin: 0 auto;
-            position: relative;
-        }
-        
-        .products-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 24px;
-        }
-        
-        @media (max-width: 800px) { .products-grid { grid-template-columns: 1fr; } }
-        
-        .product-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 24px;
-            padding: 32px;
-            text-decoration: none;
-            color: inherit;
-            transition: all 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-            display: flex;
-            flex-direction: column;
-            position: relative;
-            overflow: hidden;
-        }
-        
-        .product-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            opacity: 0;
-            transition: opacity 0.4s ease;
-        }
-        
-        .product-card::after {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: radial-gradient(circle at var(--mouse-x, 50%) var(--mouse-y, 50%), rgba(255,255,255,0.06) 0%, transparent 50%);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-            pointer-events: none;
-        }
-        
-        .product-card:hover::before { opacity: 1; }
-        .product-card:hover::after { opacity: 1; }
-        
-        .product-card.tracker::before { background: var(--accent-gradient); }
-        .product-card.ai::before { background: linear-gradient(90deg, #f093fb, #f5576c); }
-        .product-card.battles::before { background: linear-gradient(90deg, #ef4444, #dc2626); }
-        .product-card.social::before { background: linear-gradient(90deg, #fb923c, #f97316); }
-        
-        .product-card:hover {
-            transform: translateY(-8px);
-            border-color: rgba(255,255,255,0.1);
-            box-shadow: 
-                0 25px 50px rgba(0,0,0,0.4),
-                0 0 0 1px rgba(255,255,255,0.05);
-        }
-        
-        .product-card.featured {
-            background: linear-gradient(135deg, rgba(124,138,255,0.08) 0%, rgba(118,75,162,0.04) 100%);
-            border-color: rgba(124,138,255,0.2);
-        }
-        
-        .product-header {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            margin-bottom: 16px;
-        }
-        
-        .product-icon {
-            width: 56px;
-            min-width: 56px;
-            height: 56px;
-            border-radius: 16px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.6rem;
-            flex-shrink: 0;
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
-        }
-        
-        .product-card:hover .product-icon {
-            transform: scale(1.1) rotate(-5deg);
-        }
-        
-        .product-icon.tracker { 
-            background: var(--accent-gradient); 
-            box-shadow: 0 8px 24px rgba(102,126,234,0.3);
-        }
-        .product-icon.ai { 
-            background: linear-gradient(135deg, #f093fb, #f5576c); 
-            box-shadow: 0 8px 24px rgba(240,147,251,0.3);
-        }
-        .product-icon.battles { 
-            background: linear-gradient(135deg, #ef4444, #dc2626); 
-            box-shadow: 0 8px 24px rgba(239,68,68,0.3);
-        }
-        .product-icon.social { 
-            background: linear-gradient(135deg, #fb923c, #f97316); 
-            box-shadow: 0 8px 24px rgba(251,146,60,0.3);
-        }
-        
-        .product-info h3 {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-size: 1.35rem;
-            font-weight: 800;
-            margin-bottom: 4px;
-        }
-        
-        .product-badge {
-            display: inline-block;
-            background: linear-gradient(135deg, #f093fb, #f5576c);
-            color: white;
-            padding: 3px 10px;
-            border-radius: 12px;
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            margin-left: 8px;
-        }
-        
-        .product-tagline {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-        }
-        
-        .product-description {
-            color: var(--text-secondary);
-            font-size: 0.98rem;
-            line-height: 1.7;
-            margin-bottom: 20px;
-            flex-grow: 1;
-        }
-        
-        .product-features {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-        
-        .product-feature {
-            background: rgba(255,255,255,0.04);
-            border: 1px solid rgba(255,255,255,0.06);
-            padding: 7px 14px;
-            border-radius: 10px;
-            font-size: 0.8rem;
-            color: var(--text-secondary);
-            transition: all 0.2s ease;
-        }
-        
-        .product-card:hover .product-feature {
-            background: rgba(255,255,255,0.06);
-            border-color: rgba(255,255,255,0.1);
-        }
-        
-        .product-cta {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            margin-top: 20px;
-            font-weight: 600;
-            font-size: 0.95rem;
-            transition: all 0.3s ease;
-        }
-        
-        .product-card.tracker .product-cta { color: var(--accent-purple); }
-        .product-card.ai .product-cta { color: var(--accent-pink); }
-        .product-card.battles .product-cta { color: #ef4444; }
-        .product-card.social .product-cta { color: var(--accent-orange); }
-        
-        .product-cta svg {
-            transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        
-        .product-card:hover .product-cta svg {
-            transform: translateX(6px);
-        }
-        
-        /* AI Highlight */
-        .ai-highlight {
-            padding: 120px 24px;
-            background: linear-gradient(180deg, var(--bg-primary) 0%, rgba(240,147,251,0.04) 50%, var(--bg-primary) 100%);
-            position: relative;
-        }
-        
-        .ai-highlight-inner {
-            max-width: 1100px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 80px;
-            align-items: center;
-        }
-        
-        @media (max-width: 900px) { 
-            .ai-highlight-inner { grid-template-columns: 1fr; gap: 50px; } 
-        }
-        
-        .ai-screenshot-wrapper {
-            position: relative;
-        }
-        
-        .ai-screenshot {
-            width: 100%;
-            max-width: 320px;
-            border-radius: 28px;
-            box-shadow: 
-                0 30px 60px rgba(0,0,0,0.4),
-                0 0 80px var(--glow-pink),
-                inset 0 0 0 1px rgba(255,255,255,0.1);
-            transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        
-        .ai-screenshot:hover {
-            transform: scale(1.03);
-        }
-        
-        @media (max-width: 900px) { 
-            .ai-screenshot { max-width: 260px; margin: 0 auto; display: block; } 
-        }
-        
-        .ai-content h2 {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-size: clamp(2rem, 5vw, 2.8rem);
-            font-weight: 900;
-            margin-bottom: 20px;
-            line-height: 1.15;
-        }
-        
-        .ai-content > p {
-            color: var(--text-secondary);
-            font-size: 1.15rem;
-            line-height: 1.8;
-            margin-bottom: 32px;
-        }
-        
-        .ai-features {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-        }
-        
-        .ai-feature {
-            display: flex;
-            align-items: flex-start;
-            gap: 16px;
-            padding: 16px;
-            border-radius: 16px;
-            background: rgba(240,147,251,0.04);
-            border: 1px solid rgba(240,147,251,0.1);
-            transition: all 0.3s ease;
-        }
-        
-        .ai-feature:hover {
-            background: rgba(240,147,251,0.08);
-            border-color: rgba(240,147,251,0.2);
-            transform: translateX(8px);
-        }
-        
-        .ai-feature-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            background: rgba(240,147,251,0.15);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.3rem;
-            flex-shrink: 0;
-        }
-        
-        .ai-feature-text h4 {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-size: 1.05rem;
-            font-weight: 700;
-            margin-bottom: 4px;
-        }
-        
-        .ai-feature-text p {
-            font-size: 0.9rem;
-            color: var(--text-muted);
-            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
             line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
         }
-        
-        /* Games */
-        .games {
-            padding: 120px 24px;
-            background: var(--bg-secondary);
-            position: relative;
-        }
-        
-        .games-inner {
-            max-width: 1100px;
+        a { color: inherit; text-decoration: none; }
+        .wrap {
+            max-width: 640px;
             margin: 0 auto;
+            padding: 0 max(var(--gutter), env(safe-area-inset-left)) 0 max(var(--gutter), env(safe-area-inset-right));
         }
-        
-        .games-logos {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            gap: 24px;
-            flex-wrap: wrap;
-            margin-bottom: 70px;
-            padding: 36px;
-            background: rgba(0,0,0,0.3);
-            border-radius: 20px;
-            border: 1px solid rgba(74,222,128,0.1);
+
+        /* Top bar */
+        .top {
+            display: flex; align-items: center; justify-content: space-between;
+            padding-top: max(18px, env(safe-area-inset-top));
+            padding-bottom: 8px;
         }
-        
-        .game-logo {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 8px;
-            opacity: 0.7;
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            cursor: default;
+        .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 17px; letter-spacing: -0.01em; }
+        .brand img { width: 32px; height: 32px; border-radius: 8px; }
+
+        /* Intro */
+        .intro { padding: 28px 0 22px; }
+        .intro h1 {
+            font-size: 34px; line-height: 1.1; letter-spacing: -0.025em; font-weight: 800;
         }
-        
-        .game-logo:hover {
-            opacity: 1;
-            transform: translateY(-6px) scale(1.1);
+        .intro h1 .soft { color: var(--text-2); font-weight: 700; }
+        .intro p { color: var(--text-2); font-size: 17px; margin-top: 12px; }
+        .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+        .fact {
+            font-size: 13px; font-weight: 600; color: var(--text-2);
+            background: var(--bg-raised); border: 1px solid var(--line);
+            border-radius: 999px; padding: 5px 11px;
         }
-        
-        .game-logo-icon {
-            width: 52px;
-            height: 52px;
-            border-radius: 14px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 1.4rem;
-            font-weight: 800;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
-        }
-        
-        .game-logo:hover .game-logo-icon {
-            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
-        }
-        
-        .game-logo span {
-            font-size: 0.75rem;
-            color: var(--text-muted);
-            font-weight: 500;
-        }
-        
-        .game-logo-icon.wordle { background: linear-gradient(135deg, #6aaa64, #538d4e); color: white; }
-        .game-logo-icon.connections { background: linear-gradient(135deg, #b59410, #9a7b0a); }
-        .game-logo-icon.strands { background: linear-gradient(135deg, #4a90d9, #2e6bb3); }
-        .game-logo-icon.spelling-bee { background: linear-gradient(135deg, #f7da21, #e6c800); }
-        .game-logo-icon.quordle { background: linear-gradient(135deg, #e63946, #c1121f); color: white; }
-        .game-logo-icon.queens { background: linear-gradient(135deg, #0a66c2, #004182); }
-        .game-logo-icon.more { 
-            background: var(--bg-card); 
-            border: 2px dashed var(--border); 
-            color: var(--text-secondary); 
-            font-size: 0.95rem; 
-            font-weight: 700; 
-        }
-        
-        .connections-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 4px;
-            width: 100%;
-            height: 100%;
-            padding: 10px;
-        }
-        
-        .connections-grid span {
-            background: white;
-            border-radius: 3px;
-        }
-        
-        .originals-label {
-            text-align: center;
-            color: var(--accent-green);
-            font-size: 0.9rem;
-            margin-bottom: 24px;
-            text-transform: uppercase;
-            letter-spacing: 0.12em;
-            font-weight: 700;
-        }
-        
-        .originals-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 20px;
-        }
-        
-        @media (max-width: 700px) { .originals-grid { grid-template-columns: repeat(2, 1fr); } }
-        
-        .original-card {
-            background: var(--bg-card);
-            border: 1px solid var(--border);
-            border-radius: 20px;
-            padding: 28px 20px;
-            text-align: center;
-            text-decoration: none;
-            color: inherit;
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+
+        /* Game list */
+        .games { display: grid; gap: 12px; padding-bottom: 8px; }
+        .game {
+            display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center;
+            background: var(--bg-raised); border: 1px solid var(--line);
+            border-radius: var(--radius); padding: 14px;
             position: relative;
-            overflow: hidden;
+            transition: background .15s ease, transform .15s ease;
         }
-        
-        .original-card::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            height: 3px;
-            background: linear-gradient(90deg, #4ade80, #22c55e);
-            opacity: 0;
-            transition: opacity 0.3s ease;
+        .game:active { transform: scale(0.985); background: var(--bg-raised-2); }
+        @media (hover: hover) { .game:hover { background: var(--bg-raised-2); } }
+        .game img { width: 64px; height: 64px; border-radius: 15px; display: block; }
+        .game h2 { font-size: 19px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; }
+        .game .kind { font-size: 12px; font-weight: 600; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.06em; }
+        .game p { font-size: 15px; color: var(--text-2); margin-top: 3px; line-height: 1.4; }
+        .game .play {
+            display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 700; color: var(--accent, var(--brand));
         }
-        
-        .original-card:hover::before { opacity: 1; }
-        
-        .original-card:hover {
-            transform: translateY(-8px) scale(1.02);
-            border-color: rgba(74,222,128,0.3);
-            box-shadow: 
-                0 20px 40px rgba(0,0,0,0.3),
-                0 0 40px rgba(74,222,128,0.1);
+
+        .game.parity   { --accent: #ff8a6b; }
+        .game.quotle   { --accent: #e8c25a; }
+        .game.rungs    { --accent: #f0c44c; }
+        .game.slate    { --accent: #9fd49a; }
+        .game.wordboxing { --accent: #ff7a8a; }
+
+        /* Sections */
+        section.block { padding: 36px 0 4px; }
+        .label {
+            font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--brand);
         }
-        
-        .original-icon {
-            font-size: 3rem;
-            margin-bottom: 14px;
-            display: block;
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+        section.block h3 { font-size: 24px; letter-spacing: -0.02em; line-height: 1.2; margin-top: 6px; }
+        section.block p { color: var(--text-2); font-size: 16px; margin-top: 10px; }
+
+        .iphone {
+            margin-top: 16px; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center;
+            background: linear-gradient(135deg, rgba(102,126,234,.16), rgba(139,92,246,.10));
+            border: 1px solid rgba(143,155,255,.28); border-radius: var(--radius); padding: 16px;
         }
-        
-        .original-card:hover .original-icon {
-            transform: scale(1.2) rotate(-5deg);
-        }
-        
-        .original-card h4 {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-size: 1.1rem;
-            font-weight: 800;
-            margin-bottom: 8px;
-            color: var(--accent-green);
-        }
-        
-        .original-card p {
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            line-height: 1.5;
-        }
-        
-        /* About */
-        .about {
-            padding: 120px 24px;
-            background: linear-gradient(180deg, var(--bg-primary) 0%, rgba(251,146,60,0.04) 50%, var(--bg-primary) 100%);
+        .iphone .phone {
+            width: 38px; height: 64px; border-radius: 9px; border: 2.5px solid var(--brand);
             position: relative;
         }
-        
-        .about-inner {
-            max-width: 900px;
-            margin: 0 auto;
+        .iphone .phone::after {
+            content: ""; position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
+            width: 12px; height: 3px; border-radius: 3px; background: var(--brand);
         }
-        
-        .about-content {
-            display: grid;
-            grid-template-columns: auto 1fr;
-            gap: 56px;
-            align-items: start;
+        .iphone strong { display: block; font-size: 16px; }
+        .iphone span { display: block; font-size: 15px; color: var(--text-2); margin-top: 2px; line-height: 1.4; }
+
+        .tracker {
+            margin-top: 16px; display: flex; gap: 14px; align-items: center;
+            background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px;
         }
-        
-        @media (max-width: 700px) { 
-            .about-content { grid-template-columns: 1fr; text-align: center; gap: 40px; } 
-        }
-        
-        .about-avatar {
-            width: 140px;
-            height: 140px;
-            border-radius: 24px;
-            background: linear-gradient(135deg, #fb923c, #f97316);
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 3.5rem;
-            box-shadow: 
-                0 20px 50px rgba(251,146,60,0.25),
-                inset 0 0 0 1px rgba(255,255,255,0.1);
-            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-        
-        .about-avatar:hover {
-            transform: rotate(-5deg) scale(1.05);
-        }
-        
-        @media (max-width: 700px) { .about-avatar { margin: 0 auto; } }
-        
-        .about-text h2 {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-size: 2.2rem;
-            font-weight: 900;
-            margin-bottom: 8px;
-        }
-        
-        .about-role {
-            color: var(--accent-orange);
-            font-weight: 600;
-            margin-bottom: 24px;
-            font-size: 1.1rem;
-        }
-        
-        .about-story {
-            color: var(--text-secondary);
-            font-size: 1.08rem;
-            line-height: 1.9;
-        }
-        
-        .about-story p {
-            margin-bottom: 18px;
-        }
-        
-        .about-highlight {
-            color: var(--text-primary);
-            font-weight: 600;
-        }
-        
-        .about-cta {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            margin-top: 32px;
-            padding: 16px 32px;
-            background: linear-gradient(135deg, #fb923c, #f97316);
-            color: white;
-            text-decoration: none;
-            border-radius: 14px;
-            font-weight: 700;
-            transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-            box-shadow: 0 8px 24px rgba(251,146,60,0.3);
-        }
-        
-        .about-cta:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 12px 36px rgba(251,146,60,0.4);
-        }
-        
-        /* Footer */
+        .tracker img { width: 48px; height: 48px; border-radius: 12px; flex: none; }
+        .tracker strong { display: block; font-size: 16px; }
+        .tracker span { display: block; font-size: 14px; color: var(--text-2); line-height: 1.4; }
+        .tracker .go { margin-left: auto; color: var(--brand); font-weight: 700; font-size: 20px; }
+
         footer {
-            padding: 70px 24px;
-            background: var(--bg-secondary);
-            border-top: 1px solid var(--border);
+            margin-top: 44px; padding: 22px 0 max(28px, env(safe-area-inset-bottom));
+            border-top: 1px solid var(--line); color: var(--text-3); font-size: 14px;
         }
-        
-        .footer-inner {
-            max-width: 1100px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: 2fr repeat(4, 1fr);
-            gap: 48px;
-        }
-        
-        @media (max-width: 900px) { 
-            .footer-inner { grid-template-columns: 1fr 1fr 1fr; gap: 36px; } 
-            .footer-brand { grid-column: span 3; } 
-        }
-        
-        @media (max-width: 600px) { 
-            .footer-inner { grid-template-columns: 1fr 1fr; gap: 28px; } 
-            .footer-brand { grid-column: span 2; } 
-        }
-        
-        @media (max-width: 400px) { 
-            .footer-inner { grid-template-columns: 1fr; } 
-            .footer-brand { grid-column: span 1; } 
-        }
-        
-        .footer-brand {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-        }
-        
-        .footer-logo {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-        }
-        
-        .footer-logo svg {
-            width: 36px;
-            height: 36px;
-        }
-        
-        .footer-logo span {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-weight: 800;
-            font-size: 1.15rem;
-            background: var(--accent-gradient);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-        
-        .footer-tagline {
-            color: var(--text-muted);
-            font-size: 0.95rem;
-        }
-        
-        .footer-section h5 {
-            font-family: 'Cabinet Grotesk', sans-serif;
-            font-size: 0.9rem;
-            font-weight: 700;
-            color: var(--text-primary);
-            margin-bottom: 18px;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-        }
-        
-        .footer-links {
-            list-style: none;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-        }
-        
-        .footer-links a {
-            color: var(--text-secondary);
-            text-decoration: none;
-            font-size: 0.95rem;
-            transition: all 0.2s ease;
-            display: inline-block;
-        }
-        
-        .footer-links a:hover {
-            color: var(--accent-purple);
-            transform: translateX(4px);
-        }
-        
-        .footer-bottom {
-            max-width: 1100px;
-            margin: 48px auto 0;
-            padding-top: 28px;
-            border-top: 1px solid var(--border);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 16px;
-        }
-        
-        .footer-copyright {
-            color: var(--text-muted);
-            font-size: 0.9rem;
-        }
-        
-        .footer-contact a {
-            color: var(--accent-purple);
-            text-decoration: none;
-            font-size: 0.9rem;
-            transition: color 0.2s ease;
-        }
-        
-        .footer-contact a:hover {
-            color: var(--accent-pink);
+        footer nav { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+        footer nav a { color: var(--text-2); }
+        footer p { margin-top: 12px; font-size: 12px; }
+
+        @media (min-width: 720px) {
+            .intro h1 { font-size: 44px; }
+            .games { grid-template-columns: 1fr 1fr; }
+            .games .game.wordboxing { grid-column: 1 / -1; }
         }
     </style>
     <!-- Google Analytics -->
@@ -1298,406 +160,110 @@
     </script>
 </head>
 <body>
-    <!-- Navigation -->
-    <nav class="nav">
-        <div class="nav-inner">
-            <a href="/" class="nav-brand">
-                <svg class="nav-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                    <defs>
-                        <linearGradient id="navGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                            <stop offset="0%" style="stop-color:#667eea"/>
-                            <stop offset="100%" style="stop-color:#764ba2"/>
-                        </linearGradient>
-                    </defs>
-                    <rect x="5" y="5" width="90" height="90" rx="20" fill="url(#navGrad)"/>
-                    <g transform="rotate(-12, 35, 50)">
-                        <rect x="15" y="28" width="28" height="36" rx="4" fill="white"/>
-                        <circle cx="43" cy="46" r="6" fill="white"/>
-                        <text x="29" y="54" font-family="Arial" font-size="20" font-weight="bold" fill="#667eea" text-anchor="middle">G</text>
-                    </g>
-                    <g transform="rotate(12, 65, 50)">
-                        <rect x="57" y="28" width="28" height="36" rx="4" fill="rgba(255,255,255,0.9)"/>
-                        <circle cx="57" cy="46" r="6" fill="url(#navGrad)"/>
-                        <text x="71" y="54" font-family="Arial" font-size="20" font-weight="bold" fill="#764ba2" text-anchor="middle">S</text>
-                    </g>
-                </svg>
-                <span class="nav-brand-text">Game Shelf</span>
-            </a>
-            <div class="nav-links">
-                <a href="#features" class="nav-link">Features</a>
-                <a href="#games" class="nav-link">Games</a>
-                <a href="#about" class="nav-link">About</a>
-                <a href="/app" class="nav-cta">Open App</a>
-            </div>
-        </div>
-    </nav>
+    <div class="wrap">
+        <header class="top">
+            <a href="/" class="brand"><img src="/images/games/gameshelf.png" alt="">Game Shelf</a>
+        </header>
 
-    <!-- Hero -->
-    <section class="hero">
-        <div class="hero-bg">
-            <div class="hero-orb hero-orb-1"></div>
-            <div class="hero-orb hero-orb-2"></div>
-            <div class="hero-orb hero-orb-3"></div>
-        </div>
-        <div class="hero-content">
-            <div class="hero-text">
-                <div class="hero-brand">
-                    <svg class="hero-logo" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                            <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" style="stop-color:#667eea"/>
-                                <stop offset="100%" style="stop-color:#764ba2"/>
-                            </linearGradient>
-                        </defs>
-                        <rect x="5" y="5" width="90" height="90" rx="20" fill="url(#heroGrad)"/>
-                        <g transform="rotate(-12, 35, 50)">
-                            <rect x="15" y="28" width="28" height="36" rx="4" fill="white"/>
-                            <circle cx="43" cy="46" r="6" fill="white"/>
-                            <text x="29" y="54" font-family="Arial" font-size="20" font-weight="bold" fill="#667eea" text-anchor="middle">G</text>
-                        </g>
-                        <g transform="rotate(12, 65, 50)">
-                            <rect x="57" y="28" width="28" height="36" rx="4" fill="rgba(255,255,255,0.9)"/>
-                            <circle cx="57" cy="46" r="6" fill="url(#heroGrad)"/>
-                            <text x="71" y="54" font-family="Arial" font-size="20" font-weight="bold" fill="#764ba2" text-anchor="middle">S</text>
-                        </g>
-                    </svg>
-                    <div class="hero-title-group">
-                        <h1 class="hero-title">Game Shelf</h1>
-                        <p class="hero-tagline">Your Daily Puzzle Companion</p>
-                    </div>
-                </div>
-                <p class="hero-description">Track 36+ puzzle games, get AI-powered hints when you're stuck, and play exclusive originals. All your daily games in one beautiful place.</p>
-                <div class="hero-ctas">
-                    <a href="/app" class="hero-cta">
-                        <span>Start Playing</span>
-                        <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
-                    </a>
-                    <a href="#features" class="hero-cta hero-cta-secondary">Learn More</a>
-                </div>
-                <p class="hero-note">✨ Free to use • No account required</p>
-            </div>
-            <div class="hero-visual">
-                <div class="hero-screenshot-wrapper">
-                    <img class="hero-screenshot" src="images/home-screen.png" alt="Game Shelf app showing your daily puzzle games">
+        <main>
+            <div class="intro">
+                <h1>Small puzzle games. <span class="soft">A new one every day.</span></h1>
+                <p>Most take a few minutes. Play right here in your browser, on any phone or computer.</p>
+                <div class="facts">
+                    <span class="fact">Free</span>
+                    <span class="fact">No ads</span>
+                    <span class="fact">No account</span>
                 </div>
             </div>
-        </div>
-    </section>
 
-    <!-- Products -->
-    <section class="products" id="features">
-        <div class="products-inner">
-            <div class="section-header fade-up">
-                <div class="section-label purple">✦ What We Offer</div>
-                <h2 class="section-title">Everything for <span class="gradient-text">Puzzle Lovers</span></h2>
-                <p class="section-subtitle">One platform with everything you need to enjoy your daily puzzles more</p>
-            </div>
-            <div class="products-grid">
-                <a href="/app" class="product-card tracker featured fade-up stagger-1">
-                    <div class="product-header">
-                        <div class="product-icon tracker">📊</div>
-                        <div class="product-info">
-                            <h3>Puzzle Tracker</h3>
-                            <div class="product-tagline">Your games, all in one place</div>
-                        </div>
+            <div class="games">
+                <a class="game parity" href="/parity/">
+                    <img src="/images/games/parity.png" alt="">
+                    <div>
+                        <div class="kind">Numbers</div>
+                        <h2>Parity</h2>
+                        <p>Nine tiles, three rules. Slide the odd and even tiles back home.</p>
+                        <span class="play">Play today's board →</span>
                     </div>
-                    <p class="product-description">Track your scores, streaks, and stats across 36+ daily puzzle games. Paste your share text or log manually — we handle the rest.</p>
-                    <div class="product-features">
-                        <span class="product-feature">36+ games</span>
-                        <span class="product-feature">Auto-detect scores</span>
-                        <span class="product-feature">Streak tracking</span>
-                    </div>
-                    <div class="product-cta">Start Tracking <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
                 </a>
-                <a href="/app" class="product-card ai fade-up stagger-2">
-                    <div class="product-header">
-                        <div class="product-icon ai">🤖</div>
-                        <div class="product-info">
-                            <h3>AI Assistant <span class="product-badge">Claude</span></h3>
-                            <div class="product-tagline">Help when you need it</div>
-                        </div>
+                <a class="game quotle" href="/quotle/">
+                    <img src="/images/games/quotle.png" alt="">
+                    <div>
+                        <div class="kind">Quotes</div>
+                        <h2>Quotle</h2>
+                        <p>Read the day's quote and guess who said it, in four tries.</p>
+                        <span class="play">Play today's quote →</span>
                     </div>
-                    <p class="product-description">Get intelligent hints that help without spoiling. From gentle nudges to stronger pushes — you control how much help you want.</p>
-                    <div class="product-features">
-                        <span class="product-feature">Smart Hints</span>
-                        <span class="product-feature">Morning Review</span>
-                        <span class="product-feature">Game Insights</span>
-                    </div>
-                    <div class="product-cta">Try AI Features <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
                 </a>
-                <a href="/app" class="product-card battles fade-up stagger-3">
-                    <div class="product-header">
-                        <div class="product-icon battles">⚔️</div>
-                        <div class="product-info">
-                            <h3>Battles</h3>
-                            <div class="product-tagline">Compete head-to-head</div>
-                        </div>
+                <a class="game rungs" href="/rungs/">
+                    <img src="/images/games/rungs.png" alt="">
+                    <div>
+                        <div class="kind">Words</div>
+                        <h2>Rungs</h2>
+                        <p>Pair eight words into four phrases, then find the hidden ladder they climb.</p>
+                        <span class="play">Play today's ladder →</span>
                     </div>
-                    <p class="product-description">Challenge friends to daily puzzle battles. Compare scores across games and see who comes out on top. Bragging rights included.</p>
-                    <div class="product-features">
-                        <span class="product-feature">Daily matchups</span>
-                        <span class="product-feature">Score comparison</span>
-                        <span class="product-feature">Battle history</span>
-                    </div>
-                    <div class="product-cta">Start a Battle <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
                 </a>
-                <a href="/app" class="product-card social fade-up stagger-4">
-                    <div class="product-header">
-                        <div class="product-icon social">👥</div>
-                        <div class="product-info">
-                            <h3>Friends & Stats</h3>
-                            <div class="product-tagline">Connect & compare</div>
-                        </div>
+                <a class="game slate" href="/slate/">
+                    <img src="/images/games/slate.png" alt="">
+                    <div>
+                        <div class="kind">Words</div>
+                        <h2>Slate</h2>
+                        <p>Eight words with only their vowels showing. Uncover them using as few letters as you can.</p>
+                        <span class="play">Play today's slate →</span>
                     </div>
-                    <p class="product-description">Add friends, track leaderboards, and earn achievements. See how your puzzle skills stack up against your crew.</p>
-                    <div class="product-features">
-                        <span class="product-feature">Friend lists</span>
-                        <span class="product-feature">Leaderboards</span>
-                        <span class="product-feature">Achievements</span>
+                </a>
+                <a class="game wordboxing" href="/wordboxing/">
+                    <img src="/images/games/wordboxing.png" alt="">
+                    <div>
+                        <div class="kind">Two players</div>
+                        <h2>Word Boxing</h2>
+                        <p>Guess your opponent's secret word before they guess yours. Online, or pass one phone back and forth.</p>
+                        <span class="play">Find a match →</span>
                     </div>
-                    <div class="product-cta">Find Friends <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 12h14M12 5l7 7-7 7"/></svg></div>
                 </a>
             </div>
-        </div>
-    </section>
 
-    <!-- AI Highlight -->
-    <section class="ai-highlight">
-        <div class="ai-highlight-inner">
-            <div class="ai-screenshot-wrapper fade-up">
-                <img class="ai-screenshot" src="images/hints-screen.png" alt="AI-powered hints interface">
-            </div>
-            <div class="ai-content">
-                <div class="section-label pink fade-up">✦ Powered by Claude AI</div>
-                <h2 class="fade-up">Smart Help When You're <span class="pink-text">Stuck</span></h2>
-                <p class="fade-up">We've integrated Claude AI to give you the perfect amount of help. No more googling answers or accidentally spoiling the puzzle.</p>
-                <div class="ai-features">
-                    <div class="ai-feature fade-up stagger-1">
-                        <div class="ai-feature-icon">💡</div>
-                        <div class="ai-feature-text">
-                            <h4>Smart Hints</h4>
-                            <p>Gentle nudges that guide without giving it away</p>
-                        </div>
-                    </div>
-                    <div class="ai-feature fade-up stagger-2">
-                        <div class="ai-feature-icon">🌅</div>
-                        <div class="ai-feature-text">
-                            <h4>Morning Review</h4>
-                            <p>Personalized daily briefing based on your streaks</p>
-                        </div>
-                    </div>
-                    <div class="ai-feature fade-up stagger-3">
-                        <div class="ai-feature-icon">📖</div>
-                        <div class="ai-feature-text">
-                            <h4>Game Insights</h4>
-                            <p>Learn fascinating context about answers</p>
-                        </div>
+            <section class="block">
+                <div class="label">Coming to iPhone</div>
+                <h3>Each game is becoming its own iPhone app.</h3>
+                <div class="iphone">
+                    <div class="phone" aria-hidden="true"></div>
+                    <div>
+                        <strong>Slate is first.</strong>
+                        <span>The same daily puzzle as the website, with Game Center leaderboards. No sign-in. The others follow.</span>
                     </div>
                 </div>
-            </div>
-        </div>
-    </section>
+            </section>
 
-    <!-- Games -->
-    <section class="games" id="games">
-        <div class="games-inner">
-            <div class="section-header fade-up">
-                <div class="section-label green">✦ Supported Games</div>
-                <h2 class="section-title">Track All Your <span class="green-text">Favorites</span></h2>
-                <p class="section-subtitle">From NYT classics to indie gems — we support the games you love</p>
-            </div>
-            <div class="games-logos fade-up">
-                <div class="game-logo"><div class="game-logo-icon wordle">W</div><span>Wordle</span></div>
-                <div class="game-logo"><div class="game-logo-icon connections"><div class="connections-grid"><span></span><span></span><span></span><span></span></div></div><span>Connections</span></div>
-                <div class="game-logo"><div class="game-logo-icon strands">🧵</div><span>Strands</span></div>
-                <div class="game-logo"><div class="game-logo-icon spelling-bee">🐝</div><span>Spelling Bee</span></div>
-                <div class="game-logo"><div class="game-logo-icon queens">👑</div><span>Queens</span></div>
-                <div class="game-logo"><div class="game-logo-icon quordle">Q</div><span>Quordle</span></div>
-                <div class="game-logo"><div class="game-logo-icon more">+30</div><span>more</span></div>
-            </div>
-            <div class="originals-label fade-up" id="originals">🎮 Game Shelf Originals — Play Now</div>
-            <div class="originals-grid">
-                <a href="/quotle" class="original-card fade-up stagger-1">
-                    <span class="original-icon">💬</span>
-                    <h4>Quotle</h4>
-                    <p>Guess the famous quote one word at a time</p>
-                </a>
-                <a href="/slate" class="original-card fade-up stagger-2">
-                    <span class="original-icon">🪨</span>
-                    <h4>Slate</h4>
-                    <p>Find 8 hidden words in the grid</p>
-                </a>
-                <a href="/rungs" class="original-card fade-up stagger-3">
-                    <span class="original-icon">🪜</span>
-                    <h4>Rungs</h4>
-                    <p>Climb the word ladder</p>
-                </a>
-                <a href="/wordboxing" class="original-card fade-up stagger-4">
-                    <span class="original-icon">🥊</span>
-                    <h4>Word Boxing</h4>
-                    <p>Real-time multiplayer battles</p>
-                </a>
-                <a href="/parity" class="original-card fade-up stagger-5">
-                    <span class="original-icon">🔢</span>
-                    <h4>Parity</h4>
-                    <p>Slide the odd and even tiles home</p>
-                </a>
-            </div>
-        </div>
-    </section>
-
-    <!-- About -->
-    <section class="about" id="about">
-        <div class="about-inner">
-            <div class="section-header fade-up">
-                <div class="section-label orange">✦ The Story</div>
-                <h2 class="section-title">Built by a <span class="orange-text">Puzzle Addict</span></h2>
-            </div>
-            <div class="about-content">
-                <div class="about-avatar fade-up">👋</div>
-                <div class="about-text fade-up">
-                    <h2>Hey, I'm Dave</h2>
-                    <p class="about-role">Creator & Developer</p>
-                    <div class="about-story">
-                        <p>I play Wordle and Connections every day, plus a few others when I have time. It's become part of my morning routine — a nice way to wake up the brain.</p>
-                        <p>The problem? My stats were scattered everywhere. Wordle streaks on NYT, Quordle on another site, no way to see everything together or compare with friends.</p>
-                        <p><span class="about-highlight">So I built Game Shelf.</span> It started as a personal project — just a simple tracker. But it grew into something bigger: AI-powered hints, original games, friend battles, and hopefully a community of puzzle lovers.</p>
-                        <p>It's currently in beta, and <span class="about-highlight">your feedback is shaping what this becomes</span>. I read every message and I'm building this for people like us.</p>
+            <section class="block">
+                <div class="label">What is Game Shelf</div>
+                <h3>One person's shelf of daily games.</h3>
+                <p>I'm Dave. I play a few daily puzzles every morning, and Game Shelf is where I build my own. Every game here is free, has no ads, and never asks you to sign up. Ideas and bug reports are always welcome at <a href="mailto:support@gameshelf.co" style="color: var(--brand)">support@gameshelf.co</a>.</p>
+                <a class="tracker" href="/app/">
+                    <img src="/images/games/gameshelf.png" alt="">
+                    <div>
+                        <strong>Play other daily games too?</strong>
+                        <span>The Game Shelf app keeps Wordle, Connections and 40 more in one list.</span>
                     </div>
-                    <a href="/beta" class="about-cta">Join the Beta →</a>
-                </div>
-            </div>
-        </div>
-    </section>
+                    <span class="go" aria-hidden="true">›</span>
+                </a>
+            </section>
+        </main>
 
-    <!-- Footer -->
-    <footer>
-        <div class="footer-inner">
-            <div class="footer-brand">
-                <div class="footer-logo">
-                    <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                            <linearGradient id="footerGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                <stop offset="0%" style="stop-color:#667eea"/>
-                                <stop offset="100%" style="stop-color:#764ba2"/>
-                            </linearGradient>
-                        </defs>
-                        <rect x="5" y="5" width="90" height="90" rx="20" fill="url(#footerGrad)"/>
-                        <g transform="rotate(-12, 35, 50)">
-                            <rect x="15" y="28" width="28" height="36" rx="4" fill="white"/>
-                            <circle cx="43" cy="46" r="6" fill="white"/>
-                            <text x="29" y="54" font-family="Arial" font-size="20" font-weight="bold" fill="#667eea" text-anchor="middle">G</text>
-                        </g>
-                        <g transform="rotate(12, 65, 50)">
-                            <rect x="57" y="28" width="28" height="36" rx="4" fill="rgba(255,255,255,0.9)"/>
-                            <circle cx="57" cy="46" r="6" fill="url(#footerGrad)"/>
-                            <text x="71" y="54" font-family="Arial" font-size="20" font-weight="bold" fill="#764ba2" text-anchor="middle">S</text>
-                        </g>
-                    </svg>
-                    <span>Game Shelf</span>
-                </div>
-                <p class="footer-tagline">Your daily puzzle companion</p>
-            </div>
-            <div class="footer-section">
-                <h5>Product</h5>
-                <ul class="footer-links">
-                    <li><a href="/app">Open App</a></li>
-                    <li><a href="/beta">Join Beta</a></li>
-                    <li><a href="#games">Supported Games</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h5>Our Games</h5>
-                <ul class="footer-links">
-                    <li><a href="/quotle">Quotle</a></li>
-                    <li><a href="/slate">Slate</a></li>
-                    <li><a href="/rungs">Rungs</a></li>
-                    <li><a href="/wordboxing">Word Boxing</a></li>
-                    <li><a href="/parity">Parity</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h5>Support</h5>
-                <ul class="footer-links">
-                    <li><a href="mailto:support@gameshelf.co">Contact</a></li>
-                    <li><a href="/beta">Give Feedback</a></li>
-                </ul>
-            </div>
-            <div class="footer-section">
-                <h5>Legal</h5>
-                <ul class="footer-links">
-                    <li><a href="/terms">Terms of Service</a></li>
-                    <li><a href="/privacy">Privacy Policy</a></li>
-                </ul>
-            </div>
-        </div>
-        <div class="footer-bottom">
-            <p class="footer-copyright">© 2026 Game Shelf • v1.5.9</p>
-            <p class="footer-disclaimer" style="font-size: 0.75rem; color: var(--text-muted); margin-top: 8px;">
-                Not affiliated with The New York Times, LinkedIn, or any game publisher.
-            </p>
-            <p class="footer-contact">Questions? <a href="mailto:support@gameshelf.co">support@gameshelf.co</a></p>
-        </div>
-    </footer>
-
-    <script>
-        // Scroll-triggered animations with Intersection Observer
-        const observerOptions = {
-            root: null,
-            rootMargin: '0px 0px -80px 0px',
-            threshold: 0.1
-        };
-
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
-            });
-        }, observerOptions);
-
-        document.querySelectorAll('.fade-up').forEach(el => observer.observe(el));
-
-        // Nav scroll effect
-        const nav = document.querySelector('.nav');
-        let lastScroll = 0;
-
-        window.addEventListener('scroll', () => {
-            const currentScroll = window.pageYOffset;
-            
-            if (currentScroll > 50) {
-                nav.classList.add('scrolled');
-            } else {
-                nav.classList.remove('scrolled');
-            }
-            
-            lastScroll = currentScroll;
-        });
-
-        // Product card mouse follow effect
-        document.querySelectorAll('.product-card').forEach(card => {
-            card.addEventListener('mousemove', (e) => {
-                const rect = card.getBoundingClientRect();
-                const x = ((e.clientX - rect.left) / rect.width) * 100;
-                const y = ((e.clientY - rect.top) / rect.height) * 100;
-                card.style.setProperty('--mouse-x', `${x}%`);
-                card.style.setProperty('--mouse-y', `${y}%`);
-            });
-        });
-
-        // Smooth scroll for anchor links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            });
-        });
-    </script>
+        <footer>
+            <nav>
+                <a href="/parity/">Parity</a>
+                <a href="/quotle/">Quotle</a>
+                <a href="/rungs/">Rungs</a>
+                <a href="/slate/">Slate</a>
+                <a href="/wordboxing/">Word Boxing</a>
+                <a href="/app/">Game Shelf app</a>
+                <a href="/privacy">Privacy</a>
+                <a href="mailto:support@gameshelf.co">Contact</a>
+            </nav>
+            <p>© 2026 Game Shelf · Not affiliated with The New York Times, LinkedIn or any other game publisher.</p>
+        </footer>
+    </div>
 </body>
 </html>
