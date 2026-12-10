@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:#11131b}
+.bg{width:1024px;height:1024px;position:relative;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(640px 540px at 50% 0%,rgba(240,184,90,.20),transparent 70%),linear-gradient(180deg,#1a1e2a,#11131b 60%,#0b0c12)}
+.ring{width:640px;height:640px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ box-shadow:0 0 0 22px var(--c),0 0 90px var(--g),inset 0 10px 30px rgba(0,0,0,.5);background:rgba(255,255,255,.03)}
+.big{font:900 var(--s,300px) ui-rounded,"SF Pro Rounded",-apple-system,sans-serif;color:#f3e6cc;text-shadow:0 0 40px rgba(243,230,204,.25)}
+</style></head><body><div class="bg"><div class="ring" id="r"><div class="big" id="t"></div></div></div>
+<script>const q=new URLSearchParams(location.search);document.getElementById('t').textContent=q.get('t');
+const r=document.getElementById('r');r.style.setProperty('--c',q.get('c'));r.style.setProperty('--g',q.get('g'));
+if(q.get('s'))document.getElementById('t').style.setProperty('--s',q.get('s'))</script></body></html>

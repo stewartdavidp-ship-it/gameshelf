@@ -1,0 +1,346 @@
+import SwiftUI
+
+struct GameView: View {
+    @ObservedObject var model: GameModel
+    @ObservedObject var store: Store
+    @State private var showMenu = false
+    @State private var showPast = false
+    @State private var showTutorialCards = false
+    @Namespace private var words
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = geo.size.width
+            VStack(spacing: 0) {
+                header
+                meta.padding(.top, 10)
+                if let line = topLine { line.padding(.top, 8) }
+                if model.isPractice || model.isTutorial { modeBar.padding(.top, 8) }
+                LadderView(model: model, words: words)
+                    .padding(.top, 10)
+                    .frame(maxHeight: .infinity)
+                noteLine
+                PoolView(model: model, words: words, width: width - 32)
+                    .padding(.top, 6)
+                footer.padding(.top, 12)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 6)
+            .frame(width: width, height: geo.size.height)
+        }
+        .background(NightBackground())
+        .overlay(alignment: .top) { toast }
+        .overlay { Sparks(trigger: model.celebrate).allowsHitTesting(false) }
+        .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]) }
+        .sheet(isPresented: $model.showLadderQuestion) {
+            LadderQuestionView(model: model).presentationDetents([.height(380)]).presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $showMenu) {
+            MenuView(model: model, store: store, openPast: { showMenu = false; Task { try? await Task.sleep(for: .milliseconds(450)); showPast = true } },
+                     replayTutorial: { showMenu = false; Task { try? await Task.sleep(for: .milliseconds(450)); showTutorialCards = true } })
+        }
+        .sheet(isPresented: $showPast) { PastClimbsView(model: model, store: store) }
+        .fullScreenCover(isPresented: $showTutorialCards) {
+            TutorialView(start: { store.tutorialDone = true; showTutorialCards = false; model.startTutorial() },
+                         skip: { store.tutorialDone = true; showTutorialCards = false })
+        }
+        .onAppear {
+            Haptics.shared.prepare()
+            if !store.tutorialDone && !ProcessInfo.processInfo.arguments.contains("-RungsSkipTutorial") { showTutorialCards = true }
+        }
+        .onChange(of: phase) { _, p in if p == .active { model.refreshDay() } }
+    }
+
+    // MARK: Top
+
+    private var header: some View {
+        HStack(alignment: .center) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Rungs")
+                    .font(Theme.title(32))
+                    .foregroundStyle(Theme.cream)
+                    .shadow(color: Theme.gold.opacity(0.2), radius: 10)
+                Text(subtitle)
+                    .font(.system(size: 12, weight: .semibold)).tracking(1.5)
+                    .foregroundStyle(Theme.muted)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            HStack(spacing: 10) {
+                HintButton(model: model)
+                circleButton("trophy.fill", label: "Leaderboards", id: "leaderboards") {
+                    if GameCenter.shared.signedIn { GameCenter.shared.showLeaderboards() }
+                    else { model.say("Leaderboards are in Game Center. Sign in under Settings, Game Center.", .info) }
+                }
+                circleButton("ellipsis", label: "Menu", id: "menu") { showMenu = true }
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private var subtitle: String {
+        if model.isTutorial { return "PRACTICE LADDER" }
+        let f = DateFormatter(); f.dateFormat = "MMM d"
+        let date = f.string(from: model.game.day.date()).uppercased()
+        return model.isPractice ? "PRACTICE · \(date) · #\(model.game.puzzleNumber)" : "\(date) · #\(model.game.puzzleNumber)"
+    }
+
+    private func circleButton(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(Color(white: 0.84))
+                .frame(width: 40, height: 40)
+                .background(.white.opacity(0.07), in: Circle())
+        }
+        .accessibilityLabel(label)
+        .accessibilityIdentifier(id)
+    }
+
+    private var meta: some View {
+        let g = model.game
+        return HStack {
+            HStack(spacing: 6) {
+                ForEach(0..<Rungs.maxAttempts, id: \.self) { i in
+                    Circle()
+                        .fill(i < g.attemptsUsed ? Theme.badText.opacity(0.85) : (g.won && i == g.attemptsUsed ? Theme.goodText : .clear))
+                        .overlay(Circle().strokeBorder(i == g.attemptsUsed && !g.over ? Theme.gold : Color.white.opacity(0.3), lineWidth: 1.5))
+                        .frame(width: 11, height: 11)
+                        .shadow(color: i == g.attemptsUsed && !g.over ? Theme.gold.opacity(0.6) : .clear, radius: 4)
+                }
+            }
+            Spacer()
+            Text(triesText).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.muted)
+                .contentTransition(.numericText()).animation(.spring, value: triesText)
+            Spacer()
+            Text(g.puzzle.difficulty == "tutorial" ? "PRACTICE" : g.puzzle.difficulty.uppercased())
+                .font(.system(size: 11.5, weight: .bold)).tracking(1)
+                .foregroundStyle(Theme.gold)
+                .padding(.horizontal, 9).padding(.vertical, 3)
+                .background(Theme.gold.opacity(0.12), in: Capsule())
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tries")
+    }
+
+    private var triesText: String {
+        let g = model.game
+        if g.won { return "Climbed in \(g.tries)" }
+        if g.over { return "Out of tries" }
+        return g.attemptsUsed == 0 ? "4 tries" : "\(g.triesLeft) \(g.triesLeft == 1 ? "try" : "tries") left"
+    }
+
+    /// Today's hint, or the ladder's name once it's found.
+    private var topLine: AnyView? {
+        let g = model.game
+        if g.ladderFound && !g.over {
+            return AnyView(Label("Ladder: \(g.puzzle.stackName)", systemImage: "checkmark.seal.fill")
+                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.keyGlow)
+                .accessibilityIdentifier("ladder-found"))
+        }
+        if g.hintUsed && !g.over {
+            return AnyView(Text("💡 \(g.puzzle.hintText)")
+                .font(.system(size: 13.5)).foregroundStyle(Theme.cream.opacity(0.9))
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 12).padding(.vertical, 8).card()
+                .accessibilityIdentifier("hint-line"))
+        }
+        return nil
+    }
+
+    private var modeBar: some View {
+        HStack {
+            Image(systemName: model.isTutorial ? "graduationcap.fill" : "clock.arrow.circlepath")
+            Text(model.isTutorial ? "Practice · pair each size with a word" : "Practice · doesn't count")
+            Spacer()
+            Button(model.isTutorial ? "Skip" : "Back to today") { model.backToToday() }.fontWeight(.bold)
+                .accessibilityIdentifier("back-to-today")
+        }
+        .font(.system(size: 14, weight: .medium))
+        .foregroundStyle(Theme.gold)
+        .padding(.horizontal, 14).padding(.vertical, 9)
+        .card()
+    }
+
+    // MARK: Bottom
+
+    @ViewBuilder private var noteLine: some View {
+        let text = model.note ?? guide
+        Text(text)
+            .font(.system(size: 13)).foregroundStyle(model.note == nil ? Theme.muted : Theme.cream)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity, minHeight: 34)
+            .padding(.top, 8)
+            .accessibilityIdentifier("note")
+            .animation(.easeInOut(duration: 0.2), value: text)
+    }
+
+    private var guide: String {
+        let g = model.game
+        if g.over { return g.won ? "Climbed. See you tomorrow." : "Out of tries. Here's how it climbs." }
+        if g.full { return "Drag a rung to reorder, least at the bottom. Then Climb." }
+        if model.selected != nil { return "Now tap its partner." }
+        if g.filledCount == 0 && model.isTutorial { return "Tap SMALL, then TALK: small talk. Or drag one onto the other." }
+        return "Drag a word onto its partner, or tap two. Tap a rung to flip it, swipe to take it apart."
+    }
+
+    @ViewBuilder private var footer: some View {
+        let g = model.game
+        if g.over {
+            VStack(spacing: 10) {
+                if g.counts { NextPuzzleCountdown() }
+                if model.isTutorial {
+                    GoldButton(title: "Play today's puzzle", symbol: "arrow.right") { model.backToToday() }
+                        .accessibilityIdentifier("play-today")
+                } else {
+                    GoldButton(title: "See results") { model.showFinish = true }.accessibilityIdentifier("see-results")
+                }
+            }
+        } else {
+            HStack(spacing: 10) {
+                Button { model.resetBoard() } label: {
+                    Image(systemName: "arrow.counterclockwise")
+                        .font(.system(size: 18, weight: .bold))
+                        .frame(width: 64, height: 52)
+                        .foregroundStyle(Theme.cream)
+                        .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                }
+                .disabled(g.filledCount == 0 || model.busy)
+                .opacity(g.filledCount == 0 ? 0.4 : 1)
+                .accessibilityLabel("Take every rung apart")
+                .accessibilityIdentifier("reset")
+                if g.canGuessLadder {
+                    Button { model.showLadderQuestion = true } label: {
+                        Image(systemName: "questionmark.bubble.fill")
+                            .font(.system(size: 18, weight: .bold))
+                            .frame(width: 64, height: 52)
+                            .foregroundStyle(Theme.keyGlow)
+                            .background(Theme.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .accessibilityLabel("Name the ladder")
+                    .accessibilityIdentifier("name-ladder")
+                }
+                GoldButton(title: "Climb", symbol: "arrow.up", enabled: g.canClimb && !model.busy) { model.climb() }
+                    .accessibilityIdentifier("climb")
+                    .accessibilityHint(g.canClimb ? "" : "Fill all four rungs first")
+            }
+        }
+    }
+
+    @ViewBuilder private var toast: some View {
+        if let t = model.toast {
+            Text(t.text)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(t.tone == .bad ? Theme.badText : t.tone == .good ? Theme.goodText : Theme.cream)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 16).padding(.vertical, 10)
+                .background(.ultraThinMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(.white.opacity(0.1)))
+                .padding(.top, 62).padding(.horizontal, 20)
+                .allowsHitTesting(false)
+                .transition(.move(edge: .top).combined(with: .opacity))
+                .id(t.id)
+                .accessibilityIdentifier("toast")
+        }
+    }
+}
+
+/// The 💡 button: hold it until the ring fills to see how today's ladder hides. A tap only explains.
+struct HintButton: View {
+    @ObservedObject var model: GameModel
+    @State private var progress: CGFloat = 0
+    @State private var charging: Task<Void, Never>?
+    @State private var pressedAt: Date?
+
+    var body: some View {
+        let used = model.game.hintUsed
+        Image(systemName: used ? "lightbulb.fill" : "lightbulb")
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(used ? Theme.keyGlow : Color(white: 0.84))
+            .frame(width: 40, height: 40)
+            .background(.white.opacity(0.07), in: Circle())
+            .overlay(Circle().trim(from: 0, to: progress).stroke(Theme.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90)).padding(1.5))
+            .contentShape(Circle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in
+                    guard pressedAt == nil else { return }
+                    pressedAt = Date()
+                    guard !used, !model.game.over else { return }
+                    withAnimation(.linear(duration: 0.8)) { progress = 1 }
+                    charging = Task {
+                        for s in 0..<3 {
+                            try? await Task.sleep(for: .milliseconds(260))
+                            if Task.isCancelled { return }
+                            model.hintCharge(s)
+                        }
+                        if Task.isCancelled { return }
+                        model.useHint()
+                        withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+                    }
+                }
+                .onEnded { _ in
+                    let held = pressedAt.map { Date().timeIntervalSince($0) } ?? 0
+                    pressedAt = nil
+                    if held < 0.75 {
+                        charging?.cancel()
+                        withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+                        if !model.game.over {
+                            model.say(used ? "💡 \(model.game.puzzle.hintText)" : "Hold 💡 to see how today's ladder hides. It marks your result with 💡.", .info)
+                        }
+                    }
+                })
+            .accessibilityElement()
+            .accessibilityLabel(used ? "Hint: \(model.game.puzzle.hintText)" : "Hint. Hold to see how today's ladder hides")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { model.useHint() }
+            .accessibilityIdentifier("hint")
+    }
+}
+
+struct NextPuzzleCountdown: View {
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { ctx in
+            let cal = Calendar.current
+            let next = cal.startOfDay(for: cal.date(byAdding: .day, value: 1, to: ctx.date)!)
+            let s = Int(next.timeIntervalSince(ctx.date))
+            Text("Next Rungs in \(s / 3600)h \(s % 3600 / 60)m \(s % 60)s")
+                .font(.system(size: 14, weight: .medium).monospacedDigit())
+                .foregroundStyle(Theme.muted)
+        }
+    }
+}
+
+/// Gold sparks that burst up from the top of the ladder on a win.
+struct Sparks: View {
+    let trigger: Int
+    @State private var start: Date?
+
+    var body: some View {
+        TimelineView(.animation(paused: start == nil)) { ctx in
+            Canvas { g, size in
+                guard let start else { return }
+                let t = ctx.date.timeIntervalSince(start)
+                guard t < 2.0 else { return }
+                var rng = SplitMix(seed: UInt64(trigger) &* 977)
+                let origin = CGPoint(x: size.width / 2, y: size.height * 0.2)
+                for _ in 0..<120 {
+                    let angle = -Double.pi / 2 + (Double(rng.next() % 3000) / 1000 - 1.5)
+                    let speed = 140 + Double(rng.next() % 420)
+                    let r = 1.5 + Double(rng.next() % 4)
+                    let x = origin.x + cos(angle) * speed * t
+                    let y = origin.y + sin(angle) * speed * t + 300 * t * t
+                    let alpha = max(0, 1 - t / 2.0)
+                    let warm = rng.next() % 3 == 0
+                    g.fill(Path(ellipseIn: CGRect(x: x, y: y, width: r, height: r)),
+                           with: .color((warm ? Theme.keyGlow : Theme.gold).opacity(alpha)))
+                }
+            }
+        }
+        .onChange(of: trigger) { _, _ in
+            start = Date()
+            Task { try? await Task.sleep(for: .seconds(2.1)); start = nil }
+        }
+    }
+}
