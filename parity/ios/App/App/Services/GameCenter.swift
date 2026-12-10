@@ -1,4 +1,5 @@
 import GameKit
+import SwiftUI
 import UIKit
 
 /// Game Center: who the player is, the leaderboards and the achievements. Everything here fails quietly: Parity plays
@@ -30,18 +31,91 @@ final class GameCenter: ObservableObject {
     @Published private(set) var signedIn = false
     @Published private(set) var playerName: String?
 
-    func signIn() {
+    /// Parity doesn't sign in at launch, where Apple would greet the player with a made-up nickname out of nowhere
+    /// (servicehouse ios-apps.md section 11). It signs in after the first finished board, or on a leaderboard tap.
+    /// The same model as Slate's (slate/ios GameCenter.swift), so every Game Shelf game behaves alike.
+    private var started = false
+    private var whenSignedIn: [() -> Void] = []
+
+    /// Signs in (once per launch) and runs `then` when signed in. Already signed in: runs it now.
+    func signIn(then: (() -> Void)? = nil) {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-ParityNoGameCenter") { return }
         #endif
+        if signedIn { then?(); return }
+        if let then { whenSignedIn.append(then) }
+        guard !started else { return }
+        started = true
         GKLocalPlayer.local.authenticateHandler = { [weak self] vc, _ in
             Task { @MainActor in
+                guard let self else { return }
                 if let vc { Self.present(vc) }
-                self?.signedIn = GKLocalPlayer.local.isAuthenticated
-                self?.playerName = GKLocalPlayer.local.isAuthenticated ? GKLocalPlayer.local.displayName : nil
+                let ok = GKLocalPlayer.local.isAuthenticated
+                self.signedIn = ok
+                self.playerName = ok ? GKLocalPlayer.local.displayName : nil
+                guard ok else { return }
+                let waiting = self.whenSignedIn; self.whenSignedIn = []
+                waiting.forEach { $0() }
+                if Self.shouldAskName(Self.sharedDefaults) { self.presentNameCard() }
             }
         }
     }
+
+    // MARK: The one-time name card
+
+    /// Shared by every Game Shelf game, so a player who answers in one game isn't asked again in another.
+    static let nameAskedKey = "gamecenter.nameAsked"
+    static var sharedDefaults: UserDefaults { UserDefaults(suiteName: ShelfStore.group) ?? .standard }
+
+    static func shouldAskName(_ d: UserDefaults) -> Bool { !d.bool(forKey: nameAskedKey) }
+    static func markNameAsked(_ d: UserDefaults) { d.set(true, forKey: nameAskedKey) }
+
+    private var nameCard: UIViewController?
+
+    /// Shown once, over whatever is on screen (often the result sheet, since sign-in follows the first finished board).
+    private func presentNameCard() {
+        guard nameCard == nil else { return }
+        let host = UIHostingController(rootView: NameCardView(name: playerName ?? "",
+                                                              keep: { [weak self] in self?.keepName() },
+                                                              change: { [weak self] in self?.changeName() }))
+        host.overrideUserInterfaceStyle = .dark
+        host.isModalInPresentation = true   // answered with a button, so the answer is remembered
+        host.sheetPresentationController?.detents = [.medium()]
+        nameCard = host
+        Self.present(host)
+    }
+
+    /// "Keep it": close the card for good.
+    func keepName() {
+        Self.markNameAsked(Self.sharedDefaults)
+        nameCard?.dismiss(animated: true)
+        nameCard = nil
+    }
+
+    /// "Change name": close the card for good and open Apple's profile screen, where the nickname is edited.
+    func changeName() {
+        Self.markNameAsked(Self.sharedDefaults)
+        let open = {
+            let vc = GKGameCenterViewController(state: .localPlayerProfile)
+            vc.gameCenterDelegate = Self.closer
+            Self.present(vc)
+        }
+        if let card = nameCard { card.dismiss(animated: true, completion: open) } else { open() }
+        nameCard = nil
+    }
+
+    private static let closer = Closer()
+    private final class Closer: NSObject, GKGameCenterControllerDelegate {
+        func gameCenterViewControllerDidFinish(_ vc: GKGameCenterViewController) { vc.dismiss(animated: true) }
+    }
+
+    #if DEBUG
+    /// Debug-only: show the card with a made-up name, for the UI test and screenshots.
+    func showNameCardForTesting(_ name: String) {
+        playerName = name
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self.presentNameCard() }
+    }
+    #endif
 
     /// Sends a finished daily board: its leaderboard, the streak, and any achievements it earned.
     func report(_ game: Game, stats: Stats) {
@@ -91,8 +165,7 @@ final class GameCenter: ObservableObject {
 
     /// Opens Game Center's own leaderboards screen.
     func showLeaderboards() {
-        guard signedIn else { signIn(); return }
-        GKAccessPoint.shared.trigger(state: .leaderboards) {}
+        signIn { GKAccessPoint.shared.trigger(state: .leaderboards) {} }
     }
 
     private static func present(_ vc: UIViewController) {
@@ -102,3 +175,4 @@ final class GameCenter: ObservableObject {
         top?.present(vc, animated: true)
     }
 }
+

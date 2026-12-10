@@ -76,6 +76,7 @@ struct FinishView: View {
             }
             .background(ParityBackground())
             .sheet(item: $sharing) { ShareSheet(items: [$0.image, $0.text]) }
+            .onAppear { model.resultsShown() }
         }
     }
 

@@ -318,11 +318,18 @@ final class GameModel: ObservableObject {
             if let p = ShelfStore.payload(for: g, streak: store.stats.streak, version: AppInfo.version) {
                 savedForShelf = ShelfStore.save(p) && ShelfStore.has(g.kind.day!, g.rules)
             }
-            GameCenter.shared.report(g, stats: store.stats)
             Task { await Reminders.shared.reschedule(playedToday: true, streak: store.stats.streak) }
-            Task { standing = await GameCenter.shared.todayStanding(rules: g.rules) }
-        } else if g.kind.isStarter, store.stats.starterDone {
-            GameCenter.shared.reportLadder()
+        }
+        // Game Center signs in once the result sheet is up (resultsShown), never at launch and not now: Apple's
+        // sign-in screen presented first would stop the sheet from appearing. The score goes once signed in.
+        let stats = store.stats, ladder = g.kind.isStarter && stats.starterDone
+        pendingGameCenter = { [weak self] in
+            if g.kind.isDaily {
+                GameCenter.shared.report(g, stats: stats)
+                Task { let s = await GameCenter.shared.todayStanding(rules: g.rules); if self?.game?.kind == g.kind { self?.standing = s } }
+            } else if ladder {
+                GameCenter.shared.reportLadder()
+            }
         }
         suggestion = g.won ? store.stats.suggestion(after: g, level: store.level) : nil
         if g.won {
@@ -333,6 +340,19 @@ final class GameModel: ObservableObject {
             haptics.shown()
             say("The answer, played for you.", .warn)
             Task { try? await Task.sleep(for: .milliseconds(600)); showFinish = true }
+        }
+    }
+
+    private var pendingGameCenter: (() -> Void)?
+
+    /// Called when the result sheet appears: signs in to Game Center (Apple's screen and the name card then show
+    /// over the result) and sends the finished board. Same as Slate's (gameshelf PR #73).
+    func resultsShown() {
+        guard let send = pendingGameCenter else { return }
+        pendingGameCenter = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))   // let the sheet finish sliding up
+            GameCenter.shared.signIn(then: send)
         }
     }
 

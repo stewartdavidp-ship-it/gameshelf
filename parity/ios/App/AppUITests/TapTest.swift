@@ -118,6 +118,22 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(any("chip").label, "TODAY #7 · EASY", "the button goes to today's Easy board")
     }
 
+    /// The one-time Game Center name card (shown here with a made-up name; real sign-in is off in tests).
+    func testNameCardKeepIt() throws {
+        app.terminate()
+        app.launchArguments = ["-ParityDay", Self.day, "-ParityReset", "-ParityNoGameCenter", "-ParitySkipLessons",
+                               "-ParityNameCard", "MadeUpOtter42"]
+        app.launch()
+        let text = any("name-card-text")
+        XCTAssertTrue(text.waitForExistence(timeout: 5), "the name card shows")
+        XCTAssertTrue(text.label.contains("MadeUpOtter42"), "it names the player")
+        XCTAssertTrue(any("name-change").exists, "Change name is offered")
+        snap("name-card")
+        tap(any("name-keep"), "Keep it")
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: any("name-card-text"))
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Keep it closes the card")
+    }
+
     func testSkipLessons() throws {
         app.terminate()
         app.launchArguments = ["-ParityDay", Self.day, "-ParityReset", "-ParityNoGameCenter"]
