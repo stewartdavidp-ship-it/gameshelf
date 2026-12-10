@@ -60,6 +60,8 @@ final class GameModel: ObservableObject {
     /// Builds the move tables (a fraction of a second), then resumes or deals.
     func boot() async {
         await Tables.buildAll()
+        booted = true
+        if openTodayWhenReady { openTodayWhenReady = false; newDaily(); return }
         let today = Self.startDay
         if !store.lessonsDone && !Self.skipLessons { startLessons(); return }
         if let g = store.gameInProgress(today: today), g.rules == store.level.rules || g.kind.isDaily {
@@ -395,6 +397,21 @@ final class GameModel: ObservableObject {
     }
 
     func playToday() { showFinish = false; newDaily() }
+
+    // MARK: Links
+
+    /// The link the Game Shelf app opens Parity with (servicehouse ios-apps.md section 11).
+    static let todayLink = URL(string: "gameshelf-parity://today")!
+    private var booted = false
+    private var openTodayWhenReady = false
+
+    /// Handles a gameshelf-parity:// link. `today` opens today's puzzle, the same as the "Play today's puzzle" button;
+    /// a link that arrives while the app is still starting is kept until the board can be dealt.
+    @discardableResult func open(_ url: URL) -> Bool {
+        guard url.scheme == Self.todayLink.scheme, url.host == "today" else { return false }
+        if booted { playToday() } else { openTodayWhenReady = true }
+        return true
+    }
 
     func showFinishIfDone() { if game?.over == true, !inLesson { showFinish = true } }
 

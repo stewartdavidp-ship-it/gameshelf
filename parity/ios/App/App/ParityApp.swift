@@ -19,6 +19,7 @@ struct ParityApp: App {
             GameView(model: model, store: store)
                 .preferredColorScheme(.dark)
                 .tint(Theme.ok)
+                .onOpenURL { model.open($0) }
                 .onAppear {
                     #if DEBUG
                     let args = ProcessInfo.processInfo.arguments
