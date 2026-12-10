@@ -96,7 +96,13 @@ final class GameCenter: ObservableObject {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-WordBoxingNoGameCenter") { return }
         #endif
-        guard signedIn else { pending.append((r, stats, rating)); signIn(); return }
+        // Sign in once the finish screen is up (600 ms, as Slate does after its results sheet appears), so Apple's sign-in
+        // screen never presents in the middle of the screen change or over the share sheet.
+        guard signedIn else {
+            pending.append((r, stats, rating))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.signIn() }
+            return
+        }
         send(r, stats: stats, rating: rating)
     }
 
