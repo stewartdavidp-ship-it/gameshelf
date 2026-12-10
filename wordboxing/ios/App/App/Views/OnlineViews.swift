@@ -51,7 +51,7 @@ struct OnlineHubView: View {
                 .accessibilityIdentifier("nickname")
             BigButton(title: account.busy ? "Stepping in…" : "Step into the ring", id: "nickname-go",
                       enabled: !nickname.trimmingCharacters(in: .whitespaces).isEmpty && !account.busy) { Task { await signIn() } }
-            Text("Your rating starts at 1200 and is kept on this phone. You can delete your online profile from the menu at any time.")
+            Text("Your rating starts at 1200 and is kept with your ring name on Word Boxing's server. You can delete your online profile from the menu at any time.")
                 .font(Theme.text(12.5)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
         }
         .padding(.top, 8)
