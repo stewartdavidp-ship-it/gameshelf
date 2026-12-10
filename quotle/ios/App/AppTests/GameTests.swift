@@ -204,4 +204,15 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(Set(keys).count, keys.count, Dictionary(grouping: lib.authors, by: Library.personKey).values.filter { $0.count > 1 }.description)
         XCTAssertFalse(lib.authors.contains("C. S. Lewis") && lib.authors.contains("C.S. Lewis"))
     }
+
+    /// The Game Center name card shows only while no Game Shelf game has asked on this phone (shared App Group key).
+    func testNameCardShowsOnlyUntilAnswered() {
+        let suite = "quotle-test-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked")
+        XCTAssertTrue(GameCenter.shouldAskName(defaults))
+        defaults.set(true, forKey: GameCenter.nameAskedKey)
+        XCTAssertFalse(GameCenter.shouldAskName(defaults))
+    }
 }

@@ -174,16 +174,19 @@ final class GameModel: ObservableObject {
         showPicker = false
         if game.practice {
             store.practiceStats.record(game)
+            GameCenter.shared.finished(game, stats: store.stats)  // signs in; a practice game sends no score
         } else {
             store.stats.record(game)
             store.saveFinished(game)
             quillsEarned = Quills.reward(for: game, streak: store.stats.currentStreak)
             store.quills += quillsEarned
             savedForShelf = ShelfStore.save(ShelfStore.payload(for: game, stats: store.stats, version: AppInfo.version))
-            GameCenter.shared.report(game, stats: store.stats)
             Task { await Reminders.shared.reschedule(playedToday: true, streak: store.stats.currentStreak) }
             let mode = game.mode
-            Task { standing = await GameCenter.shared.todayStanding(mode: mode) }
+            // Game Center signs in here, after the first finished game, not at launch (David, 2026-12-09).
+            GameCenter.shared.finished(game, stats: store.stats) { [weak self] in
+                Task { self?.standing = await GameCenter.shared.todayStanding(mode: mode) }
+            }
         }
         if game.won {
             haptics.win(firstTry: game.attempts == 1)

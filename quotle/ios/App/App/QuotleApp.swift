@@ -22,7 +22,6 @@ struct QuotleApp: App {
             GameView(model: model, store: store, source: source)
                 .preferredColorScheme(.dark)
                 .tint(Theme.gold)
-                .onAppear { GameCenter.shared.signIn() }
         }
         .onChange(of: phase) { _, p in
             guard p == .active else { return }
