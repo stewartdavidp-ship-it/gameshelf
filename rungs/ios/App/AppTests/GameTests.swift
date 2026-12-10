@@ -299,6 +299,16 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked")
     }
 
+    /// The Game Shelf app opens Rungs at gameshelf-rungs://today; nothing else is a Rungs link.
+    func testTodayLink() throws {
+        XCTAssertEqual(GameModel.link(try XCTUnwrap(URL(string: "gameshelf-rungs://today"))), .today)
+        XCTAssertEqual(GameModel.link(try XCTUnwrap(URL(string: "GAMESHELF-RUNGS://Today"))), .today)
+        XCTAssertEqual(GameModel.link(try XCTUnwrap(URL(string: "gameshelf-rungs://"))), .today)
+        XCTAssertNil(GameModel.link(try XCTUnwrap(URL(string: "gameshelf-rungs://stats"))))
+        XCTAssertNil(GameModel.link(try XCTUnwrap(URL(string: "gameshelf-slate://today"))))
+        XCTAssertNil(GameModel.link(try XCTUnwrap(URL(string: "https://gameshelf.co/rungs"))))
+    }
+
     func testEveryPuzzleIsWellFormed() {
         let book = PuzzleBook.shared
         XCTAssertEqual(book.puzzles.count, 54)

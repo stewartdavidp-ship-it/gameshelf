@@ -56,6 +56,27 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: timeout), .completed, what)
     }
 
+    /// The Game Shelf app opens Rungs at gameshelf-rungs://today: from a practice day with Past climbs open, the link
+    /// closes the sheet and shows today's puzzle.
+    func testTodayLinkOpensTodaysPuzzle() throws {
+        tap(any("menu"), "menu")
+        tap(any("menu-past"), "Past climbs")
+        tap(any("past-prev"), "previous month")
+        tap(any("day-2026-10-20"), "an October day")
+        tap(any("start-practice"), "play as practice")
+        XCTAssertTrue(any("back-to-today").waitForExistence(timeout: 8), "a practice day is open")
+        tap(any("menu"), "menu over the practice day")
+        XCTAssertTrue(any("menu-past").waitForExistence(timeout: 8), "the menu is up")
+
+        app.open(try XCTUnwrap(URL(string: "gameshelf-rungs://today")))
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: any("back-to-today"))
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "the link leaves the practice day")
+        waitUntil("the menu closes", timeout: 8) { !self.any("menu-past").exists }
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS[c] 'NOV 20'")).firstMatch.waitForExistence(timeout: 8),
+                      "today's puzzle (the test's today, Nov 20) is showing")
+        snap("today-link")
+    }
+
     /// The one-time Game Center name card (shown here with a made-up name; real sign-in is off in tests).
     func testNameCardKeepIt() throws {
         app.terminate()

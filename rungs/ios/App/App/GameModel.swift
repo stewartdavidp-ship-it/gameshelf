@@ -85,6 +85,34 @@ final class GameModel: ObservableObject {
     func startTutorial() { load(.tutorial(GameModel.startDay)) }
     func backToToday() { load(GameModel.todaysGame(store: store, today: GameModel.startDay)) }
 
+    // MARK: Opening from the Game Shelf app
+
+    /// What a `gameshelf-rungs://` link asks for (servicehouse ios-apps.md section 11).
+    enum Link: Equatable { case today }
+
+    static let scheme = "gameshelf-rungs"
+
+    nonisolated static func link(_ url: URL) -> Link? {
+        guard url.scheme?.lowercased() == scheme else { return nil }
+        // gameshelf-rungs://today; a bare gameshelf-rungs:// also means today.
+        switch (url.host ?? "").lowercased() {
+        case "today", "": return .today
+        default: return nil
+        }
+    }
+
+    /// Bumped when a link opens today's puzzle, so the screen can close whatever sheet is up.
+    @Published private(set) var openedFromLink = 0
+
+    /// Opens what a `gameshelf-rungs://` link asks for. Returns false for a link Rungs doesn't know.
+    @discardableResult
+    func open(_ url: URL) -> Bool {
+        guard GameModel.link(url) == .today else { return false }
+        if game.day != GameModel.startDay || !game.counts { backToToday() }
+        openedFromLink += 1
+        return true
+    }
+
     // MARK: Pairing words
 
     func tapWord(_ id: Int) {

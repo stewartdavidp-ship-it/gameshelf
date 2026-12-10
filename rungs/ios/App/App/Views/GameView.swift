@@ -41,6 +41,7 @@ struct GameView: View {
                      replayTutorial: { showMenu = false; Task { try? await Task.sleep(for: .milliseconds(450)); showTutorialCards = true } })
         }
         .sheet(isPresented: $showPast) { PastClimbsView(model: model, store: store) }
+        .onChange(of: model.openedFromLink) { _, _ in showMenu = false; showPast = false }
         .fullScreenCover(isPresented: $showTutorialCards) {
             TutorialView(start: { store.tutorialDone = true; showTutorialCards = false; model.startTutorial() },
                          skip: { store.tutorialDone = true; showTutorialCards = false })
