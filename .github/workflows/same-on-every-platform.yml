@@ -7,6 +7,12 @@ on:
     paths:
       - '.github/servicehouse/features.py'
       - '.github/workflows/same-on-every-platform.yml'
+      - 'quotle/android/**'
+      - 'quotle/features.json'
+      - 'quotle/index.html'
+      - 'quotle/ios/**'
+      - 'quotle/manifest.json'
+      - 'quotle/sw.js'
       - 'slate/android/**'
       - 'slate/features.json'
       - 'slate/index.html'
