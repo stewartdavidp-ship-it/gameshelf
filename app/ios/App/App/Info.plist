@@ -33,6 +33,14 @@
 	</array>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>gameshelf-slate</string>
+		<string>gameshelf-parity</string>
+		<string>gameshelf-rungs</string>
+		<string>gameshelf-quotle</string>
+		<string>gameshelf-wordboxing</string>
+	</array>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.entertainment</string>
 	<key>LSRequiresIPhoneOS</key>
