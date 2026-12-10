@@ -26,7 +26,7 @@ How it works
 • Drag a rung to move it, swipe it sideways to take it apart, or tap it to flip its words.
 • Tap Climb to check. A cracked rung holds two words that belong with other partners. Once all four pairs hold, you see how many rungs are in the right place.
 • One word in each phrase is a step on a hidden ladder. Once your pairs hold, you can name the ladder for free.
-• Stuck? Hold the 💡 to see how today's ladder hides.
+• Stuck? Hold the hint button to see how today's ladder hides.
 
 Also in Rungs
 • A new puzzle every day, and earlier days to practice
