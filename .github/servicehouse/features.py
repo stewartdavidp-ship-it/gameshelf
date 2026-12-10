@@ -234,9 +234,32 @@ def pr_check(changed, body, cwd=".", say=print):
     return failures
 
 
-def workflow_text(cwd=".", found=None):
-    """The pull-request workflow, running only when a PR touches a path some list names (or a list). `found` is
-    {list path: its data}; by default, every list in the repository at cwd."""
+def repo_of(cwd="."):
+    """owner/name of the repository at cwd, from its origin's URL, or None."""
+    url = subprocess.run(["git", "remote", "get-url", "origin"], cwd=cwd, capture_output=True, text=True).stdout.strip()
+    found = re.search(r"github\.com[:/]([^/]+/[^/]+?)(?:\.git)?$", url)
+    return found.group(1) if found else None
+
+
+def repo_public(repo):
+    """True for a public GitHub repository, False for a private one, None when it can't be told (offline, no gh)."""
+    if not repo:
+        return None
+    try:
+        done = subprocess.run(["gh", "repo", "view", repo, "--json", "visibility", "-q", ".visibility"], capture_output=True,
+                              text=True, timeout=30)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return {"PUBLIC": True, "PRIVATE": False, "INTERNAL": False}.get(done.stdout.strip().upper())
+
+
+def workflow_text(cwd=".", found=None, public=None):
+    """The pull-request workflow. A private repository's runs only when a PR touches a path some list names (or a list):
+    its runner minutes are paid. A public repository's runs on every PR (about a second, and free there), with no
+    per-game path list, so two games adding their lists at once never conflict on that file (Parity, 2026-12-10).
+    `found` is {list path: its data}; by default, every list in the repository at cwd. `public` None: asked of GitHub."""
+    if public is None:
+        public = repo_public(repo_of(cwd))
     if found is None:
         found = {}
         for path in lists(cwd):
@@ -254,16 +277,19 @@ def workflow_text(cwd=".", found=None):
                 triggers.add(full + "**" if full.endswith("/") or not full else full)
     triggers.add(COPY)
     triggers.add(WORKFLOW)
-    paths = "\n".join(f"      - '{t}'" for t in sorted(triggers))
+    if public:
+        when = ("# Runs on every pull request: the repository is public, so GitHub's runners cost nothing, and with no per-game\n"
+                "# path list here, games adding their lists at the same time never conflict on this file. About a second.\n")
+        paths = ""
+    else:
+        when = "# Runs only when a pull request touches a path a feature list names. One short Linux job: about a minute of runner time.\n"
+        paths = "    paths:\n" + "\n".join(f"      - '{t}'" for t in sorted(triggers)) + "\n"
     return f"""# Written by ServiceHouse's features.py install (docs/services/same-on-every-platform.md). Don't edit: run it again.
-# Runs only when a pull request touches a path a feature list names. One short Linux job: about a minute of runner time.
-name: Same on every platform
+{when}name: Same on every platform
 on:
   pull_request:
     types: [opened, synchronize, reopened, edited]
-    paths:
-{paths}
-concurrency:
+{paths}concurrency:
   group: same-on-every-platform-${{{{ github.event.pull_request.number }}}}
   cancel-in-progress: true
 permissions:
@@ -300,7 +326,11 @@ def install(cwd=".", source=__file__, say=print):
     shutil.copyfile(source, os.path.join(cwd, COPY))
     with open(os.path.join(cwd, WORKFLOW), "w") as fh:
         fh.write(workflow_text(cwd))
-    say(f"Wrote {COPY} and {WORKFLOW}. Commit both. Run install again whenever a list's paths change.")
+    here = os.path.dirname(os.path.abspath(source))
+    made = subprocess.run(["git", "log", "-1", "--format=%h %cs", "--", os.path.basename(source)], cwd=here, capture_output=True,
+                          text=True).stdout.strip()
+    say(f"Wrote {COPY} and {WORKFLOW}" + (f", from ServiceHouse's features.py at {made}" if made else "") + ". Commit both. "
+        "Run install again whenever a list's paths change.")
     return [COPY, WORKFLOW]
 
 
