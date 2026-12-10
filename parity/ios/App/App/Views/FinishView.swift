@@ -59,6 +59,10 @@ struct FinishView: View {
                         } label: { Label("Share result", systemImage: "square.and.arrow.up") }
                             .buttonStyle(BigButton(primary: true)).accessibilityIdentifier("share")
                     }
+                    if !g.kind.isDaily && !model.today.done {
+                        Button { model.playToday() } label: { Label("Play today’s puzzle #\(model.today.number)", systemImage: "calendar") }
+                            .buttonStyle(BigButton()).accessibilityIdentifier("finish-today")
+                    }
                     if model.suggestion == nil {
                         Button { model.nextBoard() } label: { Text(model.nextBoardLabel) }
                             .buttonStyle(BigButton(primary: !(g.kind.isDaily && g.won))).accessibilityIdentifier("finish-next")

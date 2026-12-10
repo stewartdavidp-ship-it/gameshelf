@@ -121,9 +121,9 @@ final class GameModel: ObservableObject {
 
     private func starterIntro(_ g: Game) -> String {
         let s = store.stats.starterStep
-        if s == 0 { return "Your first board is only \(g.par) moves from home. Drag a tile to see where it can go." }
+        if s == 0 { return "Practice board 1: only \(g.par) moves from home. Drag a tile to see where it can go." }
         if s >= Level.starterLadder.count { return "Practice board: \(g.par) moves from home." }
-        return "Board \(s + 1) of \(Level.starterLadder.count): \(g.par) moves from home."
+        return "Practice board \(s + 1) of \(Level.starterLadder.count): \(g.par) moves from home."
     }
 
     /// Changes level, as the website does: a daily or Starter board moves to the new level's daily.
@@ -357,12 +357,24 @@ final class GameModel: ObservableObject {
             } else {
                 haptics.win()
                 store.lessonsDone = true
-                say("You know all the rules. Now a real board.", .good)
+                say("You know all the rules. Warm up on a short practice board, or play today’s puzzle.", .good)
                 try? await Task.sleep(for: .milliseconds(900))
                 playDefault()
             }
         }
     }
+
+    // MARK: Today's puzzle
+
+    /// Today's puzzle, for the button on practice and free boards.
+    struct Today { let number: Int; let rules: Rules; let par: Int; let done: Bool }
+
+    var today: Today {
+        let day = Self.startDay, rules = store.level.rules
+        return Today(number: Daily.number(for: day), rules: rules, par: Daily.par(day, rules), done: store.finishedDaily(day, rules) != nil)
+    }
+
+    func playToday() { showFinish = false; newDaily() }
 
     func showFinishIfDone() { if game?.over == true, !inLesson { showFinish = true } }
 
