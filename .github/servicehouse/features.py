@@ -15,7 +15,7 @@ The pull-request check fails when a PR changes a platform's paths without changi
 description has a line starting "Same on every platform:" saying nothing a person sees changed. It also runs the list's
 `rules_check` commands (each game's "has the app drifted from the website" check) from the repository's top.
 """
-import argparse, datetime, json, os, re, shutil, subprocess, sys
+import argparse, datetime, json, os, posixpath, re, shutil, subprocess, sys
 
 PLATFORMS = ("web", "ios", "android")
 STATES = {"has": (), "behind": ("since",), "differs": ("why", "decided"), "not-here": ("why",)}
@@ -44,7 +44,7 @@ def problems(data):
         if platform not in PLATFORMS:
             out.append(f'paths: {platform!r} is not one of {", ".join(PLATFORMS)}')
         elif not isinstance(globs, list) or not globs or not all(isinstance(g, str) and g and not g.startswith("/") for g in globs):
-            out.append(f"paths.{platform} must be a list of paths inside the list's folder")
+            out.append(f"paths.{platform} must be a list of paths from the list's folder (\"../\" reaches a parent folder)")
     if len([x for x in paths if x in PLATFORMS]) < 2:
         out.append("paths must name at least two platforms: a list for one platform has nothing to keep in step")
     rules = data.get("rules_check", [])
@@ -119,9 +119,16 @@ def owner(data, list_path, changed):
                    for name in changed for g in globs if _matches(name, top, g)})
 
 
+def _full(top, glob):
+    """A list's path from the repository's top. "../index.html" from app/ is index.html: the Game Shelf hub's list sits in
+    app/ beside its phone folders, and its website is the repository's top."""
+    full = posixpath.normpath("/".join(x for x in (top, glob) if x))
+    return full + "/" if glob.endswith("/") and full != "." else ("" if full == "." else full)
+
+
 def _matches(name, top, glob):
-    full = "/".join(x for x in (top, glob) if x)
-    return name.startswith(full) if full.endswith("/") else name == full
+    full = _full(top, glob)
+    return name.startswith(full) if full.endswith("/") or not full else name == full
 
 
 def load(path):
@@ -137,8 +144,28 @@ def git(*args, cwd="."):
 
 
 def lists(cwd="."):
-    """Every feature list in the repository, by path from its top."""
-    return sorted(x for x in git("ls-files", "--", NAME, f"*/{NAME}", cwd=cwd).splitlines() if x)
+    """Every feature list in the repository, by path from its top: committed, or new and not yet added (but not ignored)."""
+    found = git("ls-files", "--cached", "--others", "--exclude-standard", "--", NAME, f"*/{NAME}", cwd=cwd).splitlines()
+    return sorted({x for x in found if x and os.path.exists(os.path.join(cwd, x))})
+
+
+def stale(source=__file__):
+    """Why the copy at `source` shouldn't be installed, or None. Only for ServiceHouse's own copy: if its checkout's
+    origin/main has a different features.py, installing would spread an old checker (Slate's session, 2026-12-10)."""
+    here = os.path.dirname(os.path.abspath(source))
+    if os.path.basename(here) != "phone" or not os.path.isdir(os.path.join(here, "..", "..", ".git")) and not \
+            os.path.isfile(os.path.join(here, "..", "..", ".git")):
+        return None
+    top = os.path.abspath(os.path.join(here, "..", ".."))
+    if subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=top, capture_output=True).returncode:
+        return None  # offline: nothing to compare with
+    newest = subprocess.run(["git", "show", "origin/main:tools/phone/features.py"], cwd=top, capture_output=True, text=True)
+    with open(source) as fh:
+        if newest.returncode == 0 and newest.stdout.strip() != fh.read().strip():
+            return (f"this copy of features.py ({source}) differs from ServiceHouse's main. Run install from a checkout of "
+                    f"servicehouse at origin/main, or `git -C {top} show origin/main:tools/phone/features.py > /tmp/features.py`"
+                    f" and run that one")
+    return None
 
 
 def run_rules(data, cwd=".", say=print):
@@ -211,8 +238,8 @@ def workflow_text(cwd=".", found=None):
         triggers.add(path)
         for globs in ((data or {}).get("paths") or {}).values() if isinstance(data, dict) else []:
             for g in globs if isinstance(globs, list) else []:
-                full = "/".join(x for x in (top, g) if x)
-                triggers.add(full + "**" if full.endswith("/") else full)
+                full = _full(top, g)
+                triggers.add(full + "**" if full.endswith("/") or not full else full)
     triggers.add(COPY)
     triggers.add(WORKFLOW)
     paths = "\n".join(f"      - '{t}'" for t in sorted(triggers))
@@ -246,6 +273,9 @@ jobs:
 
 def install(cwd=".", source=__file__, say=print):
     """Copy this file and the workflow into the repository at cwd. Returns the paths written."""
+    why = stale(source)
+    if why:
+        raise Problem("Nothing installed: " + why)
     os.makedirs(os.path.join(cwd, os.path.dirname(COPY)), exist_ok=True)
     os.makedirs(os.path.join(cwd, os.path.dirname(WORKFLOW)), exist_ok=True)
     shutil.copyfile(source, os.path.join(cwd, COPY))
@@ -277,7 +307,7 @@ def main(argv=None):
             return 1 if pr_check(changed, os.environ.get("PR_BODY", "")) else 0
         paths = a.lists or lists()
         if not paths:
-            print("No feature lists in this repository.")
+            print(f"No feature lists in this repository: none named {NAME} in any folder (an ignored file isn't counted).")
             return 0
         failures = 0
         for path in paths:
