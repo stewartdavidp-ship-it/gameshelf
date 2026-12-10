@@ -1,19 +1,18 @@
 import SwiftUI
 
-/// Online play: a guest nickname (no outside sign-in), then invite a friend, join with a code, or find a match in the
-/// same lobby the website uses.
+/// Online play: step in as a guest with a ring name the game gives (no outside sign-in, nothing to type), then invite a
+/// friend, join with a code, or find a match in the same lobby the website uses.
 struct OnlineHubView: View {
     @ObservedObject var account: OnlineAccount
     var onMatch: (OnlineMatch) -> Void
     var onBack: () -> Void
 
-    @State private var nickname = ""
     @State private var code = ""
     @State private var busy = false
     @State private var problem: String?
     @StateObject private var lobbyHolder = LobbyHolder()
     @FocusState private var focus: Field?
-    enum Field { case nick, code }
+    enum Field { case code }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,7 +20,7 @@ struct OnlineHubView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     Text("Box online").font(Theme.title(34)).foregroundStyle(Theme.ink).padding(.top, 4)
-                    if account.signedIn { signedIn } else { nicknameForm }
+                    if account.signedIn { signedIn } else { stepInForm }
                     if let problem = problem ?? account.problem {
                         Text(problem).font(Theme.text(14, .semibold)).foregroundStyle(Theme.red).multilineTextAlignment(.center)
                             .accessibilityIdentifier("online-problem")
@@ -30,36 +29,23 @@ struct OnlineHubView: View {
                 .padding(.horizontal, 20).padding(.bottom, 30)
             }
         }
-        .onAppear { nickname = account.savedName; if account.signedIn { lobbyHolder.start(account) } }
+        .onAppear { if account.signedIn { lobbyHolder.start(account) } }
+        .task { await account.resume() }
         .onChange(of: account.signedIn) { _, on in if on { lobbyHolder.start(account) } }
         .onDisappear { lobbyHolder.stop() }
     }
 
-    private var nicknameForm: some View {
+    private var stepInForm: some View {
         VStack(spacing: 14) {
-            Text("Pick a ring name. It's how other players see you, here and on gameshelf.co. No account, no email.")
+            Text("The game gives you a ring name, like Swift Fox 42. It's how other players see you, here and on gameshelf.co. No account, no email, nothing to type.")
                 .font(Theme.text(15)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
-            TextField("Ring name", text: $nickname)
-                .font(Theme.text(20, .bold)).multilineTextAlignment(.center)
-                .textInputAutocapitalization(.words).autocorrectionDisabled()
-                .padding(.vertical, 14).background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Theme.cardLine))
-                .focused($focus, equals: .nick)
-                .submitLabel(.go)
-                .onSubmit { Task { await signIn() } }
-                .onChange(of: nickname) { _, n in if n.count > 20 { nickname = String(n.prefix(20)) } }
-                .accessibilityIdentifier("nickname")
+                .accessibilityIdentifier("online-intro")
             BigButton(title: account.busy ? "Stepping in…" : "Step into the ring", id: "nickname-go",
-                      enabled: !nickname.trimmingCharacters(in: .whitespaces).isEmpty && !account.busy) { Task { await signIn() } }
-            Text("Your rating starts at 1200 and is kept with your ring name on Word Boxing's server. You can delete your online profile from the menu at any time.")
+                      enabled: !account.busy) { Task { _ = await account.signIn() } }
+            Text("Your rating starts at 1200 and is kept with your ring name on Word Boxing's server. You can roll a new ring name, or delete your online profile from the menu, at any time.")
                 .font(Theme.text(12.5)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
         }
         .padding(.top, 8)
-    }
-
-    private func signIn() async {
-        focus = nil
-        _ = await account.signIn(nickname)
     }
 
     private var signedIn: some View {
@@ -67,8 +53,18 @@ struct OnlineHubView: View {
         return VStack(spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(account.profile.displayName).font(Theme.text(18, .heavy)).foregroundStyle(Theme.ink)
-                        .accessibilityIdentifier("online-name")
+                    HStack(spacing: 8) {
+                        Text(account.ringName).font(Theme.text(18, .heavy)).foregroundStyle(Theme.ink)
+                            .accessibilityIdentifier("online-name")
+                        Button { Task { await account.newName() } } label: {
+                            Text("🎲 New name").font(Theme.text(12.5, .bold)).foregroundStyle(Theme.gold)
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .overlay(Capsule().strokeBorder(Theme.gold.opacity(0.5)))
+                        }
+                        .buttonStyle(.plain).disabled(account.busy)
+                        .accessibilityLabel("New ring name")
+                        .accessibilityIdentifier("online-new-name")
+                    }
                     Text("\(rank.icon) \(rank.name) · \(account.profile.wins)W \(account.profile.losses)L").font(Theme.text(13)).foregroundStyle(Theme.muted)
                 }
                 Spacer()

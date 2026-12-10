@@ -1,6 +1,7 @@
 import Foundation
 
-/// The online player: a guest nickname (anonymous sign-in, as on the website), and the rating record the website keeps
+/// The online player: a guest (anonymous sign-in, as on the website) with a ring name the game gives (RingNames), and
+/// the rating record the website keeps
 /// at `users/<uid>` (readable only by its owner) and `leaderboard/<uid>` (readable by every signed-in player).
 @MainActor
 final class OnlineAccount: ObservableObject {
@@ -39,27 +40,60 @@ final class OnlineAccount: ObservableObject {
     }
 
     var signedIn: Bool { uid != nil }
-    var savedName: String { name ?? UserDefaults.standard.string(forKey: "wordboxingNickname") ?? "" }
+    private static let nameKey = "wordboxingNickname"
+    private var profileLoaded = false
 
-    /// Signs in as a guest under this nickname (20 characters at most, as on the website) and loads the rating.
-    func signIn(_ nickname: String) async -> Bool {
-        let n = String(nickname.trimmingCharacters(in: .whitespacesAndNewlines).prefix(20))
-        let use = n.isEmpty ? "Player" : n
+    /// This player's ring name: the one on their record if it is ours, else the one this phone last used, else the one
+    /// the game gives their account. Never a typed name: there is nowhere to type one.
+    var ringName: String {
+        if profileLoaded, RingNames.isRingName(profile.displayName) { return profile.displayName }
+        if RingNames.isRingName(name) { return name! }
+        let saved = UserDefaults.standard.string(forKey: Self.nameKey)
+        if RingNames.isRingName(saved) { return saved! }
+        return RingNames.name(for: uid ?? deviceId)
+    }
+
+    /// Signs in as a guest, gives the ring name and loads the rating.
+    func signIn() async -> Bool {
         busy = true; defer { busy = false }
         do {
-            let s = try await fb.signIn(name: use)
-            name = use; uid = s.uid
-            UserDefaults.standard.set(use, forKey: "wordboxingNickname")
+            let s = try await fb.signIn(name: ringName)
+            uid = s.uid; name = s.name
             await loadProfile()
-            if profile.displayName != use {
-                profile.displayName = use
-                await saveProfile()
-            }
+            await keepName()
             problem = nil
             return true
         } catch {
             problem = "Couldn't sign in. Check your connection and try again."
             return false
+        }
+    }
+
+    /// Back on a phone that is already signed in: load the rating (once) and put a ring name on the record if the stored
+    /// name isn't one.
+    func resume() async {
+        guard signedIn, !profileLoaded else { return }
+        await loadProfile()
+        await keepName()
+    }
+
+    /// New name: roll another ring name and keep it on the record and the leaderboard.
+    func newName() async {
+        guard signedIn else { return }
+        var n = RingNames.random()
+        while n == profile.displayName { n = RingNames.random() }
+        profile.displayName = n
+        await keepName()
+    }
+
+    /// Makes the sign-in name, this phone's memory and the record all say `ringName`.
+    private func keepName() async {
+        let n = ringName
+        UserDefaults.standard.set(n, forKey: Self.nameKey)
+        if name != n { try? await fb.setName(n); name = n }
+        if profileLoaded, profile.displayName != n {
+            profile.displayName = n
+            await saveProfile()
         }
     }
 
@@ -69,13 +103,18 @@ final class OnlineAccount: ObservableObject {
         do {
             let j = try await fb.get("users/\(uid)")
             if j.object != nil {
-                profile = Profile(displayName: j["displayName"].string ?? name ?? "Player",
+                let stored = j["displayName"].string
+                profileLoaded = true
+                let use = RingNames.isRingName(stored) ? stored! : ringName
+                profile = Profile(displayName: use,
                                   rating: j["rating"].int ?? Elo.starting, peakRating: j["peakRating"].int ?? Elo.starting,
                                   gamesPlayed: j["gamesPlayed"].int ?? 0, wins: j["wins"].int ?? 0, losses: j["losses"].int ?? 0,
                                   winStreak: j["winStreak"].int ?? 0, bestStreak: j["bestStreak"].int ?? 0,
                                   matchHistory: j["matchHistory"].list)
+                if use != stored || j["photoURL"].string != nil { await saveProfile() }
             } else {
-                profile = Profile(displayName: name ?? "Player")
+                profile = Profile(displayName: ringName)
+                profileLoaded = true
                 try await fb.put("users/\(uid)", userRecord())
                 try await fb.put("leaderboard/\(uid)", leaderRecord())
             }
@@ -161,7 +200,7 @@ final class OnlineAccount: ObservableObject {
         guard let j = try? await fb.get("leaderboard", query: ["orderBy": "\"rating\"", "limitToLast": String(limit)]),
               let o = j.object else { return [] }
         return o.map { k, v in
-            LeaderRow(id: k, name: v["displayName"].string ?? "Player", rating: v["rating"].int ?? Elo.starting,
+            LeaderRow(id: k, name: RingNames.shown(v["displayName"].string, id: k), rating: v["rating"].int ?? Elo.starting,
                       wins: v["wins"].int ?? 0, losses: v["losses"].int ?? 0)
         }
         .sorted { $0.rating > $1.rating }
@@ -176,8 +215,8 @@ final class OnlineAccount: ObservableObject {
                 try await fb.delete("users/\(uid)")
             }
             try await fb.deleteAccount()
-            uid = nil; name = nil; profile = Profile()
-            UserDefaults.standard.removeObject(forKey: "wordboxingNickname")
+            uid = nil; name = nil; profile = Profile(); profileLoaded = false
+            UserDefaults.standard.removeObject(forKey: Self.nameKey)
             return true
         } catch {
             problem = "Couldn't delete your online profile. Check your connection and try again."

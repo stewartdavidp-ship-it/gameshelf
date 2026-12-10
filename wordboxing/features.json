@@ -13,7 +13,8 @@
     ]
   },
   "rules_check": [
-    "node wordboxing/ios/tools/gen-fixture.mjs --check"
+    "node wordboxing/ios/tools/gen-fixture.mjs --check",
+    "node wordboxing/tools/ring-names.mjs --check"
   ],
   "features": [
     {
@@ -427,7 +428,7 @@
     },
     {
       "id": "online-guest",
-      "what": "Box online as a guest: pick a ring name (up to 20 letters), no account or email",
+      "what": "Box online as a guest with a ring name the game gives (an adjective, an animal and a number, like Swift Fox 42; nothing to type), no account or email",
       "web": {
         "state": "has"
       },
@@ -438,6 +439,36 @@
         "state": "behind",
         "since": "2026-12-10",
         "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-new-name",
+      "what": "A New name button rolls another ring name and keeps it on the leaderboard",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#104"
+      }
+    },
+    {
+      "id": "online-names-given-only",
+      "what": "Only ring names are shown: a stored name from before ring names (a typed nickname or an old Google name) shows as the name the game gives that player, and no photos are shown",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#104"
       }
     },
     {

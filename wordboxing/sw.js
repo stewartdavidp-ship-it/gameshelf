@@ -1,8 +1,8 @@
 /**
  * Word Boxing PWA Service Worker
- * Version: 1.0.31
+ * Version: 1.0.32
  */
-const CACHE_VERSION = 'v1.0.31';
+const CACHE_VERSION = 'v1.0.32';
 const CACHE_NAME = `wordboxing-pwa-${CACHE_VERSION}`;
 
 const CACHE_FILES = ['./', './index.html', './manifest.json'];
