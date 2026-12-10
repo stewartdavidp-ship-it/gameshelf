@@ -204,6 +204,14 @@ final class ParserTests: XCTestCase {
         XCTAssertTrue(Visits.newGames(games, since: Date()).isEmpty)
     }
 
+    func testGameCenterNameCardKeyIsShared() {
+        XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked", "the key every Game Shelf app shares")
+        let d = UserDefaults(suiteName: "test-\(UUID().uuidString)")!
+        XCTAssertTrue(GameCenter.shouldAskName(d))
+        GameCenter.markNameAsked(d)
+        XCTAssertFalse(GameCenter.shouldAskName(d), "asked once, never again")
+    }
+
     func testReminderText() {
         XCTAssertEqual(Reminders.message(left: ["Rungs", "Word Boxing"], streak: 12).body,
                        "Rungs and Word Boxing are still on today's shelf. Your streak is 12 days.")

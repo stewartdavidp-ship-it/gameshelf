@@ -12,7 +12,14 @@ struct GameShelfApp: App {
             RootView(model: model)
                 .preferredColorScheme(.dark)
                 .tint(Theme.lavender)
-                .onAppear { GameCenter.shared.signIn() }
+                .onAppear {
+                    #if DEBUG
+                    let args = ProcessInfo.processInfo.arguments
+                    if let i = args.firstIndex(of: "-GSNameCard"), i + 1 < args.count {
+                        GameCenter.shared.showNameCardForTesting(args[i + 1])
+                    }
+                    #endif
+                }
                 .task { await model.loadCatalog() }
         }
         .onChange(of: phase) { _, p in

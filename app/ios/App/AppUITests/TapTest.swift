@@ -108,6 +108,19 @@ final class TapTest: XCTestCase {
         snap("today")
     }
 
+    /// The one-time Game Center name card (servicehouse ios-apps.md section 11), shown with a made-up name.
+    func testNameCardKeepIt() throws {
+        app.terminate()
+        app.launchArguments += ["-GSNameCard", "MadeUpOtter42"]
+        app.launch()
+        XCTAssertTrue(any("name-card-text").waitForExistence(timeout: 8), "the card shows")
+        XCTAssertTrue(any("name-card-text").label.contains("MadeUpOtter42"), "with the player's name")
+        XCTAssertTrue(any("name-change").exists, "Change name is offered")
+        snap("name-card")
+        tap(any("name-keep"), "Keep it")
+        XCTAssertTrue(any("name-keep").waitForNonExistence(timeout: 4), "and it closes")
+    }
+
     func testEveryControlResponds() throws {
         if !any("card-slate").waitForExistence(timeout: 12) {
             snap("start")
@@ -205,7 +218,7 @@ final class TapTest: XCTestCase {
         tap(any("reminder-toggle"), "evening reminder off", at: CGVector(dx: 0.94, dy: 0.5))
         tap(any("haptics-toggle"), "haptics off", at: CGVector(dx: 0.94, dy: 0.5))
         tap(any("haptics-toggle"), "haptics on", at: CGVector(dx: 0.94, dy: 0.5))
-        tap(any("more-gamecenter"), "Game Center (signed out: says how)")
+        tap(any("more-gamecenter"), "Game Center (switched off in the test: says so)")
         tap(any("more-about"), "About")
         XCTAssertNotEqual(any("about-version").label, "?")
         XCTAssertNotEqual(any("about-build").label, "?")

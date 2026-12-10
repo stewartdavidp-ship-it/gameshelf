@@ -60,6 +60,10 @@ Debug builds only; release builds ignore them.
 | `-GSNoGameCenter` | Don't sign in to Game Center. |
 | `-GSNoOpen` | Play buttons show what they'd open instead of leaving the app. |
 | `-GSOffline` | Don't fetch the live catalog. |
+| `-GSNameCard Name` | Show the one-time Game Center name card with a made-up name. |
+
+Game Center never signs in at launch. It signs in when a new result arrives or on a tap of Game Center in More, then
+shows the one-time name card that every Game Shelf app shares (`gamecenter.nameAsked` in the App Group).
 
 ## Building and testing
 

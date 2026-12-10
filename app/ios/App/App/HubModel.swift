@@ -52,6 +52,11 @@ final class HubModel: ObservableObject {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.4 + Double(freshGames.count) * 0.18) { Haptics.shared.milestone() }
             }
             DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { [weak self] in self?.justArrived = [] }
+            // A new result is when Game Center signs in, never at launch (servicehouse ios-apps.md section 11).
+            GameCenter.shared.signIn { [weak self] in
+                guard let self else { return }
+                GameCenter.shared.report(self.history, today: self.today)
+            }
         }
         afterChange()
     }

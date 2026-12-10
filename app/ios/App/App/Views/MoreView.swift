@@ -41,7 +41,7 @@ struct MoreView: View {
                             .onChange(of: haptics) { _, on in Haptics.shared.enabled = on; Haptics.shared.select() }
                             .accessibilityIdentifier("haptics-toggle")
                         Button {
-                            if !GameCenter.shared.show() { model.toast = "Sign in to Game Center in the Settings app to see the leaderboard." }
+                            if !GameCenter.shared.show() { model.toast = "Signing in to Game Center. If nothing opens, sign in from the Settings app." }
                         } label: { Label("Game Center", systemImage: "trophy") }
                             .accessibilityIdentifier("more-gamecenter")
                     }

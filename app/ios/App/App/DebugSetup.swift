@@ -6,6 +6,7 @@ import Foundation
 ///   -GSFixtures        (simulator only) write made-up results for the four game apps, in each one's real file format
 ///   -GSDay yyyy-MM-dd  pretend today is that day
 ///   -GSNoGameCenter, -GSNoOpen, -GSOffline
+///   -GSNameCard <name> show the one-time Game Center name card with a made-up name
 enum DebugSetup {
     static func apply() {
         let args = ProcessInfo.processInfo.arguments
