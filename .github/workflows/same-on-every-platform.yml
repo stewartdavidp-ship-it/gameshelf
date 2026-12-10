@@ -7,6 +7,12 @@ on:
     paths:
       - '.github/servicehouse/features.py'
       - '.github/workflows/same-on-every-platform.yml'
+      - 'rungs/android/**'
+      - 'rungs/features.json'
+      - 'rungs/index.html'
+      - 'rungs/ios/**'
+      - 'rungs/manifest.json'
+      - 'rungs/sw.js'
       - 'slate/android/**'
       - 'slate/features.json'
       - 'slate/index.html'
