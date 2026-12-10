@@ -14,17 +14,18 @@ final class TapTest: XCTestCase {
         app.launch()
     }
 
-    /// Taps an element and fails if the screen's accessibility tree is the same afterwards.
+    /// Taps an element and fails if the screen's accessibility tree is the same afterwards. Waits up to 8 s: 3 s fails
+    /// on a busy mini2 (servicehouse phone-apps.md section 3).
     func tap(_ e: XCUIElement, _ what: String, at point: CGVector? = nil, file: StaticString = #filePath, line: UInt = #line) {
         reach(e)
-        if !e.waitForExistence(timeout: 3) { print("SCREEN WHEN MISSING \(what):\n\(app.debugDescription)") }
+        if !e.waitForExistence(timeout: 8) { print("SCREEN WHEN MISSING \(what):\n\(app.debugDescription)") }
         XCTAssertTrue(e.exists, "\(what): not on screen", file: file, line: line)
         let before = screen()
         if let point { e.coordinate(withNormalizedOffset: point).tap() } else { e.tap() }
         taps += 1
         let changed = NSPredicate { _, _ in self.screen() != before }
         let exp = expectation(for: changed, evaluatedWith: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 3), .completed, "\(what): tapping it changed nothing", file: file, line: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, "\(what): tapping it changed nothing", file: file, line: line)
     }
 
     /// What is on screen, without the memory addresses the description carries (they differ on every read, so
@@ -45,7 +46,7 @@ final class TapTest: XCTestCase {
         e.press(forDuration: 0.9)
         taps += 1
         let exp = expectation(for: NSPredicate { _, _ in self.screen() != before }, evaluatedWith: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 3), .completed, "\(what): holding it changed nothing", file: file, line: line)
+        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, "\(what): holding it changed nothing", file: file, line: line)
     }
 
     /// Saves a screenshot when SLATE_SNAP_DIR is set (xcodebuild: TEST_RUNNER_SLATE_SNAP_DIR=/some/dir).
@@ -82,7 +83,8 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(any("name-change").exists, "Change name is offered")
         snap("name-card")
         tap(any("name-keep"), "Keep it")
-        XCTAssertFalse(any("name-card-text").waitForExistence(timeout: 2), "Keep it closes the card")
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: any("name-card-text"))
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Keep it closes the card")
     }
 
     /// The first-launch tutorial: four cards, each Next changes the card, and Let's play opens the board.
@@ -109,7 +111,7 @@ final class TapTest: XCTestCase {
         for page in 1...3 { tap(any("tutorial-next"), "Next on replayed card \(page)") }
         XCTAssertEqual(any("tutorial-next").label, "Got it")
         tap(any("tutorial-next"), "Got it")
-        XCTAssertTrue(any("menu-how").waitForExistence(timeout: 3), "Got it goes back to the menu")
+        XCTAssertTrue(any("menu-how").waitForExistence(timeout: 8), "Got it goes back to the menu")
     }
 
     func testEveryControlResponds() throws {
