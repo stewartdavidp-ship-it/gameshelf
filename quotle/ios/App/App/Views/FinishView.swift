@@ -89,6 +89,7 @@ struct FinishView: View {
             .accessibilityIdentifier("finish-x")
         }
         .sheet(item: $sharing) { ShareSheet(items: [$0.text, $0.image]) }
+        .onAppear { model.resultsShown() }
         .onAppear { withAnimation(.spring(response: 0.35, dampingFraction: 0.5).delay(0.15)) { pressed = true } }
     }
 
