@@ -149,6 +149,18 @@ def lists(cwd="."):
     return sorted({x for x in found if x and os.path.exists(os.path.join(cwd, x))})
 
 
+def newest(source=__file__):
+    """ServiceHouse main's features.py (fetched), or None offline or outside a servicehouse checkout. What an app's
+    installed copy is compared with: a laptop checkout one commit behind made a current copy look old (Rungs, 2026-12-10)."""
+    top = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(source)), "..", ".."))
+    if os.path.basename(os.path.dirname(os.path.abspath(source))) != "phone" or not os.path.exists(os.path.join(top, ".git")):
+        return None
+    if subprocess.run(["git", "fetch", "-q", "origin", "main"], cwd=top, capture_output=True).returncode:
+        return None
+    done = subprocess.run(["git", "show", "origin/main:tools/phone/features.py"], cwd=top, capture_output=True, text=True)
+    return done.stdout if done.returncode == 0 else None
+
+
 def stale(source=__file__):
     """Why the copy at `source` shouldn't be installed, or None. Only for ServiceHouse's own copy: if its checkout's
     origin/main has a different features.py, installing would spread an old checker (Slate's session, 2026-12-10)."""
