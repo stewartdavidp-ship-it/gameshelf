@@ -36,6 +36,10 @@ struct GameView: View {
         .sheet(isPresented: $showMenu) { MenuView(model: model, store: store) }
         .sheet(isPresented: $showStats) { NavigationStack { StatsView(store: store) } .presentationDetents([.medium, .large]) }
         .fullScreenCover(isPresented: $showTutorial) { TutorialView { store.tutorialDone = true; showTutorial = false } }
+        .onOpenURL { url in
+            // From the Game Shelf app: today's puzzle, with any menu or stats sheet closed so it's in view.
+            if model.open(url) { showMenu = false; showStats = false; model.showFinish = false }
+        }
         .onAppear {
             Haptics.shared.prepare()
             if !store.tutorialDone && !ProcessInfo.processInfo.arguments.contains("-SlateSkipTutorial") { showTutorial = true }
@@ -115,6 +119,7 @@ struct GameView: View {
         .foregroundStyle(Theme.gold)
         .padding(.horizontal, 14).padding(.vertical, 9)
         .card()
+        .accessibilityElement(children: .contain).accessibilityIdentifier("practice-bar")
     }
 
     @ViewBuilder private func footer(width: CGFloat) -> some View {

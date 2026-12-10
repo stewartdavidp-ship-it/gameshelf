@@ -69,6 +69,23 @@ final class GameModel: ObservableObject {
         load(store.finishedGame(for: today) ?? store.gameInProgress(for: today) ?? .daily(today, mode: store.mode))
     }
 
+    // MARK: Opening from the Game Shelf app
+
+    /// The link the Game Shelf app opens Slate with: gameshelf-slate://today (servicehouse ios-apps.md section 11).
+    nonisolated static let linkScheme = "gameshelf-slate"
+
+    nonisolated static func opensToday(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == linkScheme && url.host?.lowercased() == "today"
+    }
+
+    /// Opens today's puzzle for gameshelf-slate://today. Already on it: leaves it as it is (a game under way keeps going).
+    @discardableResult
+    func open(_ url: URL) -> Bool {
+        guard Self.opensToday(url) else { return false }
+        if isPractice || game.day != GameModel.startDay { backToToday() }
+        return true
+    }
+
     /// Changes Easy/Hard for a game nobody has touched yet.
     func setMode(_ m: Mode) {
         store.mode = m

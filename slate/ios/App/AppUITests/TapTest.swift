@@ -71,6 +71,18 @@ final class TapTest: XCTestCase {
         return nil
     }
 
+    /// The Game Shelf app opens Slate with gameshelf-slate://today: from a practice game, it goes back to today's puzzle.
+    func testGameShelfLinkOpensToday() throws {
+        tap(any("menu"), "menu")
+        tap(any("start-practice"), "play a past puzzle as practice")
+        XCTAssertTrue(any("practice-bar").waitForExistence(timeout: 8), "a practice game is showing")
+        app.open(URL(string: "gameshelf-slate://today")!)
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: any("practice-bar"))
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 10), .completed, "the link leaves practice")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '#52'")).firstMatch.waitForExistence(timeout: 8),
+                      "today's puzzle (#52 on the test day, 2026-03-01) is showing")
+    }
+
     /// The one-time Game Center name card (shown here with a made-up name; real sign-in is off in tests).
     func testNameCardKeepIt() throws {
         app.terminate()
