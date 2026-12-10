@@ -1,4 +1,5 @@
 import GameKit
+import SwiftUI
 import UIKit
 
 /// Game Center: who the player is, the leaderboards and the achievements. Everything here fails quietly: Quotle plays
@@ -31,21 +32,55 @@ final class GameCenter: ObservableObject {
     @Published private(set) var signedIn = false
     @Published private(set) var playerName: String?
 
-    func signIn() {
+    /// The shared App Group key (servicehouse ios-apps.md section 11): set once the player has answered the name card in
+    /// any Game Shelf game, so no other game asks again.
+    nonisolated static let nameAskedKey = "gamecenter.nameAsked"
+    nonisolated static var sharedDefaults: UserDefaults { UserDefaults(suiteName: ShelfStore.group) ?? .standard }
+    /// Whether to show "On leaderboards you'll appear as …": only while no Game Shelf game has asked on this phone.
+    nonisolated static func shouldAskName(_ defaults: UserDefaults) -> Bool { !defaults.bool(forKey: nameAskedKey) }
+
+    private var started = false
+    private var waiting: [() -> Void] = []
+    private var profileCloser: ProfileCloser?
+
+    /// Signs in to Game Center, then runs `then`. Never called at launch (David, 2026-12-09): signing in makes Apple show
+    /// "Welcome back, <nickname>", and a nickname Apple made up looks like someone else's account. So it waits for the
+    /// first finished game of the session, or a tap on the leaderboards. Apple's own sign-in screen, if needed, shows then.
+    func signIn(then: (() -> Void)? = nil) {
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-QuotleNoGameCenter") { return }
         #endif
+        if signedIn { then?(); return }
+        if let then { waiting.append(then) }
+        guard !started else { return }
+        started = true
         GKLocalPlayer.local.authenticateHandler = { [weak self] vc, _ in
             Task { @MainActor in
-                if let vc { Self.present(vc) }
-                self?.signedIn = GKLocalPlayer.local.isAuthenticated
-                self?.playerName = GKLocalPlayer.local.isAuthenticated ? GKLocalPlayer.local.displayName : nil
+                guard let self else { return }
+                if let vc { Self.present(vc); return }  // Apple's sign-in screen; the handler runs again when it's done
+                let wasSignedIn = self.signedIn
+                self.signedIn = GKLocalPlayer.local.isAuthenticated
+                self.playerName = self.signedIn ? GKLocalPlayer.local.displayName : nil
+                guard self.signedIn else { self.waiting.removeAll(); return }
+                let run = self.waiting
+                self.waiting.removeAll()
+                run.forEach { $0() }
+                if !wasSignedIn { self.askNameOnce() }
             }
         }
     }
 
+    /// A finished game: signs in if this is the session's first, then sends a daily game's scores. `then` runs once the
+    /// scores are sent (or right away when Game Center is off), for anything that reads the leaderboard back.
+    func finished(_ game: Game, stats: Stats, then: @escaping () -> Void = {}) {
+        signIn { [weak self] in
+            if !game.practice { self?.report(game, stats: stats) }
+            then()
+        }
+    }
+
     /// Sends a finished daily game: its leaderboard (tries used, fewer is better), the streak, and achievement progress.
-    func report(_ game: Game, stats: Stats) {
+    private func report(_ game: Game, stats: Stats) {
         guard signedIn, !game.practice else { return }
         let local = GKLocalPlayer.local
         if game.won {
@@ -57,6 +92,37 @@ final class GameCenter: ObservableObject {
             let g = GKAchievement(identifier: a.rawValue); g.percentComplete = p; g.showsCompletionBanner = p >= 100; return g
         }
         GKAchievement.report(list) { _ in }
+    }
+
+    /// Once per phone, across every Game Shelf game: the name the player shows as, with a way to change it.
+    private func askNameOnce() {
+        let defaults = Self.sharedDefaults
+        guard Self.shouldAskName(defaults), let name = playerName, !name.isEmpty else { return }
+        let card = UIHostingController(rootView: NameCard(name: name, change: { [weak self] in
+            defaults.set(true, forKey: Self.nameAskedKey)
+            Self.dismissTop { self?.showProfile() }
+        }, keep: {
+            defaults.set(true, forKey: Self.nameAskedKey)
+            Self.dismissTop {}
+        }))
+        card.view.backgroundColor = .clear
+        card.modalPresentationStyle = .pageSheet
+        card.sheetPresentationController?.detents = [.medium()]
+        card.sheetPresentationController?.prefersGrabberVisible = true
+        Self.present(card)
+    }
+
+    /// Apple's own profile screen, where the nickname is changed.
+    private func showProfile() {
+        let vc = GKGameCenterViewController(state: .localPlayerProfile)
+        let closer = ProfileCloser { [weak self] in
+            vc.dismiss(animated: true)
+            self?.playerName = GKLocalPlayer.local.displayName
+            self?.profileCloser = nil
+        }
+        profileCloser = closer
+        vc.gameCenterDelegate = closer
+        Self.present(vc)
     }
 
     /// Each achievement's progress, 0 to 100, from the lifetime stats alone (so a reinstall can't lose or fake one).
@@ -88,14 +154,54 @@ final class GameCenter: ObservableObject {
 
     /// Opens Game Center's own leaderboards screen.
     func showLeaderboards() {
-        guard signedIn else { signIn(); return }
-        GKAccessPoint.shared.trigger(state: .leaderboards) {}
+        signIn { GKAccessPoint.shared.trigger(state: .leaderboards) {} }
     }
 
-    private static func present(_ vc: UIViewController) {
+    private static func top() -> UIViewController? {
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         var top = scene?.keyWindow?.rootViewController
         while let next = top?.presentedViewController { top = next }
-        top?.present(vc, animated: true)
+        return top
+    }
+
+    /// Shown over whatever is up (after a game that's usually the story sheet).
+    private static func present(_ vc: UIViewController) { top()?.present(vc, animated: true) }
+
+    private static func dismissTop(then: @escaping () -> Void) {
+        guard let t = top(), t.presentingViewController != nil else { then(); return }
+        t.dismiss(animated: true, completion: then)
+    }
+}
+
+/// GKGameCenterViewController wants an NSObject to tell it's done.
+private final class ProfileCloser: NSObject, GKGameCenterControllerDelegate {
+    let done: () -> Void
+    init(done: @escaping () -> Void) { self.done = done }
+    func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) { done() }
+}
+
+/// "On leaderboards you'll appear as …", in Quotle's own look.
+struct NameCard: View {
+    let name: String
+    let change: () -> Void
+    let keep: () -> Void
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "person.crop.circle").font(.system(size: 40)).foregroundStyle(Theme.gold).padding(.top, 26)
+            Text("You're signed in to Game Center").font(Theme.serif(22)).foregroundStyle(Theme.text)
+            (Text("On leaderboards you'll appear as ") + Text(name).bold().foregroundColor(Theme.gold) + Text("."))
+                .font(Theme.body(16)).foregroundStyle(Theme.text.opacity(0.9)).multilineTextAlignment(.center)
+                .accessibilityIdentifier("gc-name")
+            Text("Apple picks a name if you never chose one. You can change it any time.")
+                .font(Theme.body(13.5)).foregroundStyle(Theme.muted).multilineTextAlignment(.center)
+            Button(action: change) { Text("Change name").goldButton() }.accessibilityIdentifier("gc-change-name").padding(.top, 6)
+            Button("Keep it", action: keep).font(Theme.body(16, .medium)).foregroundStyle(Theme.muted)
+                .accessibilityIdentifier("gc-keep-name")
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 26)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(RoomBackground())
     }
 }
