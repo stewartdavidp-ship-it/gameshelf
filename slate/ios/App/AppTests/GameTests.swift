@@ -46,6 +46,17 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(g.consonantCount, 0, "erasing is free")
     }
 
+    @MainActor
+    func testNameCardShowsOnlyUntilAnswered() {
+        let d = UserDefaults(suiteName: "test.slate.namecard")!
+        d.removePersistentDomain(forName: "test.slate.namecard")
+        XCTAssertTrue(GameCenter.shouldAskName(d), "a phone that never answered is asked")
+        GameCenter.markNameAsked(d)
+        XCTAssertFalse(GameCenter.shouldAskName(d), "once answered, never again")
+        XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked", "the key every Game Shelf game shares")
+        d.removePersistentDomain(forName: "test.slate.namecard")
+    }
+
     func testHardModeFreesNothing() {
         var g = Game(day: .today, mode: .hard, words: board)
         _ = type(&g, 0, "PLANT")

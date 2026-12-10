@@ -193,9 +193,13 @@ final class GameModel: ObservableObject {
             store.stats.record(game)
             store.saveFinished(game)
             savedForShelf = ShelfStore.save(ShelfStore.payload(for: game, stats: store.stats, version: AppInfo.version))
-            GameCenter.shared.report(game, stats: store.stats)
+            // The first finished game of a launch is when Slate signs in to Game Center; the score goes once it has.
+            let finished = game, stats = store.stats
+            GameCenter.shared.signIn { [weak self] in
+                GameCenter.shared.report(finished, stats: stats)
+                Task { self?.standing = await GameCenter.shared.todayStanding(mode: finished.mode) }
+            }
             Task { await Reminders.shared.reschedule(playedToday: true, streak: store.stats.currentStreak) }
-            Task { standing = await GameCenter.shared.todayStanding(mode: game.mode) }
         }
         if game.won {
             haptics.win()
