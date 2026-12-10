@@ -3,6 +3,7 @@ package com.runmast.parity.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -179,8 +180,12 @@ private fun SectionTitle(text: String) = Text(text.uppercase(), style = label(11
 private fun Footnote(text: String) = Text(text, fontSize = 13.sp, color = PColors.muted)
 
 @Composable
-private fun MenuRow(text: String, tag: String, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}, onClick: () -> Unit) {
-    Row(modifier.fillMaxWidth().clickable(onClick = onClick).semantics { role = Role.Button }.testTag(tag).padding(horizontal = 16.dp, vertical = 14.dp),
+private fun MenuRow(text: String, tag: String, modifier: Modifier = Modifier, checked: Boolean? = null, trailing: @Composable () -> Unit = {},
+                    onClick: () -> Unit) {
+    // A row with a switch says it's a switch and whether it's on (TalkBack reads it); any other row is a button.
+    val act = if (checked != null) Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = { onClick() })
+              else Modifier.clickable(onClick = onClick).semantics { role = Role.Button }
+    Row(modifier.fillMaxWidth().then(act).testTag(tag).padding(horizontal = 16.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(text, fontSize = 16.sp, color = PColors.ink, modifier = Modifier.weight(1f))
         trailing()
@@ -242,9 +247,9 @@ fun MenuPage(model: GameModel, hapticsOn: Boolean, reminderOn: Boolean, reminder
 
     SectionTitle("Settings")
     Column(Modifier.fillMaxWidth().panel()) {
-        MenuRow("Vibration", "haptics-toggle", trailing = { Switch(hapticsOn, onCheckedChange = null) }) { onHaptics(!hapticsOn) }
+        MenuRow("Vibration", "haptics-toggle", checked = hapticsOn, trailing = { Switch(hapticsOn, onCheckedChange = null) }) { onHaptics(!hapticsOn) }
         HorizontalDivider(color = PColors.line)
-        MenuRow("Daily reminder", "menu-reminder", trailing = { Switch(reminderOn, onCheckedChange = null) }) { onReminder(!reminderOn) }
+        MenuRow("Daily reminder", "menu-reminder", checked = reminderOn, trailing = { Switch(reminderOn, onCheckedChange = null) }) { onReminder(!reminderOn) }
         if (reminderOn) {
             HorizontalDivider(color = PColors.line)
             MenuRow("Time", "reminder-time", trailing = { Text(reminderTime, color = PColors.ok, fontWeight = FontWeight.SemiBold) }, onClick = onReminderTime)
