@@ -134,6 +134,18 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Keep it closes the card")
     }
 
+    /// The gameshelf-parity://today link (what the Game Shelf app opens) goes from a practice board to today's puzzle.
+    func testTodayLinkOpensToday() throws {
+        XCTAssertTrue(any("chip").waitForExistence(timeout: 8))
+        XCTAssertTrue(any("chip").label.hasPrefix("PRACTICE"), "a fresh player starts on a practice board")
+        XCUIDevice.shared.system.open(URL(string: "gameshelf-parity://today")!)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        if springboard.buttons["Open"].waitForExistence(timeout: 2) { springboard.buttons["Open"].tap() }
+        let today = expectation(for: NSPredicate(format: "label == %@", "TODAY #7 · EASY"), evaluatedWith: any("chip"))
+        XCTAssertEqual(XCTWaiter.wait(for: [today], timeout: 8), .completed, "the link opens today's Easy board")
+        snap("today-link")
+    }
+
     func testSkipLessons() throws {
         app.terminate()
         app.launchArguments = ["-ParityDay", Self.day, "-ParityReset", "-ParityNoGameCenter"]
