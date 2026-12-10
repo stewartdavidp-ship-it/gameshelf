@@ -64,7 +64,17 @@ class Haptics(context: Context, private val enabled: () -> Boolean) {
         }
     }
 
-    private fun predefined(id: Int) { vibrator?.vibrate(VibrationEffect.createPredefined(id)) }
+    /** Android's built-in effects (Android 10 on); on Android 9 a short pulse of about the same weight. */
+    private fun predefined(id: Int) {
+        val v = vibrator ?: return
+        if (Build.VERSION.SDK_INT >= 29) { v.vibrate(VibrationEffect.createPredefined(id)); return }
+        when (id) {
+            VibrationEffect.EFFECT_DOUBLE_CLICK -> oneShot(longArrayOf(0, 20, 90, 20), intArrayOf(0, 160, 0, 160))
+            VibrationEffect.EFFECT_HEAVY_CLICK -> v.vibrate(VibrationEffect.createOneShot(30, 255))
+            VibrationEffect.EFFECT_CLICK -> v.vibrate(VibrationEffect.createOneShot(20, 160))
+            else -> v.vibrate(VibrationEffect.createOneShot(10, 90))
+        }
+    }
 
     private fun oneShot(timings: LongArray, amps: IntArray) {
         val v = vibrator ?: return
