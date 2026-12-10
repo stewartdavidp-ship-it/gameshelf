@@ -112,11 +112,22 @@ def behind(data, platform, today=None):
     return sorted(out, key=lambda x: -(x[3] or 0))
 
 
+# Files no person sees in the app: its tests and its store listing. A PR that changes only these needs no "Same on every
+# platform:" line (Word Boxing 89 and Rungs 103 failed for want of one, 2026-12-10).
+UNSEEN = re.compile(r"(^|/)(androidTest|test|tests|__tests__|[^/]*UITests|[^/]*Tests|fastlane)/|(^|/)(ios|android)/store/|(^|/)(test_[^/]*\.py|[^/]*[._]test\.[a-z]+|[^/]*Tests?\.(swift|kt))$")
+
+
+def seen(changed):
+    """The changed files a person could see in the app: everything but tests and store listings."""
+    return [name for name in changed if not UNSEEN.search(name)]
+
+
 def owner(data, list_path, changed):
-    """The platforms whose paths `changed` touch, for the list at `list_path`. Both are paths from the repository's top."""
+    """The platforms whose paths `changed` touch, for the list at `list_path`. Both are paths from the repository's top.
+    Tests and store listings don't count (UNSEEN)."""
     top = os.path.dirname(list_path)
     return sorted({platform for platform, globs in (data.get("paths") or {}).items() if platform in PLATFORMS
-                   for name in changed for g in globs if _matches(name, top, g)})
+                   for name in seen(changed) for g in globs if _matches(name, top, g)})
 
 
 def _full(top, glob):
