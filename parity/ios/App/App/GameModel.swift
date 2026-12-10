@@ -62,6 +62,9 @@ final class GameModel: ObservableObject {
         await Tables.buildAll()
         booted = true
         if openTodayWhenReady { openTodayWhenReady = false; newDaily(); return }
+        #if DEBUG
+        if let d = Self.demo { if store.level == .starter { store.level = .easy }; newDaily(); playDemo(d); return }
+        #endif
         let today = Self.startDay
         if !store.lessonsDone && !Self.skipLessons { startLessons(); return }
         if let g = store.gameInProgress(today: today), g.rules == store.level.rules || g.kind.isDaily {
@@ -344,6 +347,35 @@ final class GameModel: ObservableObject {
             Task { try? await Task.sleep(for: .milliseconds(600)); showFinish = true }
         }
     }
+
+    #if DEBUG
+    /// Debug-only, for App Store screenshots: `-ParityDemo <best moves> <detours> <best moves after>` plays today's
+    /// board as a person would: some best moves, a few moves that go one step further from home, then best moves again
+    /// (-1 = to the end). Each detour costs two moves over par, so scores look human.
+    nonisolated static var demo: (Int, Int, Int)? {
+        let a = ProcessInfo.processInfo.arguments
+        guard let i = a.firstIndex(of: "-ParityDemo"), i + 3 < a.count,
+              let x = Int(a[i + 1]), let y = Int(a[i + 2]), let z = Int(a[i + 3]) else { return nil }
+        return (x, y, z)
+    }
+
+    private func playDemo(_ d: (Int, Int, Int)) {
+        func best(_ n: Int) {
+            var left = n < 0 ? 999 : n
+            while left > 0, let g = game, !g.over, let m = table.bestMove(g.board) { move(m.a, m.b); left -= 1 }
+        }
+        best(d.0)
+        for _ in 0..<d.1 {
+            guard let g = game, !g.over else { break }
+            let away = (0..<9).flatMap { g.partners(of: $0) }.first { sw in var c = g; return (c.play(sw, table: table) ?? 0) > 0 }
+            guard let away else { break }
+            move(away.a, away.b)
+        }
+        best(d.2)
+        // A signed build saves for Game Shelf; the unsigned screenshot build can't reach the shared folder.
+        if game?.over == true { savedForShelf = true }
+    }
+    #endif
 
     private var pendingGameCenter: (() -> Void)?
 
