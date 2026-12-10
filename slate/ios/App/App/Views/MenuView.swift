@@ -12,7 +12,7 @@ struct MenuView: View {
         NavigationStack {
             List {
                 Section {
-                    NavigationLink { HowToPlayView() } label: { Label("How to play", systemImage: "questionmark.circle") }
+                    NavigationLink { TutorialView(replay: true) } label: { Label("How to play", systemImage: "questionmark.circle") }
                         .accessibilityIdentifier("menu-how")
                     NavigationLink { StatsView(store: store) } label: { Label("Statistics", systemImage: "chart.bar") }
                         .accessibilityIdentifier("menu-stats")
@@ -162,7 +162,7 @@ struct HowToPlayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 section("The goal", "Find all 8 five-letter words. The vowels are filled in. Lower score is better.")
-                section("Guessing is free", "Tap a square, then a letter. When a word is full, it's checked. A made-up word just clears, at no cost.")
+                section("Guessing is free", "Tap a square, then a letter. Tap a letter you placed to erase it. When a word is full, it's checked. A made-up word just clears, at no cost.")
                 section("What adds points", "A real word that's wrong, or a letter clue (hold a letter until the gold ring fills, and it shows in every word). Each one adds 1 point to every word you haven't solved yet. Word Cost, at the top, shows what the next word you solve will add.")
                 section("Solve early", "Words you solve before any mistakes or clues score 0.")
                 section("Easy mode", "Solve a word and its letters show up in the other words for free. Hard mode doesn't do that.")
@@ -171,7 +171,7 @@ struct HowToPlayView: View {
             .padding(20)
         }
         .background(SlateBackground())
-        .navigationTitle("How to play")
+        .navigationTitle("All the rules")
     }
 
     private func section(_ title: String, _ text: String) -> some View {
@@ -185,14 +185,20 @@ struct HowToPlayView: View {
 }
 
 /// The first launch: three short cards, then play.
+/// The four intro cards. On first launch they open full screen (with Skip); from the menu's How to play they
+/// replay inside the menu, with a link to the full rules instead of Skip.
 struct TutorialView: View {
-    let done: () -> Void
+    var replay = false
+    var done: () -> Void = {}
+    @Environment(\.dismiss) private var dismiss
     @State private var page = 0
+
+    private func finish() { if replay { dismiss() } else { done() } }
 
     private let pages: [(String, String, String)] = [
         ("Find 8 words", "Eight five-letter words, the same for everyone today. The vowels are filled in for you.", "square.grid.3x3.fill"),
         ("Lower score wins", "A wrong word or a letter clue adds 1 point to every word you haven't solved yet. So solve words early.", "arrow.down.circle.fill"),
-        ("Tap to guess, hold for a clue", "Tap a square, then a letter. Guessing is free. Hold a letter to show it in every word: that's a clue.", "hand.tap.fill"),
+        ("Tap to guess, hold for a clue", "Tap a square, then a letter. Tap it again to erase. Guessing is free. Hold a letter to show it in every word: that's a clue.", "hand.tap.fill"),
         ("Easy mode helps", "Solve a word and its letters show up in the other words for free. Hard mode doesn't do that.", "sparkles"),
     ]
 
@@ -212,9 +218,9 @@ struct TutorialView: View {
                 }
             }
             Button {
-                if page < pages.count - 1 { withAnimation(.spring) { page += 1 }; Haptics.shared.select() } else { done() }
+                if page < pages.count - 1 { withAnimation(.spring) { page += 1 }; Haptics.shared.select() } else { finish() }
             } label: {
-                Text(page < pages.count - 1 ? "Next" : "Let's play")
+                Text(page < pages.count - 1 ? "Next" : (replay ? "Got it" : "Let's play"))
                     .font(.system(size: 18, weight: .heavy, design: .rounded))
                     .frame(maxWidth: .infinity, minHeight: 54)
                     .foregroundStyle(Color(red: 0.14, green: 0.11, blue: 0.04))
@@ -222,8 +228,14 @@ struct TutorialView: View {
             }
             .accessibilityIdentifier("tutorial-next")
             .padding(.horizontal, 24)
-            Button("Skip") { done() }.foregroundStyle(Theme.muted).accessibilityIdentifier("tutorial-skip")
-                .padding(.bottom, 12)
+            Group {
+                if replay {
+                    NavigationLink("All the rules") { HowToPlayView() }.accessibilityIdentifier("tutorial-rules")
+                } else {
+                    Button("Skip") { done() }.accessibilityIdentifier("tutorial-skip")
+                }
+            }
+            .foregroundStyle(Theme.muted).padding(.bottom, 12)
         }
         .background(SlateBackground())
     }

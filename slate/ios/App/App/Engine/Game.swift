@@ -133,6 +133,15 @@ struct Game: Codable, Equatable {
         checkLimit()
     }
 
+    /// Takes one of the player's own letters back out (tapping a square that holds it). Free.
+    @discardableResult
+    mutating func erase(at s: Spot) -> Bool {
+        guard canSelect(s), cells[s.row][s.col].kind == .guess else { return false }
+        cells[s.row][s.col] = Cell(kind: .empty, letter: "")
+        refillRevealed()
+        return true
+    }
+
     /// Takes the player's own letters back out of a word (after a wrong or made-up word).
     mutating func clearGuesses(_ row: Int) {
         guard !over, !isSolved(row) else { return }
