@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play Games ids for Parity's leaderboards and achievements (Play Console > Play Games Services), the same set as its Game
+     Center leaderboards and achievements (apps/parity.json ios.game_center). Empty until they exist; Parity plays without them. -->
+<resources>
+    <string name="leaderboard_daily_easy" translatable="false"></string>
+    <string name="leaderboard_daily_hard" translatable="false"></string>
+    <string name="leaderboard_streak" translatable="false"></string>
+    <string name="achievement_first_home" translatable="false"></string>
+    <string name="achievement_on_par" translatable="false"></string>
+    <string name="achievement_hard_home" translatable="false"></string>
+    <string name="achievement_hard_par" translatable="false"></string>
+    <string name="achievement_ladder" translatable="false"></string>
+    <string name="achievement_streak_7" translatable="false"></string>
+    <string name="achievement_sunday_hard" translatable="false"></string>
+    <string name="achievement_unaided" translatable="false"></string>
+</resources>
