@@ -32,7 +32,7 @@ Word Boxing is one of the games at Game Shelf (gameshelf.co).
 **Graphics**
 - App icon: `../icon/play-store-icon-512.png`
 - Feature graphic: `../icon/play-feature-graphic.png` (from `../icon/feature-graphic.html`)
-- Phone screenshots (1080x1920, 9:16 as Play requires): `1-home.png`, `2-fight.png`, `3-knockout.png`, `4-finish.png`, `5-plan.png`
+- Phone screenshots (1080x1920, 9:16 as Play requires): `1-home.png`, `2-fight.png`, `3-knockout.png`, `4-finish.png`, `5-plan.png`, `6-howto.png` (made by the StoreShots test on mini2)
 
 **Store settings**
 - App category: Game > Word
