@@ -239,4 +239,13 @@ final class TapTest: XCTestCase {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: text)
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Keep it closes the card")
     }
+
+    /// gameshelf-wordboxing://today, as the Game Shelf hub sends it, brings the app to its home screen.
+    func testGameShelfLinkOpensTheApp() {
+        XCTAssertTrue(any("home-title").waitForExistence(timeout: 10))
+        tap(any("menu"), "menu")
+        XCTAssertTrue(any("menu-howto").waitForExistence(timeout: 5))
+        app.open(URL(string: "gameshelf-wordboxing://today")!)
+        XCTAssertTrue(any("home-title").waitForExistence(timeout: 8), "the link opens the home screen")
+    }
 }
