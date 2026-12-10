@@ -247,6 +247,31 @@ final class GameModel: ObservableObject {
 
     var shareText: String { game.shareText(streak: game.practice ? 0 : store.stats.currentStreak) }
 
+    #if DEBUG
+    /// Debug-only, for App Store screenshots: solves `before` words, shows `clues` letters, then solves `after` more, as a player would.
+    func playDemo(before: Int, clues: Int, after: Int) {
+        func solve(_ n: Int) {
+            var done = 0
+            for r in 0..<Slate.wordCount where done < n && !game.isSolved(r) && !game.over {
+                for c in 0..<Slate.wordLength where game.cells[r][c].kind == .empty {
+                    game.place(game.answer(r)[c], at: Spot(row: r, col: c))
+                }
+                if game.isFull(r), game.check(r) == .right { _ = game.complete(r); done += 1 }
+            }
+        }
+        solve(before)
+        var shown = 0
+        for r in 0..<Slate.wordCount where !game.isSolved(r) {
+            for ch in game.words[r] where shown < clues && !Slate.isVowel(ch) {
+                if let spots = game.reveal(ch), !spots.isEmpty { shown += 1 }
+            }
+        }
+        solve(after)
+        // A signed build saves for Game Shelf; the unsigned screenshot build can't reach the shared folder.
+        if game.over { finish(); savedForShelf = true } else { persist() }
+    }
+    #endif
+
     private func persist() { if !game.practice { store.saveInProgress(game) } }
 
     func say(_ text: String, _ tone: Toast.Tone) {

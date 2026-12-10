@@ -71,6 +71,50 @@ final class TapTest: XCTestCase {
         return nil
     }
 
+    /// App Store screenshots, only when SLATE_APPSTORE_SHOTS is set (run on an iPhone simulator, not the Duo).
+    func testAppStoreShots() throws {
+        guard ProcessInfo.processInfo.environment["SLATE_APPSTORE_SHOTS"] != nil else { throw XCTSkip("App Store shots not asked for") }
+        func relaunch(_ extra: [String], reset: Bool = false) {
+            app.terminate()
+            app.launchArguments = (reset ? ["-SlateReset"] : []) + ["-SlateNoGameCenter", "-SlateSkipTutorial"] + extra
+            app.launch()
+            XCTAssertTrue(any("menu").waitForExistence(timeout: 10))
+        }
+        // 1. A game under way: one clue shown, three words solved, a square picked.
+        relaunch(["-SlateDemo", "0", "1", "3"], reset: true)
+        sleep(2)
+        if let blank = firstBlankTile() { blank.tap() }
+        sleep(1); snap("appstore-1-board")
+        // 2. Holding a letter for a clue.
+        let k = Array("RSTLNDCPMHBGKWYFV").map { key($0) }.first { $0.exists && $0.isEnabled } ?? key("R")
+        k.press(forDuration: 0.9)
+        usleep(400_000); snap("appstore-2-clue")
+        // A week of wins before today, so the streak and stats are real.
+        let cal = Calendar(identifier: .gregorian)
+        let fmt = DateFormatter(); fmt.dateFormat = "yyyy-MM-dd"; fmt.locale = Locale(identifier: "en_US_POSIX")
+        let lateClue = ["4", "6", "5", "3", "7", "5", "6"]   // words solved before the one clue: scores 4, 2, 3, 5, 1, 3, 2
+        for back in (1...7).reversed() {
+            let day = fmt.string(from: cal.date(byAdding: .day, value: -back, to: Date())!)
+            let before = lateClue[7 - back]
+            relaunch(["-SlateDay", day, "-SlateDemo", before, "1", String(8 - Int(before)!)], reset: back == 7)
+            sleep(1)
+        }
+        // 3. Today's win and its results.
+        relaunch(["-SlateDemo", "6", "1", "2"])
+        XCTAssertTrue(any("share").waitForExistence(timeout: 10), "the results show")
+        sleep(2); snap("appstore-3-results")
+        // 4. Stats.
+        relaunch([])
+        if any("close-finish").waitForExistence(timeout: 3) { any("close-finish").tap(); sleep(1) }
+        tap(any("stats"), "statistics")
+        sleep(1); snap("appstore-4-stats")
+        // 5. How to play.
+        relaunch([])
+        if any("close-finish").waitForExistence(timeout: 3) { any("close-finish").tap(); sleep(1) }
+        tap(any("menu"), "menu"); tap(any("menu-how"), "How to play")
+        sleep(1); snap("appstore-5-howto")
+    }
+
     /// The Game Shelf app opens Slate with gameshelf-slate://today: from a practice game, it goes back to today's puzzle.
     func testGameShelfLinkOpensToday() throws {
         tap(any("menu"), "menu")
