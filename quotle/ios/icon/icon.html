@@ -1,0 +1,20 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden;background:#141110}
+.bg{width:1024px;height:1024px;position:relative;background:
+ radial-gradient(760px 560px at 50% -6%,rgba(217,158,82,.30),transparent 70%),
+ radial-gradient(700px 700px at 108% 108%,rgba(163,58,58,.28),transparent 65%),
+ linear-gradient(170deg,#2b221d,#1a1513 60%,#120f0d)}
+.bg::after{content:"";position:absolute;inset:0;opacity:.25;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .4 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+.paper{position:absolute;left:176px;top:190px;width:672px;height:600px;border-radius:70px;transform:rotate(-4deg);
+ background:linear-gradient(180deg,#f4ecd9,#e2d2b2);box-shadow:0 34px 60px rgba(0,0,0,.6),inset 0 -10px 30px rgba(120,90,50,.18)}
+.mark{position:absolute;left:250px;top:120px;font:700 760px/1 "Playfair Display",Georgia,"Times New Roman",serif;color:#a33a3a;transform:rotate(-4deg);text-shadow:0 6px 0 rgba(90,20,20,.35)}
+.lines{position:absolute;left:300px;top:640px;transform:rotate(-4deg)}
+.lines div{height:22px;border-radius:11px;background:rgba(42,29,20,.22);margin-bottom:26px}
+.seal{position:absolute;left:676px;top:640px;width:210px;height:210px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#e0a63c,#b8861f 60%,#8a6213);box-shadow:0 14px 30px rgba(0,0,0,.55),inset 0 0 0 14px rgba(255,255,255,.14);
+ display:flex;align-items:center;justify-content:center;font:700 130px "Playfair Display",Georgia,serif;color:#3b2a10}
+</style></head><body><div class="bg">
+<div class="paper"></div><div class="mark">&ldquo;</div>
+<div class="lines"><div style="width:330px"></div><div style="width:250px"></div></div>
+<div class="seal">Q</div>
+</div></body></html>

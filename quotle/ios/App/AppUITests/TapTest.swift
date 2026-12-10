@@ -1,0 +1,173 @@
+import XCTest
+
+/// The native tap test (servicehouse phone-apps.md section 3): every control on every screen, tapped, must change
+/// something on screen. A tap that changes nothing fails. Runs on a fixed day (2026-03-01, an Emily Dickinson quote),
+/// with fresh storage, no network, no Game Center, and a made-up quotle.info record so "Popular mix-up!" can be tried
+/// (debug-only launch switches the release build ignores).
+final class TapTest: XCTestCase {
+    var app: XCUIApplication!
+    var taps = 0
+
+    static let story = """
+    {"dayNumber": 53, "confidence": "verified",
+     "answer": {"sourceLine": "Made-up source line for the tap test."},
+     "misattribution": {"heading": "Who it gets pinned on", "items": [{"who": "Mark Twain", "tag": "misattribution", "why": "Made up for the tap test."}]},
+     "context": {"heading": "The story behind it", "lead": ["Made-up story for the tap test."]}}
+    """
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-QuotleDay", "2026-03-01", "-QuotleReset", "-QuotleNoGameCenter", "-QuotleSkipTutorial", "-QuotleOffline", "-QuotleSilent"]
+        app.launchEnvironment["QUOTLE_STORY_FIXTURE"] = Self.story
+        app.launch()
+    }
+
+    /// Taps an element and fails if the screen's accessibility tree is the same afterwards.
+    func tap(_ e: XCUIElement, _ what: String, at point: CGVector? = nil, file: StaticString = #filePath, line: UInt = #line) {
+        reach(e)
+        if !e.waitForExistence(timeout: 3) { print("SCREEN WHEN MISSING \(what):\n\(app.debugDescription)") }
+        XCTAssertTrue(e.exists, "\(what): not on screen", file: file, line: line)
+        let before = screen()
+        if let point { e.coordinate(withNormalizedOffset: point).tap() } else { e.tap() }
+        taps += 1
+        let changed = NSPredicate { _, _ in self.screen() != before }
+        let exp = expectation(for: changed, evaluatedWith: nil)
+        let result = XCTWaiter.wait(for: [exp], timeout: 3)
+        if result != .completed { print("SCREEN AFTER \(what):\n\(app.debugDescription)") }
+        XCTAssertEqual(result, .completed, "\(what): tapping it changed nothing", file: file, line: line)
+    }
+
+    /// What is on screen, without the memory addresses the description carries (they differ on every read, so
+    /// comparing them would count every tap as a change).
+    func screen() -> String {
+        app.debugDescription.replacingOccurrences(of: "0x[0-9a-fA-F]+", with: "", options: .regularExpression)
+    }
+
+    /// Controls lower on the screen only exist once scrolled to.
+    func reach(_ e: XCUIElement) {
+        var n = 0
+        while !(e.waitForExistence(timeout: 1.5) && e.isHittable) && n < 4 { app.swipeUp(); n += 1 }
+    }
+
+    func hold(_ e: XCUIElement, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        reach(e)
+        XCTAssertTrue(e.waitForExistence(timeout: 5), "\(what): not on screen", file: file, line: line)
+        let before = screen()
+        e.press(forDuration: 1.0)
+        taps += 1
+        let exp = expectation(for: NSPredicate { _, _ in self.screen() != before }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 3), .completed, "\(what): holding it changed nothing", file: file, line: line)
+    }
+
+    /// Saves a screenshot when QUOTLE_SNAP_DIR is set (xcodebuild: TEST_RUNNER_QUOTLE_SNAP_DIR=/some/dir).
+    func snap(_ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["QUOTLE_SNAP_DIR"] else { return }
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+    }
+
+    /// The first-launch tutorial: four cards, each Next changes the card, and Let's play opens the game.
+    func testTutorialWalksThrough() throws {
+        app.terminate()
+        app.launchArguments = ["-QuotleDay", "2026-03-01", "-QuotleReset", "-QuotleNoGameCenter", "-QuotleOffline", "-QuotleSilent"]
+        app.launch()
+        let next = any("tutorial-next")
+        XCTAssertTrue(next.waitForExistence(timeout: 5), "the tutorial shows on first launch")
+        for page in 1...3 { snap("tutorial-\(page)"); tap(next, "Next on card \(page)") }
+        snap("tutorial-4")
+        XCTAssertTrue(app.buttons["Let's play"].exists || next.label == "Let's play", "the last card says Let's play")
+        tap(next, "Let's play")
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 5), "the game shows after the tutorial")
+        tap(any("menu"), "menu")
+        tap(any("menu-how"), "How to play")
+        snap("how-to-play")
+    }
+
+    func testEveryControlResponds() throws {
+        XCTAssertTrue(any("quote").waitForExistence(timeout: 5), "today's quote shows")
+        sleep(3)   // let the quote finish inking in
+        snap("1-quote")
+
+        // Hold the quote to hear it read aloud; hold again to stop.
+        hold(any("quote"), "hold the quote (read aloud)")
+        hold(any("quote"), "hold the quote again (stop reading)")
+
+        // A quick tap on a quill clue explains it; holding spends.
+        tap(any("quill-letter"), "tap First letter")
+        hold(any("quill-letter"), "hold First letter")
+        XCTAssertTrue(any("clues").waitForExistence(timeout: 3), "the first letter shows as a clue")
+
+        // Header buttons and the menu.
+        tap(any("stats"), "statistics")
+        snap("2-stats")
+        tap(any("stats-done"), "done with statistics")
+        tap(any("menu"), "menu")
+        snap("3-menu")
+        for row in ["menu-how", "menu-stats", "menu-about"] {
+            tap(any(row), row)
+            tap(any("BackButton"), "back from \(row)")
+        }
+        tap(any("menu-about"), "about again")
+        XCTAssertNotEqual(any("about-version").label, "?")
+        XCTAssertNotEqual(any("about-build").label, "?")
+        tap(any("BackButton"), "back from about")
+        tap(any("haptics-toggle"), "haptics switch", at: CGVector(dx: 0.94, dy: 0.5))
+        tap(any("haptics-toggle"), "haptics switch back", at: CGVector(dx: 0.94, dy: 0.5))
+        tap(any("menu-done"), "done")
+
+        // The list of people: the era rail, search, pick, close.
+        tap(any("who-said-it"), "Who said it?")
+        snap("4-picker")
+        tap(any("rail-1900s"), "era rail 1900s")
+        tap(any("search"), "search box")
+        any("search").typeText("Twain")
+        tap(any("clear-search"), "clear search")
+        // While typing, the sheet slides up for the keyboard and Close goes off the top; Done on the keyboard comes first.
+        tap(app.keyboards.buttons["Done"].firstMatch, "keyboard Done")
+        tap(any("picker-close"), "close the list")
+
+        // A famous mix-up: a clue, and no try used.
+        tap(any("who-said-it"), "Who said it? again")
+        tap(any("search"), "search box again")
+        any("search").typeText("Twain")
+        tap(any("person-Mark Twain"), "pick Mark Twain")
+        tap(any("person-Mark Twain"), "unpick Mark Twain")
+        tap(any("person-Mark Twain"), "pick Mark Twain again")
+        tap(any("guess-button"), "guess Mark Twain")
+        XCTAssertTrue(any("mixup").waitForExistence(timeout: 3), "Popular mix-up! shows")
+        snap("5-mixup")
+        tap(any("mixup-close"), "keep guessing")
+        XCTAssertEqual(any("tries").label.contains("4 tries left"), true, "a mix-up uses no try")
+
+        // A wrong guess turns the clue tiles over.
+        tap(any("who-said-it"), "Who said it? third time")
+        tap(any("search"), "search box third time")
+        any("search").typeText("Wilde")
+        tap(any("person-Oscar Wilde"), "pick Oscar Wilde")
+        tap(any("guess-button"), "guess Oscar Wilde")
+        XCTAssertTrue(any("know-card").waitForExistence(timeout: 3), "What you know shows after a guess")
+        sleep(2)
+        snap("6-know")
+
+        // The five-people clue, then give up.
+        hold(any("quill-five"), "hold Down to five")
+        tap(any("give-up"), "give up")
+        tap(any("confirm-give-up"), "confirm give up")
+
+        // The after-game sheet appears by itself.
+        let share = any("share")
+        XCTAssertTrue(share.waitForExistence(timeout: 10), "the after-game sheet appears when the game ends")
+        XCTAssertTrue(any("answer").label.contains("Emily Dickinson"))
+        snap("7-finish")
+        tap(share, "share")
+        // Close the share sheet with its own button (a swipe doesn't close a sheet shown as a card on big screens).
+        let closeShare = app.buttons["Close"].firstMatch
+        if closeShare.waitForExistence(timeout: 3) { closeShare.tap() } else { app.swipeDown(velocity: .fast) }
+        sleep(1)
+        tap(any("close-finish"), "back to the quote")
+        tap(any("see-story"), "the story behind it")
+        print("TAP TEST: \(taps) taps, all responded")
+    }
+
+    func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+}
