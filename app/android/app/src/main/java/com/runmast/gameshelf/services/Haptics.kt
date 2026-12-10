@@ -43,5 +43,21 @@ class Haptics(context: Context, private val enabled: () -> Boolean) {
         } else fallback()
     }
 
-    private fun predefined(id: Int) { vibrator?.vibrate(VibrationEffect.createPredefined(id)) }
+    /** The system's own effect from Android 10 (API 29); before that (minSdk 28) a short buzz shaped like it. */
+    private fun predefined(id: Int) {
+        val v = vibrator ?: return
+        if (Build.VERSION.SDK_INT >= 29) { v.vibrate(VibrationEffect.createPredefined(id)); return }
+        val (ms, amp) = when (id) {
+            VibrationEffect.EFFECT_TICK -> 10L to 80
+            VibrationEffect.EFFECT_HEAVY_CLICK -> 30L to 255
+            VibrationEffect.EFFECT_DOUBLE_CLICK -> return waveform(longArrayOf(0, 20, 60, 20), intArrayOf(0, 200, 0, 200))
+            else -> 20L to 180
+        }
+        v.vibrate(VibrationEffect.createOneShot(ms, if (v.hasAmplitudeControl()) amp else VibrationEffect.DEFAULT_AMPLITUDE))
+    }
+
+    private fun waveform(timings: LongArray, amps: IntArray) {
+        val v = vibrator ?: return
+        v.vibrate(if (v.hasAmplitudeControl()) VibrationEffect.createWaveform(timings, amps, -1) else VibrationEffect.createWaveform(timings, -1))
+    }
 }
