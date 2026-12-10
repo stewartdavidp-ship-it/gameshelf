@@ -12,6 +12,17 @@ final class GameTests: XCTestCase {
         XCTAssertLessThan(secs, 1.5)
     }
 
+    /// The Game Center name card shows once per phone: only until it's answered, in any Game Shelf game.
+    @MainActor func testNameCardShowsOnlyUntilAnswered() {
+        let d = UserDefaults(suiteName: "test.parity.namecard")!
+        d.removePersistentDomain(forName: "test.parity.namecard")
+        XCTAssertTrue(GameCenter.shouldAskName(d), "a phone that never answered is asked")
+        GameCenter.markNameAsked(d)
+        XCTAssertFalse(GameCenter.shouldAskName(d), "once answered, never again")
+        XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked", "the key every Game Shelf game shares")
+        d.removePersistentDomain(forName: "test.parity.namecard")
+    }
+
     func testRankRoundTrips() {
         for r in stride(from: 0, to: Parity.boardCount, by: 997) { XCTAssertEqual(Parity.rank(Parity.unrank(r)), r) }
         XCTAssertEqual(Parity.rank(Parity.goal), 0)
