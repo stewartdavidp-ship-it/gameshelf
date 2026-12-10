@@ -82,6 +82,7 @@ struct FinishView: View {
             .padding(.horizontal, 22)
         }
         .background(SlateBackground())
+        .onAppear { model.resultsShown() }
         .sheet(item: $sharing) { ShareSheet(items: [$0.text, $0.image]) }
     }
 
