@@ -235,9 +235,19 @@ final class GameModel: ObservableObject {
             store.stats.record(game)
             store.saveFinished(game)
             savedForShelf = ShelfStore.save(ShelfStore.payload(for: game, stats: store.stats, version: AppInfo.version))
-            GameCenter.shared.report(game, stats: store.stats)
             Task { await Reminders.shared.reschedule(playedToday: true, streak: store.stats.currentStreak) }
-            Task { standing = await GameCenter.shared.todayStanding() }
+            // The first finished game of a launch is when Rungs signs in to Game Center; the score goes once it has.
+            let finished = game, stats = store.stats
+            // Starts after the results sheet is up, so Apple's sign-in screen (if it needs one) shows over the sheet
+            // instead of racing it: SwiftUI can't present a sheet while UIKit is already presenting.
+            let wait = game.won ? 1700 : 2000
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(wait))
+                GameCenter.shared.signIn { [weak self] in
+                    GameCenter.shared.report(finished, stats: stats)
+                    Task { self?.standing = await GameCenter.shared.todayStanding() }
+                }
+            }
         }
         if game.won {
             haptics.win()

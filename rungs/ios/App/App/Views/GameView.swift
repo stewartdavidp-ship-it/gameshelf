@@ -70,7 +70,7 @@ struct GameView: View {
             HStack(spacing: 10) {
                 HintButton(model: model)
                 circleButton("trophy.fill", label: "Leaderboards", id: "leaderboards") {
-                    if GameCenter.shared.signedIn { GameCenter.shared.showLeaderboards() }
+                    if GameCenter.available { GameCenter.shared.showLeaderboards() }
                     else { model.say("Leaderboards are in Game Center. Sign in under Settings, Game Center.", .info) }
                 }
                 circleButton("ellipsis", label: "Menu", id: "menu") { showMenu = true }

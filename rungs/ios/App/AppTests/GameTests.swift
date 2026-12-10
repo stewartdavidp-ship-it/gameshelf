@@ -287,6 +287,18 @@ final class GameTests: XCTestCase {
         XCTAssertTrue(GameCenter.earned(last, stats: s).contains { $0.0 == .lastTry })
     }
 
+    /// The Game Center name card shows only until the player answers it, in any Game Shelf game (shared App Group key).
+    func testNameCardShowsOnlyUntilAnswered() throws {
+        let suite = "rungs-test-\(UUID().uuidString)"
+        let d = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { d.removePersistentDomain(forName: suite) }
+        XCTAssertTrue(GameCenter.shouldAskName(d), "asks when the key is unset")
+        GameCenter.markNameAsked(d)
+        XCTAssertEqual(d.bool(forKey: "gamecenter.nameAsked"), true)
+        XCTAssertFalse(GameCenter.shouldAskName(d), "never again once answered")
+        XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked")
+    }
+
     func testEveryPuzzleIsWellFormed() {
         let book = PuzzleBook.shared
         XCTAssertEqual(book.puzzles.count, 54)
