@@ -1,0 +1,11 @@
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.ipa
+*.xcarchive
+# Nothing that can sign is ever committed.
+*.p8
+*.p12
+*.mobileprovision
+*.keychain*
