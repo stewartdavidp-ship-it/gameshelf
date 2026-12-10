@@ -190,9 +190,11 @@ for (const my of [100, 640, 990, 1200, 1234, 1399, 1600, 2210]) {
 const ranks = [0, 500, 999, 1000, 1199, 1200, 1399, 1400, 1599, 1600, 3000].map((r) => [r, api.getRankTier(r).name]);
 
 const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+// Battles are between secret words, and a blocked word can't be one.
+const pickable = valid.filter((w) => !blockedSet.has(w));
 const battles = [];
 for (let i = 0; i < 400; i++) {
-  const mine = pick(i % 2 ? bot : valid), theirs = pick(i % 3 ? bot : valid);
+  const mine = pick(i % 2 ? bot : pickable), theirs = pick(i % 3 ? bot : pickable);
   const guesses = [];
   for (let n = 0; n < 4 + Math.floor(rand() * 8); n++) {
     const c = rand() < 0.5 ? pick([...theirs]) : pick([...letters]);
