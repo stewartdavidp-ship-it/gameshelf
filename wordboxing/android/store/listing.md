@@ -23,7 +23,7 @@ Two ways to play
 • Pass & Play: two people on one phone, handing it over between turns
 
 Also in Word Boxing
-• Your record, win streaks and knockouts, kept on your phone
+• Your record and win streak, kept on your phone
 • Share your result after a match
 • No ads, no sign-up, nothing to buy
 
