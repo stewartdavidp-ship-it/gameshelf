@@ -78,8 +78,9 @@
         "state": "has"
       },
       "android": {
-        "state": "differs",
-        "why": "Swipe only: no ✕ on cracked rungs and the note doesn't say how yet (iPhone added both 2026-12-11)"
+        "state": "behind",
+        "since": "2026-12-11",
+        "note": "Swipe only: no ✕ on cracked rungs, and the note doesn't say how yet (iPhone added both in PR 114)"
       }
     },
     {
