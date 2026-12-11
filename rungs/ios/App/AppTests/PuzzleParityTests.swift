@@ -2,7 +2,7 @@ import XCTest
 @testable import Rungs
 
 /// The app must give the same puzzle as gameshelf.co/rungs on every day, in every time zone. parity-fixture.json was
-/// made by running the website's own functions with the clock set to each day (tools/gen-puzzles.mjs). This compares
+/// made by running the website's own functions with the clock set to each day (rungs/tools/gen-puzzles.mjs). This compares
 /// every day from 2026-01-10 to the end of 2029 in five zones: the puzzle number, which puzzle, the order the tiles are
 /// dealt, the order of the ladder question's choices, and the tutorial's deal.
 final class PuzzleParityTests: XCTestCase {
@@ -60,6 +60,52 @@ final class PuzzleParityTests: XCTestCase {
             return Schedule.index(for: day.adding(days: 1, calendar: cal), book: book, calendar: cal) != row[2].int
         }
         XCTAssertGreaterThan(wrong.count, 1000)
+    }
+
+    /// Adding puzzles never moves a day already played: a book grown by six puzzles and a new schedule part plays
+    /// exactly the website's puzzle on every day before the part starts, then the new puzzles in order.
+    func testAddingPuzzlesLeavesEarlierDaysAlone() throws {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "parity-fixture", withExtension: "json"))
+        let fixture = try JSONDecoder().decode(Fixture.self, from: Data(contentsOf: url))
+        let book = PuzzleBook.load(from: .main)
+        let n = book.puzzles.count
+        let last = try XCTUnwrap(book.schedule.last)
+        let from = last.from + 30
+        let grown = PuzzleBook(launch: book.launch, practiceStart: book.practiceStart,
+                               schedule: book.schedule + [.init(from: from, start: last.count, count: n + 6)],
+                               tutorial: book.tutorial, puzzles: book.puzzles + book.puzzles.prefix(6))
+        XCTAssertTrue(grown.isUsable)
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(identifier: "America/New_York")!
+        var before = 0
+        for row in try XCTUnwrap(fixture.zones["America/New_York"]) where row[1].int < from {
+            let day = try XCTUnwrap(DayKey(string: row[0].string))
+            XCTAssertEqual(Schedule.index(for: day, book: grown, calendar: cal), row[2].int, "\(day)")
+            XCTAssertEqual(Game.daily(day, book: grown, calendar: cal).dealt.map(String.init).joined(), row[3].string)
+            before += 1
+        }
+        XCTAssertGreaterThan(before, 250)
+        XCTAssertEqual((0..<8).map { Schedule.index(forNumber: from + $0, book: grown) },
+                       [n, n + 1, n + 2, n + 3, n + 4, n + 5, 0, 1])
+    }
+
+    /// A download is used only when it's whole and at least as far along as the book in use.
+    func testDownloadRules() throws {
+        let book = PuzzleBook.load(from: .main)
+        let data = try JSONEncoder().encode(book)
+        XCTAssertEqual(PuzzleBook.decode(data), book)
+        XCTAssertNil(PuzzleBook.decode(Data("<html>Not found</html>".utf8)))
+        let tooLong = PuzzleBook(launch: book.launch, practiceStart: book.practiceStart,
+                                 schedule: [.init(from: 271, start: 0, count: book.puzzles.count + 1)],
+                                 tutorial: book.tutorial, puzzles: book.puzzles)
+        XCTAssertNil(PuzzleBook.decode(try JSONEncoder().encode(tooLong)), "a part can't go round puzzles that aren't there")
+        let shorter = PuzzleBook(launch: book.launch, practiceStart: book.practiceStart,
+                                 schedule: [.init(from: 271, start: 0, count: 10)],
+                                 tutorial: book.tutorial, puzzles: Array(book.puzzles.prefix(10)))
+        XCTAssertFalse(PuzzleUpdates.supersedes(shorter, book))
+        XCTAssertTrue(PuzzleUpdates.supersedes(book, shorter))
+        XCTAssertTrue(PuzzleUpdates.supersedes(book, book))
+        XCTAssertFalse(PuzzleUpdates.enabled, "unit tests never download")
     }
 
     func testKnownDays() {

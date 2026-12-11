@@ -28,9 +28,11 @@ import androidx.lifecycle.lifecycleScope
 import com.runmast.rungs.data.Store
 import com.runmast.rungs.engine.DayKey
 import com.runmast.rungs.engine.Game
+import com.runmast.rungs.engine.PuzzleBook
 import com.runmast.rungs.engine.Rungs
 import com.runmast.rungs.services.Haptics
 import com.runmast.rungs.services.PlayGames
+import com.runmast.rungs.services.PuzzleUpdates
 import com.runmast.rungs.services.Reminders
 import com.runmast.rungs.ui.*
 import kotlinx.coroutines.launch
@@ -64,6 +66,12 @@ class MainActivity : ComponentActivity() {
         if (flag("rungsSkipTutorial")) store.tutorialDone = true
         if (BuildConfig.DEBUG) DebugSwitches.broken = intent.getStringExtra("rungsBreak")
         val day = fixedDay()
+        // A test that pins a day pins the built-in puzzles too, so a download can't change the board under it.
+        if (BuildConfig.DEBUG && (day != null || flag("rungsOffline"))) {
+            PuzzleUpdates.enabled = false
+            PuzzleBook.shared = PuzzleUpdates.builtIn(this)
+        }
+        if (BuildConfig.DEBUG) intent.getStringExtra("rungsPuzzlesUrl")?.let { PuzzleUpdates.testUrl = it }
         val version = packageManager.getPackageInfo(packageName, 0)
         model = GameModel(this, store, Haptics(this) { store.hapticsOn }, PlayGames(this, flag("rungsNoGames")), lifecycleScope,
             startDay = { day ?: DayKey.today() }, version = version.versionName ?: "?")
@@ -79,7 +87,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (::model.isInitialized) model.refreshDay()
+        if (!::model.isInitialized) return
+        model.refreshDay()
+        // New puzzles from the website (at most every 15 minutes).
+        lifecycleScope.launch { if (PuzzleUpdates.refresh(this@MainActivity)) model.puzzlesChanged() }
     }
 
     /** Bumped by a gameshelf-rungs://today link, so the screen goes back to the board. */

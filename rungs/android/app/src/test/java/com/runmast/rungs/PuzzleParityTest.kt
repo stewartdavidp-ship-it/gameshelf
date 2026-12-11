@@ -5,11 +5,12 @@ import kotlinx.serialization.json.*
 import org.junit.Assert.*
 import org.junit.Test
 import java.io.File
+import com.runmast.rungs.services.PuzzleUpdates
 import java.time.ZoneId
 
 /**
  * The app must give the same puzzle as gameshelf.co/rungs on every day, in every time zone. parity-fixture.json was made by
- * running the website's own functions with the clock set to each day (rungs/ios/tools/gen-puzzles.mjs). This compares every
+ * running the website's own functions with the clock set to each day (rungs/tools/gen-puzzles.mjs). This compares every
  * day from 2026-01-10 to the end of 2029 in five zones: the puzzle number, which puzzle, the order the tiles are dealt, the
  * order of the ladder question's choices, and the tutorial's deal. The iPhone app runs the same fixture.
  */
@@ -77,9 +78,47 @@ class PuzzleParityTest {
         assertNotEquals("integer arithmetic should differ from the browser's", a, Schedule.shuffle((1..8).toList(), 20261209))
     }
 
-    /** The Android app packs the iPhone app's puzzle file; this is the file the build copies. */
+    /**
+     * Adding puzzles never moves a day already played: a book grown by six puzzles and a new schedule part plays exactly the
+     * website's puzzle on every day before the part starts, then the new puzzles in order.
+     */
+    @Test fun addingPuzzlesLeavesEarlierDaysAlone() {
+        val n = book.puzzles.size
+        val last = book.schedule.last()
+        val from = last.from + 30
+        val grown = book.copy(schedule = book.schedule + PuzzleBook.Part(from, last.count, n + 6), puzzles = book.puzzles + book.puzzles.take(6))
+        assertTrue(grown.isUsable)
+        val ny = ZoneId.of("America/New_York")
+        var before = 0
+        for (row in zones["America/New_York"]!!.jsonArray) {
+            val r = row.jsonArray
+            if (r[1].jsonPrimitive.int >= from) continue
+            val day = DayKey.parse(r[0].jsonPrimitive.content)!!
+            assertEquals("$day", r[2].jsonPrimitive.int, Schedule.index(day, grown, ny))
+            assertEquals("$day", r[3].jsonPrimitive.content, Game.daily(day, book = grown, zone = ny).dealt.joinToString(""))
+            before++
+        }
+        assertTrue(before > 250)
+        assertEquals(listOf(n, n + 1, n + 2, n + 3, n + 4, n + 5, 0, 1), (0 until 8).map { Schedule.index(from + it, grown) })
+    }
+
+    /** A download is used only when it's whole and at least as far along as the book in use. */
+    @Test fun downloadRules() {
+        val text = File(System.getProperty("rungs.puzzles")!!).readText()
+        assertEquals(book, PuzzleBook.decode(text))
+        assertNull(PuzzleBook.decode("<html>Not found</html>"))
+        val tooLong = book.copy(schedule = listOf(PuzzleBook.Part(271, 0, book.puzzles.size + 1)))
+        assertNull("a part can't go round puzzles that aren't there",
+            PuzzleBook.decode(PuzzleBook.json.encodeToString(PuzzleBook.serializer(), tooLong)))
+        val shorter = book.copy(schedule = listOf(PuzzleBook.Part(271, 0, 10)), puzzles = book.puzzles.take(10))
+        assertFalse(PuzzleUpdates.supersedes(shorter, book))
+        assertTrue(PuzzleUpdates.supersedes(book, shorter))
+        assertTrue(PuzzleUpdates.supersedes(book, book))
+    }
+
+    /** The website's own puzzle file, rungs/puzzles.json, which the build packs into the app. */
     @Test fun everyPuzzleIsWellFormed() {
-        assertEquals(54, book.puzzles.size)
+        assertTrue(book.puzzles.size >= 54)
         for ((i, p) in (book.puzzles + book.tutorial).withIndex()) {
             assertEquals("puzzle $i", 8, p.items.size)
             assertEquals("puzzle $i pairs use every word once", p.items.map { it.id }.toSet(), p.pairs.flatten().toSet())

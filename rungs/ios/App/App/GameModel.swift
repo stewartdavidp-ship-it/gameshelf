@@ -73,6 +73,15 @@ final class GameModel: ObservableObject {
         load(GameModel.todaysGame(store: store, today: today))
     }
 
+    /// New puzzles arrived from the website (PuzzleUpdates). The board changes only when it's today's daily puzzle, no
+    /// move has been made, and the new file gives today a different puzzle (for example a word fixed in place).
+    func puzzlesChanged() {
+        guard game.counts, !game.over, !game.hasStarted, game.day == GameModel.startDay else { return }
+        let fresh = GameModel.todaysGame(store: store, today: game.day)
+        guard fresh.puzzle != game.puzzle || fresh.puzzleIndex != game.puzzleIndex else { return }
+        load(fresh)
+    }
+
     func load(_ g: Game) {
         withAnimation(.spring(duration: 0.35)) {
             game = g; selected = nil; flash = [:]; cracks = [:]; light = nil; note = nil
