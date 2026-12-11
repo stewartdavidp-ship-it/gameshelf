@@ -90,42 +90,34 @@
    "stackName": "Numbers in disguise",
    "traps": [
     [
-     "HALF",
-     "DOZEN"
-    ],
-    [
      "FOUR",
      "DOZEN"
     ],
     [
-     "HALF",
-     "SCORE"
+     "FOUR",
+     "DOLLAR"
     ]
    ]
   },
   {
    "puzzle": 6,
-   "stackName": "Atomic numbers, added up",
+   "stackName": "Words in chemical symbols",
    "traps": [
     [
-     "Ne",
-     "Ar"
+     "La",
+     "P"
     ],
     [
-     "Be",
-     "Ar"
+     "Ru",
+     "N"
     ],
     [
-     "Ca",
-     "Ne"
+     "In",
+     "N"
     ],
     [
-     "Li",
-     "Ar"
-    ],
-    [
-     "Se",
-     "Ar"
+     "Na",
+     "N"
     ]
    ]
   },
@@ -202,24 +194,20 @@
    "stackName": "Pool balls",
    "traps": [
     [
-     "RED",
+     "BLACK",
      "PEPPER"
     ],
     [
-     "GREEN",
-     "PEPPER"
-    ],
-    [
-     "RED",
-     "LIGHT"
-    ],
-    [
-     "GREEN",
+     "BLACK",
      "LIGHT"
     ],
     [
      "YELLOW",
      "LIGHT"
+    ],
+    [
+     "ORANGE",
+     "PEPPER"
     ]
    ]
   },
@@ -368,10 +356,6 @@
    "stackName": "The periodic table",
    "traps": [
     [
-     "LIFE",
-     "LINE"
-    ],
-    [
      "HEAD",
      "ROOM"
     ],
@@ -383,9 +367,17 @@
   },
   {
    "puzzle": 21,
-   "stackName": "Planets by size",
-   "traps": [],
-   "exempt": "the trap is the order: distance order (Mercury, Venus, Earth, Mars) is wrong"
+   "stackName": "Sizes in the solar system",
+   "traps": [
+    [
+     "MOON",
+     "QUAKE"
+    ],
+    [
+     "MARS",
+     "QUAKE"
+    ]
+   ]
   },
   {
    "puzzle": 22,
@@ -555,9 +547,17 @@
   },
   {
    "puzzle": 33,
-   "stackName": "Numbers",
-   "traps": [],
-   "exempt": "straddle: the hidden ladder is the hard part"
+   "stackName": "Letters of the alphabet (by sound)",
+   "traps": [
+    [
+     "BLUE",
+     "EYE"
+    ],
+    [
+     "BLACK",
+     "POOL"
+    ]
+   ]
   },
   {
    "puzzle": 34,
@@ -582,14 +582,11 @@
    "stackName": "Faces on U.S. bills",
    "traps": [
     [
-     "JACKSON",
-     "STATE"
-    ],
-    [
      "JEFFERSON",
      "MEMORIAL"
     ]
-   ]
+   ],
+   "exempt": "Hamilton is on the $10 but was never president, so \"presidents in order\" cannot work"
   },
   {
    "puzzle": 36,
@@ -734,7 +731,7 @@
   },
   {
    "puzzle": 46,
-   "stackName": "American history",
+   "stackName": "American history, by when it began",
    "traps": [
     [
      "CIVIL",
@@ -850,7 +847,7 @@
   },
   {
    "puzzle": 54,
-   "stackName": "Famous documents",
+   "stackName": "Famous American words, by year",
    "traps": [
     [
      "DAY",
