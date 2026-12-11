@@ -271,7 +271,7 @@ private fun AboutRow(k: String, v: String, tag: String) {
 @Composable
 fun HowToScreen(onBack: () -> Unit) = Page("How to play", "how-to", onBack) {
     for ((title, text) in listOf(
-        "The goal" to "Pair the eight words into four phrases, then stack them on the ladder from least at the bottom to most at the top. You have four tries.",
+        "The goal" to "Pair the eight tiles into four pairs (most days, phrases), then stack them on the ladder from least at the bottom to most at the top. You have four tries.",
         "Pairing" to "Drag a word onto its partner, or tap two words. The pair lands on the lowest open rung.",
         "Moving rungs" to "Drag a rung up or down to reorder it. Swipe it sideways to take it apart. Tap it to flip its two words.",
         "Climbing" to "Tap Climb to check. A cracked rung holds two words that belong with other partners. Once all four pairs hold, you'll see how many rungs are in the right place.",
@@ -290,7 +290,7 @@ fun HowToScreen(onBack: () -> Unit) = Page("How to play", "how-to", onBack) {
 fun TutorialScreen(onStart: () -> Unit, onSkip: () -> Unit) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     val pages = listOf(
-        Triple("Pair the words", "Eight words make four phrases. Drag a word onto its partner, or tap two.", "🔗"),
+        Triple("Pair the words", "Eight tiles make four pairs, most days phrases. Drag a tile onto its partner, or tap two.", "🔗"),
         Triple("Climb least to most", "Stack the four pairs on the ladder, the smallest at the bottom. Tap Climb to check. Four tries.", "🪜"),
         Triple("Find the hidden ladder", "One word in each phrase is a step on a hidden ladder. Name it for free once your pairs hold.", "✨"),
     )
