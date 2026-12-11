@@ -206,7 +206,7 @@
     },
     {
       "id": "blocked-secret-words",
-      "what": "Slurs and crude words (the website's BLOCKED_WORDS) can't be picked or planned as a secret word, with a plain 'isn't allowed' message; a knockout guess may still be one (guarded by rules_check)",
+      "what": "Slurs and crude words (the website's BLOCKED_WORDS) can't be picked or planned as a secret word, with a plain 'isn't allowed' message, and the database rule on games/ refuses one from any client; a knockout guess may still be one (guarded by rules_check)",
       "web": {
         "state": "has"
       },
