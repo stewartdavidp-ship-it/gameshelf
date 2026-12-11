@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Checks every Rungs puzzle in rungs/index.html is a fair, single-answer puzzle:
+// Checks every Rungs puzzle in rungs/puzzles.json is a fair, single-answer puzzle:
 //   - eight different tiles, four pairs, one key per rung where the kind needs one;
 //   - with the answer pairs plus the traps listed in rungs/tools/puzzle-traps.json (other real pairs on the board),
 //     there is exactly ONE way to pair all eight tiles;
@@ -16,10 +16,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const html = fs.readFileSync(path.resolve(here, '../index.html'), 'utf8');
-const m = html.match(/const PUZZLES = (\[[\s\S]*?\n        \]);/);
-if (!m) { console.error("check-puzzles: can't find PUZZLES in rungs/index.html"); process.exit(1); }
-const PUZZLES = new Function(`return ${m[1]};`)();
+const { puzzles: PUZZLES } = JSON.parse(fs.readFileSync(path.resolve(here, '../puzzles.json'), 'utf8'));
 const notes = JSON.parse(fs.readFileSync(path.resolve(here, 'puzzle-traps.json'), 'utf8')).puzzles;
 
 const problems = [];

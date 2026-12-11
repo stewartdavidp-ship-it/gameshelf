@@ -83,6 +83,17 @@ class GameModel(
         load(todaysGame(today))
     }
 
+    /**
+     * New puzzles arrived from the website (PuzzleUpdates). The board changes only when it's today's daily puzzle, no move
+     * has been made, and the new file gives today a different puzzle (for example a word fixed in place).
+     */
+    fun puzzlesChanged() {
+        if (!game.counts || game.over || game.hasStarted || game.day != startDay()) return
+        val fresh = todaysGame(game.day)
+        if (fresh.puzzle == game.puzzle && fresh.puzzleIndex == game.puzzleIndex) return
+        load(fresh)
+    }
+
     fun load(g: Game) {
         game = g; selected = null; flash.clear(); cracks.clear(); light = null; note = null
         showFinish = false; showLadderQuestion = false; standing = null

@@ -136,22 +136,50 @@ data class Puzzle(
     }
 }
 
-/** The puzzles and the schedule, generated from the website's file by rungs/ios/tools/gen-puzzles.mjs (one file for both phone apps). */
+/**
+ * The puzzles and the schedule: gameshelf.co/rungs/puzzles.json, the same file the website reads. A copy is built into the
+ * app (the build packs rungs/puzzles.json); PuzzleUpdates downloads the current one and keeps the last good copy.
+ */
 @Serializable
 data class PuzzleBook(
     val launch: String,
-    val anchorDay: Int,
     val practiceStart: String,
+    val schedule: List<Part>,
     val tutorial: Puzzle,
     val puzzles: List<Puzzle>,
 ) {
+    /** From Rungs #[from] on: puzzles[start], then the next, going round the first [count] puzzles. */
+    @Serializable
+    data class Part(val from: Int, val start: Int, val count: Int)
+
     /** The first day the Past climbs calendar offers (the website's PRACTICE_START). */
     val firstPracticeDay: DayKey get() = DayKey.parse(practiceStart)!!
 
+    /** Every puzzle and the schedule are whole, so no day can land on a missing or broken puzzle (as gen-puzzles.mjs checks). */
+    val isUsable: Boolean get() {
+        fun whole(p: Puzzle): Boolean {
+            val ids = p.items.map { it.id }.toSet()
+            return p.items.size == 8 && ids.size == 8 && p.pairs.size == 4 && p.pairs.all { it.size == 2 } &&
+                p.pairs.flatten().toSet() == ids && p.order.size == 4 && p.order.toSet() == setOf(0, 1, 2, 3) &&
+                p.keys.size == 4 && p.decoys.size == 3
+        }
+        if (DayKey.parse(launch) == null || DayKey.parse(practiceStart) == null || puzzles.isEmpty() || schedule.isEmpty()) return false
+        if (!whole(tutorial) || !puzzles.all(::whole)) return false
+        return schedule.withIndex().all { (i, part) ->
+            part.count in 1..puzzles.size && part.start in 0 until part.count && part.from >= 1 &&
+                (i == 0 || part.from > schedule[i - 1].from)
+        }
+    }
+
     companion object {
-        private val json = Json { ignoreUnknownKeys = true }
-        lateinit var shared: PuzzleBook
+        val json = Json { ignoreUnknownKeys = true }
+        /** The book in use: the newer of the built-in copy and the last download (PuzzleUpdates). */
+        @Volatile lateinit var shared: PuzzleBook
         fun load(input: InputStream): PuzzleBook = json.decodeFromString(serializer(), input.bufferedReader().readText())
+
+        /** A file's book, or null when it can't be read or fails the checks. */
+        fun decode(text: String): PuzzleBook? =
+            runCatching { json.decodeFromString(serializer(), text) }.getOrNull()?.takeIf { it.isUsable }
     }
 }
 
@@ -175,11 +203,17 @@ object Schedule {
     fun number(day: DayKey, book: PuzzleBook = PuzzleBook.shared, zone: ZoneId = ZoneId.systemDefault()): Int =
         maxOf(1, daysSinceLaunch(day, book, zone) + 1)
 
-    /** The website's puzzleIndexForDay(getPuzzleNumber() - 1). */
-    fun index(day: DayKey, book: PuzzleBook = PuzzleBook.shared, zone: ZoneId = ZoneId.systemDefault()): Int {
-        val n = book.puzzles.size
-        val d = number(day, book, zone) - 1
-        return (((d - book.anchorDay) % n) + n) % n
+    /**
+     * The website's puzzleIndexForDay(getPuzzleNumber() - 1): the latest schedule part that has started (the first part,
+     * counted backwards, before any has), and how far into its round this day is.
+     */
+    fun index(day: DayKey, book: PuzzleBook = PuzzleBook.shared, zone: ZoneId = ZoneId.systemDefault()): Int =
+        index(number(day, book, zone), book)
+
+    fun index(number: Int, book: PuzzleBook): Int {
+        val part = book.schedule.lastOrNull { number >= it.from } ?: book.schedule[0]
+        val n = part.count
+        return (((part.start + number - part.from) % n) + n) % n
     }
 
     /**

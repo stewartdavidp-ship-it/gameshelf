@@ -7,14 +7,16 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// The website is the source of truth for the puzzles and the schedule (rungs/index.html). rungs/ios/tools/gen-puzzles.mjs makes one copy of
-// them for both phone apps; the Android build packs that same file, so the two apps can't drift apart.
-val puzzlesFile = rootProject.file("../ios/App/App/rungs-puzzles.json")
+// The puzzles and the schedule live in one file, rungs/puzzles.json, served at gameshelf.co/rungs/puzzles.json. The website
+// reads it, the app downloads it (PuzzleUpdates), and the build packs it as the app's built-in copy (assets/rungs-puzzles.json),
+// so the website and both phone apps can't drift apart. rungs/tools/gen-puzzles.mjs checks it and makes the parity fixture.
+val puzzlesFile = rootProject.file("../puzzles.json")
 val parityFixture = rootProject.file("../ios/App/AppTests/parity-fixture.json")
 val puzzlesAssets = layout.buildDirectory.dir("generated/rungsPuzzles")
 val copyPuzzles by tasks.registering(Copy::class) {
     from(puzzlesFile)
     into(puzzlesAssets)
+    rename { "rungs-puzzles.json" }
 }
 
 // Made by ServiceHouse's standard (tools/android.py). Version numbers come from the build (-PversionCode, -PversionName),

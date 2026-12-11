@@ -3,7 +3,9 @@
     "web": [
       "index.html",
       "manifest.json",
-      "sw.js"
+      "sw.js",
+      "puzzles.json",
+      "tools/"
     ],
     "ios": [
       "ios/"
@@ -13,7 +15,7 @@
     ]
   },
   "rules_check": [
-    "node rungs/ios/tools/gen-puzzles.mjs --check",
+    "node rungs/tools/gen-puzzles.mjs --check",
     "node rungs/tools/check-puzzles.mjs"
   ],
   "features": [
@@ -32,7 +34,20 @@
     },
     {
       "id": "puzzle-date-rule",
-      "what": "The day's puzzle and number follow the website's day count, quirks included (guarded by rules_check and the phone parity tests)",
+      "what": "The day's puzzle and number follow the website's day count, quirks included, and its schedule: new puzzles start on a later day, so days already played never change (guarded by rules_check and the phone parity tests)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "puzzles-from-website",
+      "what": "The puzzles come from one file on the website (gameshelf.co/rungs/puzzles.json): adding or fixing puzzles is a website publish, with no App Store or Play update (phones: downloaded at launch, last good copy kept, built-in copy when offline)",
       "web": {
         "state": "has"
       },
