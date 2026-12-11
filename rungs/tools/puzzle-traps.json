@@ -1,0 +1,866 @@
+{
+ "note": "For rungs/tools/check-puzzles.mjs. Per puzzle, in list order: traps are other real pairs on the board (each must leave a tile with no partner); lures are tempting pairs that are wrong on the facts.",
+ "puzzles": [
+  {
+   "puzzle": 1,
+   "stackName": "Tennis, smallest to biggest",
+   "traps": [
+    [
+     "MATCH",
+     "POINT"
+    ],
+    [
+     "SET",
+     "POINT"
+    ],
+    [
+     "GAME",
+     "POINT"
+    ],
+    [
+     "GAME",
+     "SET"
+    ],
+    [
+     "PERFECT",
+     "GAME"
+    ],
+    [
+     "BALL",
+     "GAME"
+    ]
+   ]
+  },
+  {
+   "puzzle": 2,
+   "stackName": "Karate belts",
+   "traps": [
+    [
+     "WHITE",
+     "SUGAR"
+    ],
+    [
+     "WHITE",
+     "BOARD"
+    ],
+    [
+     "BLACK",
+     "BEAN"
+    ],
+    [
+     "SNOW",
+     "BOARD"
+    ],
+    [
+     "WHITE",
+     "BEAN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 3,
+   "stackName": "Coins",
+   "traps": [
+    [
+     "QUARTER",
+     "BACK"
+    ],
+    [
+     "HORSE",
+     "BACK"
+    ]
+   ]
+  },
+  {
+   "puzzle": 4,
+   "stackName": "Do-re-mi (by sound)",
+   "traps": [
+    [
+     "SO",
+     "FAR"
+    ],
+    [
+     "SO",
+     "HIGH"
+    ]
+   ]
+  },
+  {
+   "puzzle": 5,
+   "stackName": "Numbers in disguise",
+   "traps": [
+    [
+     "HALF",
+     "DOZEN"
+    ],
+    [
+     "FOUR",
+     "DOZEN"
+    ],
+    [
+     "HALF",
+     "SCORE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 6,
+   "stackName": "Atomic numbers, added up",
+   "traps": [
+    [
+     "Ne",
+     "Ar"
+    ],
+    [
+     "Be",
+     "Ar"
+    ],
+    [
+     "Ca",
+     "Ne"
+    ],
+    [
+     "Li",
+     "Ar"
+    ],
+    [
+     "Se",
+     "Ar"
+    ]
+   ]
+  },
+  {
+   "puzzle": 7,
+   "stackName": "Animal size",
+   "traps": [
+    [
+     "WHITE",
+     "MOUSE"
+    ],
+    [
+     "WHITE",
+     "HOUSE"
+    ],
+    [
+     "HOUSE",
+     "MOUSE"
+    ],
+    [
+     "CHURCH",
+     "HOUSE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 8,
+   "stackName": "Wedding anniversaries",
+   "traps": [
+    [
+     "PAPER",
+     "BACK"
+    ],
+    [
+     "SILVER",
+     "BACK"
+    ]
+   ]
+  },
+  {
+   "puzzle": 9,
+   "stackName": "Baseball bases",
+   "traps": [
+    [
+     "FIRST",
+     "DEGREE"
+    ],
+    [
+     "SECOND",
+     "DEGREE"
+    ],
+    [
+     "FIRST",
+     "HAND"
+    ]
+   ]
+  },
+  {
+   "puzzle": 10,
+   "stackName": "Presidents",
+   "traps": [
+    [
+     "RED",
+     "BEAN"
+    ],
+    [
+     "RED",
+     "BOX"
+    ]
+   ]
+  },
+  {
+   "puzzle": 11,
+   "stackName": "Pool balls",
+   "traps": [
+    [
+     "RED",
+     "PEPPER"
+    ],
+    [
+     "GREEN",
+     "PEPPER"
+    ],
+    [
+     "RED",
+     "LIGHT"
+    ],
+    [
+     "GREEN",
+     "LIGHT"
+    ],
+    [
+     "YELLOW",
+     "LIGHT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 12,
+   "stackName": "Army ranks",
+   "traps": [
+    [
+     "MAJOR",
+     "GENERAL"
+    ],
+    [
+     "SERGEANT",
+     "MAJOR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 13,
+   "stackName": "Molecules by weight",
+   "traps": [
+    [
+     "N",
+     "O"
+    ],
+    [
+     "C",
+     "O"
+    ],
+    [
+     "N",
+     "H₄"
+    ]
+   ]
+  },
+  {
+   "puzzle": 14,
+   "stackName": "Phases of the moon",
+   "traps": [
+    [
+     "FULL",
+     "TIME"
+    ],
+    [
+     "HALF",
+     "FULL"
+    ]
+   ]
+  },
+  {
+   "puzzle": 15,
+   "stackName": "Speed",
+   "traps": [
+    [
+     "BLACK",
+     "LIGHT"
+    ],
+    [
+     "BLACK",
+     "MAIL"
+    ]
+   ]
+  },
+  {
+   "puzzle": 16,
+   "stackName": "Animal size (scrambled)",
+   "traps": [
+    [
+     "SUN",
+     "GOD"
+    ],
+    [
+     "TAN",
+     "LINE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 17,
+   "stackName": "Parts of the day",
+   "traps": [
+    [
+     "GOOD",
+     "MORNING"
+    ],
+    [
+     "GOOD",
+     "EVENING"
+    ],
+    [
+     "GOOD",
+     "NIGHT"
+    ],
+    [
+     "MORNING",
+     "SHIFT"
+    ],
+    [
+     "EVENING",
+     "SHIFT"
+    ],
+    [
+     "MORNING",
+     "STAR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 18,
+   "stackName": "Steak doneness",
+   "traps": [
+    [
+     "BLUE",
+     "BIRD"
+    ],
+    [
+     "MEDIUM",
+     "WELL"
+    ],
+    [
+     "MEDIUM",
+     "RARE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 19,
+   "stackName": "Wind strength",
+   "traps": [
+    [
+     "HURRICANE",
+     "FORCE"
+    ],
+    [
+     "DEAD",
+     "SEA"
+    ],
+    [
+     "CALM",
+     "SEA"
+    ]
+   ]
+  },
+  {
+   "puzzle": 20,
+   "stackName": "The periodic table",
+   "traps": [
+    [
+     "LIFE",
+     "LINE"
+    ],
+    [
+     "HEAD",
+     "ROOM"
+    ],
+    [
+     "BED",
+     "ROOM"
+    ]
+   ]
+  },
+  {
+   "puzzle": 21,
+   "stackName": "Planets by size",
+   "traps": [],
+   "exempt": "the trap is the order: distance order (Mercury, Venus, Earth, Mars) is wrong"
+  },
+  {
+   "puzzle": 22,
+   "stackName": "Roman numerals",
+   "traps": [
+    [
+     "CITY",
+     "LIGHT"
+    ],
+    [
+     "LIGHT",
+     "TOWER"
+    ]
+   ]
+  },
+  {
+   "puzzle": 23,
+   "stackName": "Space sizes",
+   "traps": [
+    [
+     "🌙",
+     "🪨"
+    ],
+    [
+     "🍑",
+     "🌸"
+    ],
+    [
+     "🌙",
+     "🌸"
+    ]
+   ]
+  },
+  {
+   "puzzle": 24,
+   "stackName": "Amounts",
+   "traps": [
+    [
+     "HALF",
+     "BACK"
+    ],
+    [
+     "DOUBLE",
+     "BACK"
+    ]
+   ]
+  },
+  {
+   "puzzle": 25,
+   "stackName": "Boxing weights",
+   "traps": [
+    [
+     "FEATHER",
+     "LIGHT"
+    ],
+    [
+     "TOP",
+     "MAN"
+    ],
+    [
+     "LIGHT",
+     "HEAVY"
+    ]
+   ]
+  },
+  {
+   "puzzle": 26,
+   "stackName": "The alphabet (by sound)",
+   "traps": [
+    [
+     "GREEN",
+     "PEA"
+    ],
+    [
+     "SEA",
+     "GREEN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 27,
+   "stackName": "Kitchen measures",
+   "traps": [
+    [
+     "HALF",
+     "GALLON"
+    ],
+    [
+     "HALF",
+     "CUP"
+    ]
+   ]
+  },
+  {
+   "puzzle": 28,
+   "stackName": "Golf scores",
+   "traps": [
+    [
+     "DOUBLE",
+     "BOGEY"
+    ],
+    [
+     "LITTLE",
+     "MAN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 29,
+   "stackName": "Weights",
+   "traps": [
+    [
+     "SCHOOL",
+     "HOUSE"
+    ],
+    [
+     "MILL",
+     "HOUSE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 30,
+   "stackName": "Ages of history",
+   "traps": [
+    [
+     "IRON",
+     "STONE"
+    ],
+    [
+     "SPACE",
+     "MAN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 31,
+   "stackName": "Feudal ranks (by sound)",
+   "traps": [
+    [
+     "SURF",
+     "CLUB"
+    ],
+    [
+     "FOOT",
+     "BOARD"
+    ],
+    [
+     "CLUB",
+     "FOOT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 32,
+   "stackName": "Levels of the body",
+   "traps": [
+    [
+     "PRISON",
+     "CELL"
+    ],
+    [
+     "TISSUE",
+     "DONOR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 33,
+   "stackName": "Numbers",
+   "traps": [],
+   "exempt": "straddle: the hidden ladder is the hard part"
+  },
+  {
+   "puzzle": 34,
+   "stackName": "Bowling",
+   "traps": [
+    [
+     "TIME",
+     "OUT"
+    ],
+    [
+     "OUT",
+     "COLD"
+    ],
+    [
+     "RAIN",
+     "OUT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 35,
+   "stackName": "Faces on U.S. bills",
+   "traps": [
+    [
+     "JACKSON",
+     "STATE"
+    ],
+    [
+     "JEFFERSON",
+     "MEMORIAL"
+    ]
+   ]
+  },
+  {
+   "puzzle": 36,
+   "stackName": "Hail sizes",
+   "traps": [
+    [
+     "BASEBALL",
+     "CLUB"
+    ],
+    [
+     "BASEBALL",
+     "BAT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 37,
+   "stackName": "Bodies of water (scrambled)",
+   "traps": [
+    [
+     "GAS",
+     "FIELD"
+    ],
+    [
+     "FIELD",
+     "TRIP"
+    ]
+   ]
+  },
+  {
+   "puzzle": 38,
+   "stackName": "How music was sold",
+   "traps": [
+    [
+     "TAPE",
+     "PLAYER"
+    ],
+    [
+     "DISC",
+     "PLAYER"
+    ]
+   ]
+  },
+  {
+   "puzzle": 39,
+   "stackName": "Lengths",
+   "traps": [
+    [
+     "MOUSE",
+     "TRAP"
+    ]
+   ]
+  },
+  {
+   "puzzle": 40,
+   "stackName": "Singing voices",
+   "traps": [
+    [
+     "ALTO",
+     "SAX"
+    ],
+    [
+     "SOPRANO",
+     "SAX"
+    ],
+    [
+     "BASS",
+     "SAX"
+    ]
+   ]
+  },
+  {
+   "puzzle": 41,
+   "stackName": "Numbers",
+   "traps": [
+    [
+     "ZIP",
+     "LINE"
+    ],
+    [
+     "LINE",
+     "OUT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 42,
+   "stackName": "College degrees",
+   "traps": [
+    [
+     "HOUSE",
+     "PARTY"
+    ],
+    [
+     "HOUSE",
+     "DOCTOR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 43,
+   "stackName": "The body, floor to crown",
+   "traps": [
+    [
+     "SHIP",
+     "WHEEL"
+    ],
+    [
+     "WHEEL",
+     "CHAIR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 44,
+   "stackName": "Money (slang)",
+   "traps": [
+    [
+     "BABY",
+     "TEETH"
+    ],
+    [
+     "PRETTY",
+     "BABY"
+    ]
+   ]
+  },
+  {
+   "puzzle": 45,
+   "stackName": "Inventions by year",
+   "traps": [],
+   "lures": [
+    [
+     "EDISON",
+     "TELEPHONE"
+    ],
+    [
+     "BELL",
+     "PHONOGRAPH"
+    ]
+   ]
+  },
+  {
+   "puzzle": 46,
+   "stackName": "American history",
+   "traps": [
+    [
+     "CIVIL",
+     "WAR"
+    ],
+    [
+     "GREAT",
+     "WAR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 47,
+   "stackName": "Field to loaf (by sound)",
+   "traps": [
+    [
+     "LONG",
+     "JOHN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 48,
+   "stackName": "How high they travel",
+   "traps": [
+    [
+     "ATTACK",
+     "SUBMARINE"
+    ],
+    [
+     "ATTACK",
+     "JET"
+    ]
+   ]
+  },
+  {
+   "puzzle": 49,
+   "stackName": "Numbers",
+   "traps": [
+    [
+     "DEAD",
+     "MONEY"
+    ],
+    [
+     "DEAD",
+     "TREE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 50,
+   "stackName": "Lengths of time",
+   "traps": [
+    [
+     "WEEK",
+     "NIGHT"
+    ],
+    [
+     "OVER",
+     "TIME"
+    ],
+    [
+     "NIGHT",
+     "TIME"
+    ],
+    [
+     "BEAT",
+     "TIME"
+    ]
+   ]
+  },
+  {
+   "puzzle": 51,
+   "stackName": "Oceans",
+   "traps": [
+    [
+     "SOUTH",
+     "ATLANTIC"
+    ],
+    [
+     "SOUTH",
+     "INDIAN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 52,
+   "stackName": "Number of legs",
+   "traps": [
+    [
+     "🏠",
+     "🪰"
+    ],
+    [
+     "🏠",
+     "🕷️"
+    ]
+   ]
+  },
+  {
+   "puzzle": 53,
+   "stackName": "Computer storage",
+   "traps": [
+    [
+     "MAIL",
+     "BAG"
+    ],
+    [
+     "MAIL",
+     "BOMB"
+    ]
+   ]
+  },
+  {
+   "puzzle": 54,
+   "stackName": "Famous documents",
+   "traps": [
+    [
+     "DAY",
+     "DREAM"
+    ],
+    [
+     "DAY",
+     "JOB"
+    ]
+   ]
+  }
+ ]
+}

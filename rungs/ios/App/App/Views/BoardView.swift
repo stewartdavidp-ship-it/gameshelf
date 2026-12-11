@@ -88,7 +88,7 @@ struct LadderView: View {
                 }
                 .padding(.horizontal, 30)
                 .overlay(alignment: .trailing) {
-                    if let mark, !lit {
+                    if let mark, !lit, mark || g.over {
                         Image(systemName: mark ? "checkmark" : "xmark")
                             .font(.system(size: 14, weight: .heavy))
                             .foregroundStyle(mark ? Theme.goodText : Theme.badText)
@@ -111,6 +111,24 @@ struct LadderView: View {
                 if i < g.filledCount - 1 { Button("Move up") { model.move(i, to: i + 1) } }
                 if i > 0 { Button("Move down") { model.move(i, to: i - 1) } }
                 Button("Take apart") { model.takeApart(i) }
+            }
+            .overlay(alignment: .trailing) {
+                // A cracked rung shows a ✕ to take it apart, so nobody has to know about the sideways swipe.
+                if mark == false, !lit, !g.over, !model.busy, !lifted {
+                    Button { model.takeApart(i) } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .heavy))
+                            .foregroundStyle(Theme.badText)
+                            .frame(width: 30, height: 30)
+                            .background(.black.opacity(0.28), in: Circle())
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .padding(.trailing, 3)
+                    .transition(.opacity)
+                    .accessibilityLabel("Take apart " + pair.map { g.puzzle.word($0) }.joined(separator: " "))
+                    .accessibilityIdentifier("take-apart-\(i)")
+                }
             }
         } else {
             let next = g.rungs.firstIndex(where: { $0 == nil }) == i && !g.over

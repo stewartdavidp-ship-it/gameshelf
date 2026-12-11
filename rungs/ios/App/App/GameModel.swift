@@ -264,7 +264,8 @@ final class GameModel: ObservableObject {
                 note = "All four pairs hold. \(result.inPlace) of 4 \(result.inPlace == 1 ? "is" : "are") on the right rung."
                 if game.canGuessLadder { showLadderQuestion = true }
             } else {
-                note = n == 0 ? "No pair holds yet. Try new partners." : "\(n) of 4 pairs hold. The words on cracked rungs belong with each other."
+                note = n == 0 ? "No pair holds yet. Tap ✕ or swipe a rung sideways to take it apart."
+                    : "\(n) of 4 pairs hold. Cracked rungs belong with each other: tap ✕ or swipe sideways to take one apart."
             }
             persist()
         }

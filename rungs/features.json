@@ -15,7 +15,8 @@
     ]
   },
   "rules_check": [
-    "node rungs/tools/gen-puzzles.mjs --check"
+    "node rungs/tools/gen-puzzles.mjs --check",
+    "node rungs/tools/check-puzzles.mjs"
   ],
   "features": [
     {
@@ -85,7 +86,7 @@
     },
     {
       "id": "remove-rung",
-      "what": "Take a rung apart so its words go back (website: Remove; phones: swipe it sideways)",
+      "what": "Take a rung apart so its words go back (website: Remove; phones: swipe it sideways; iPhone also shows a ✕ on each cracked rung after a climb, and the note says how)",
       "web": {
         "state": "has"
       },
@@ -93,7 +94,9 @@
         "state": "has"
       },
       "android": {
-        "state": "has"
+        "state": "behind",
+        "since": "2026-12-11",
+        "note": "Swipe only: no ✕ on cracked rungs, and the note doesn't say how yet (iPhone added both in PR 114)"
       }
     },
     {
