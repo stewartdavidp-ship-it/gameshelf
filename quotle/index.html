@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-    <meta name="version" content="1.5.15">
+    <meta name="version" content="1.5.16">
     <title>Quotle - Daily Quote Puzzle</title>
     
     <!-- Early initialization: Set defaults and apply dark mode BEFORE any CSS renders -->
@@ -32,6 +32,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Quotle">
+    <!-- Safari on iPhone shows its own "Get / Open" banner for the App Store app -->
+    <meta name="apple-itunes-app" content="app-id=6845327835">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     
     <!-- SEO Meta Tags -->
@@ -2812,6 +2814,11 @@
             background: #e8765f;
         }
         
+        /* Download on the App Store (Apple's own badge, unchanged; 40px tall, clear space around it) */
+        .gs-app-badge { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 18px auto 6px; padding: 10px; }
+        .gs-app-badge span { font-size: 0.9rem; font-weight: 600; opacity: 0.85; }
+        .gs-app-badge img { display: block; height: 40px; width: auto; }
+
         /* More Games Component - Quotle themed */
         .more-games-prominent {
             margin-top: 18px;
@@ -3631,7 +3638,7 @@
                     <p><strong>Quote #:</strong> <span id="current-quote-number">Loading...</span></p>
                     <p><strong>Total Quotes:</strong> 365</p>
                     <p><strong>Days Live:</strong> <span id="days-since-launch">Loading...</span></p>
-                    <p><strong>Version:</strong> v1.5.15</p>
+                    <p><strong>Version:</strong> v1.5.16</p>
                 </div>
                 <p style="margin-top: 10px; font-size: 0.85rem; color: var(--slate); line-height: 1.5;">
                     A daily quote guessing game featuring wisdom from ancient philosophers to modern thinkers - spanning over 2,500 years of human thought.
@@ -13427,13 +13434,26 @@ const allQuotes = [
             return Object.values(GS_ORIGINALS).filter(g => g.id !== CURRENT_GAME_ID);
         }
         
+        // The game's iPhone app on the App Store, shown above More from Game Shelf.
+        // Not shown on Android phones, which can't install it.
+        const APP_STORE_URL = 'https://apps.apple.com/app/id6845327835';
+        function renderAppBadge() {
+            if (/Android/i.test(navigator.userAgent)) return '';
+            return `
+                <div class="gs-app-badge">
+                    <span>Play Quotle on iPhone</span>
+                    <a href="${APP_STORE_URL}" target="_blank" rel="noopener"><img src="/images/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>
+                </div>
+            `;
+        }
+
         function renderMoreGames() {
             const otherGames = getOtherGames();
             const isFirstTime = isFirstTimeMoreGames();
             
             if (isFirstTime) {
                 markMoreGamesShown();
-                return `
+                return renderAppBadge() + `
                     <div class="more-games-prominent">
                         <h4>🎮 More from Game Shelf</h4>
                         <div class="more-games-grid">
@@ -13448,7 +13468,7 @@ const allQuotes = [
                     </div>
                 `;
             } else {
-                return `
+                return renderAppBadge() + `
                     <div class="more-games-subtle">
                         More games: ${otherGames.map(g => 
                             `<a href="${g.url}">${g.icon} ${g.name}</a>`

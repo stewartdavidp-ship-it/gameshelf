@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.0.33">
+    <meta name="version" content="1.0.34">
     <title>Word Boxing 🥊</title>
     <!-- Version 1.0.22 -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥊</text></svg>">
@@ -16,6 +16,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Word Boxing">
+    <!-- Safari on iPhone shows its own "Get / Open" banner for the App Store app -->
+    <meta name="apple-itunes-app" content="app-id=6845359416">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     
     <link href="https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
@@ -2995,6 +2997,11 @@
             50% { opacity: 0.5; }
         }
         
+        /* Download on the App Store (Apple's own badge, unchanged; 40px tall, clear space around it) */
+        .gs-app-badge { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 18px auto 6px; padding: 10px; }
+        .gs-app-badge span { font-size: 0.9rem; font-weight: 600; opacity: 0.85; }
+        .gs-app-badge img { display: block; height: 40px; width: auto; }
+
         /* More Games Component - Word Boxing red/blue/gold themed */
         .more-games-prominent {
             margin-top: 20px;
@@ -3756,7 +3763,7 @@
 
             <!-- 6. GAME INFO -->
             <div class="settings-version">
-                Word Boxing v1.0.33<br>
+                Word Boxing v1.0.34<br>
                 <span style="font-size: 0.7rem;">© 2026 RB Games</span>
             </div>
         </div>
@@ -3859,7 +3866,7 @@
         </div>
     </div>
 
-    <div class="version">v1.0.33 &bull; Word Boxing</div>
+    <div class="version">v1.0.34 &bull; Word Boxing</div>
 
     <script>
         // ============ GAME SHELF INTEGRATION MODULE v1.0.13 ============
@@ -8302,13 +8309,26 @@
             return Object.values(GS_ORIGINALS).filter(g => g.id !== CURRENT_GAME_ID);
         }
         
+        // The game's iPhone app on the App Store, shown above More from Game Shelf.
+        // Not shown on Android phones, which can't install it.
+        const APP_STORE_URL = 'https://apps.apple.com/app/id6845359416';
+        function renderAppBadge() {
+            if (/Android/i.test(navigator.userAgent)) return '';
+            return `
+                <div class="gs-app-badge">
+                    <span>Play Word Boxing on iPhone</span>
+                    <a href="${APP_STORE_URL}" target="_blank" rel="noopener"><img src="/images/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>
+                </div>
+            `;
+        }
+
         function renderMoreGames() {
             const otherGames = getOtherGames();
             const isFirstTime = isFirstTimeMoreGames();
             
             if (isFirstTime) {
                 markMoreGamesShown();
-                return `
+                return renderAppBadge() + `
                     <div class="more-games-prominent">
                         <h4>🎮 More from Game Shelf</h4>
                         <div class="more-games-grid">
@@ -8323,7 +8343,7 @@
                     </div>
                 `;
             } else {
-                return `
+                return renderAppBadge() + `
                     <div class="more-games-subtle">
                         More games: ${otherGames.map(g => 
                             `<a href="${g.url}">${g.icon} ${g.name}</a>`
@@ -9509,7 +9529,7 @@ wordboxing.com`;
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
-            console.log('Word Boxing v1.0.33 - Network-first SW for auto-updates');
+            console.log('Word Boxing v1.0.34 - Network-first SW for auto-updates');
             console.log('Device ID:', deviceId);
             console.log('Firebase ready:', isFirebaseReady);
 
