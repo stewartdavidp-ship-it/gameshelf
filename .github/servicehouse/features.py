@@ -467,6 +467,7 @@ def workflow_text(cwd=".", found=None, public=None):
                 full = _full(top, g)
                 triggers.add(full + "**" if full.endswith("/") or not full else full)
     triggers.add(COPY)
+    triggers.add(VOCAB_COPY)
     triggers.add(WORKFLOW)
     if public:
         when = ("# Runs on every pull request: the repository is public, so GitHub's runners cost nothing, and with no per-game\n"
