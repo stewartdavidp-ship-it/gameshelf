@@ -13,7 +13,8 @@
     ]
   },
   "rules_check": [
-    "node rungs/ios/tools/gen-puzzles.mjs --check"
+    "node rungs/ios/tools/gen-puzzles.mjs --check",
+    "node rungs/tools/check-puzzles.mjs"
   ],
   "features": [
     {
