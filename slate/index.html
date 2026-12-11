@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.0.29">
+    <meta name="version" content="1.0.30">
     <title>Slate - Daily Word Challenge</title>
     
     <!-- PWA Support -->
@@ -14,6 +14,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Slate">
+    <!-- Safari on iPhone shows its own "Get / Open" banner for the App Store app -->
+    <meta name="apple-itunes-app" content="app-id=6845263993">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📝</text></svg>">
     
@@ -1565,6 +1567,11 @@
             display: none;
         }
         
+        /* Download on the App Store (Apple's own badge, unchanged; 40px tall, clear space around it) */
+        .gs-app-badge { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 18px auto 6px; padding: 10px; }
+        .gs-app-badge span { font-size: 0.9rem; font-weight: 600; opacity: 0.85; }
+        .gs-app-badge img { display: block; height: 40px; width: auto; }
+
         /* More Games Component - Slate chalkboard themed */
         .more-games-prominent {
             margin-top: 20px;
@@ -2312,7 +2319,7 @@
             <!-- 7. GAME INFO -->
             <h3>ℹ️ Game Info</h3>
             <p><strong>Puzzle:</strong> <span id="puzzle-date">Daily</span></p>
-            <p><strong>Version:</strong> v1.0.29</p>
+            <p><strong>Version:</strong> v1.0.30</p>
             <p style="font-size: 0.85rem; color: #a8b896; margin-top: 8px;">A daily word puzzle game. New words every day at midnight!</p>
             
             <!-- 8. DATA -->
@@ -4524,13 +4531,26 @@
             return Object.values(GS_ORIGINALS).filter(g => g.id !== CURRENT_GAME_ID);
         }
         
+        // The game's iPhone app on the App Store, shown above More from Game Shelf.
+        // Not shown on Android phones, which can't install it.
+        const APP_STORE_URL = 'https://apps.apple.com/app/id6845263993';
+        function renderAppBadge() {
+            if (/Android/i.test(navigator.userAgent)) return '';
+            return `
+                <div class="gs-app-badge">
+                    <span>Play Slate on iPhone</span>
+                    <a href="${APP_STORE_URL}" target="_blank" rel="noopener"><img src="/images/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>
+                </div>
+            `;
+        }
+
         function renderMoreGames() {
             const otherGames = getOtherGames();
             const isFirstTime = isFirstTimeMoreGames();
             
             if (isFirstTime) {
                 markMoreGamesShown();
-                return `
+                return renderAppBadge() + `
                     <div class="more-games-prominent">
                         <h4>🎮 More from Game Shelf</h4>
                         <div class="more-games-grid">
@@ -4545,7 +4565,7 @@
                     </div>
                 `;
             } else {
-                return `
+                return renderAppBadge() + `
                     <div class="more-games-subtle">
                         More games: ${otherGames.map(g => 
                             `<a href="${g.url}">${g.icon} ${g.name}</a>`
