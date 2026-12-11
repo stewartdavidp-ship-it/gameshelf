@@ -224,6 +224,17 @@ final class TapTest: XCTestCase {
             if n == 1 {
                 waitUntil("the climb marks each rung") { (self.any("rung-0").value as? String ?? "") != "" }
                 snap("5-marked")
+                // A cracked rung shows a ✕, and the note says how to take it apart. The ✕ sends its words back.
+                let x = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'take-apart-'")).firstMatch
+                XCTAssertTrue(x.waitForExistence(timeout: 8), "a cracked rung shows its ✕")
+                XCTAssertTrue(any("note").label.contains("✕"), "the note says how to take a rung apart: \(any("note").label)")
+                tap(x, "✕ on a cracked rung")
+                waitUntil("its two words are back in the pool") { self.poolWords.allElementsBoundByIndex.filter { $0.isHittable }.count == 2 }
+                XCTAssertFalse(any("climb").isEnabled, "Climb waits for four rungs again")
+                let back = poolWords.allElementsBoundByIndex.filter { $0.isHittable }
+                tap(back[0], "word \(back[0].identifier)")
+                tap(back[1], "word \(back[1].identifier)")
+                waitUntil("the pair is back on the ladder") { self.any("rung-3").exists }
             }
         }
         // The results sheet appears by itself at the end.
