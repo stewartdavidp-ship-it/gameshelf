@@ -858,6 +858,1485 @@
      "JOB"
     ]
    ]
+  },
+  {
+   "puzzle": 55,
+   "stackName": "Chess pieces by value",
+   "traps": [
+    [
+     "DRAMA",
+     "KING"
+    ],
+    [
+     "WHITE",
+     "QUEEN"
+    ],
+    [
+     "WHITE",
+     "KING"
+    ]
+   ]
+  },
+  {
+   "puzzle": 56,
+   "stackName": "Days of the week",
+   "traps": [
+    [
+     "BLACK",
+     "MONDAY"
+    ],
+    [
+     "FRIDAY",
+     "NIGHT"
+    ],
+    [
+     "MONDAY",
+     "NIGHT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 57,
+   "stackName": "A plant's life",
+   "traps": [
+    [
+     "FLOWER",
+     "BUD"
+    ],
+    [
+     "FLY",
+     "GIRL"
+    ]
+   ]
+  },
+  {
+   "puzzle": 58,
+   "stackName": "Temperature",
+   "traps": [
+    [
+     "COLD",
+     "FRONT"
+    ],
+    [
+     "HOT",
+     "HEAD"
+    ]
+   ]
+  },
+  {
+   "puzzle": 59,
+   "stackName": "U.S. time zones, west to east",
+   "traps": [
+    [
+     "PAPER",
+     "TARGET"
+    ]
+   ]
+  },
+  {
+   "puzzle": 60,
+   "stackName": "How much they hold",
+   "traps": [
+    [
+     "GUN",
+     "BARREL"
+    ],
+    [
+     "CAKE",
+     "ROLL"
+    ],
+    [
+     "SHOT",
+     "LIST"
+    ]
+   ]
+  },
+  {
+   "puzzle": 61,
+   "stackName": "Group sizes",
+   "traps": [
+    [
+     "PIANO",
+     "SOLO"
+    ],
+    [
+     "PIANO",
+     "DUO"
+    ],
+    [
+     "PIANO",
+     "QUARTET"
+    ]
+   ]
+  },
+  {
+   "puzzle": 62,
+   "stackName": "Coffee cup sizes",
+   "traps": [
+    [
+     "TALL",
+     "LATTE"
+    ],
+    [
+     "SHORT",
+     "LATTE"
+    ],
+    [
+     "GRANDE",
+     "LATTE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 63,
+   "stackName": "Egg sizes",
+   "traps": [
+    [
+     "SMALL",
+     "PRINT"
+    ],
+    [
+     "RARE",
+     "PRINT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 64,
+   "stackName": "Dimensions, none to three",
+   "traps": [
+    [
+     "LINE",
+     "DANCE"
+    ],
+    [
+     "ICE",
+     "DANCE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 65,
+   "stackName": "High school years",
+   "traps": [
+    [
+     "JUNIOR",
+     "YEAR"
+    ],
+    [
+     "SENIOR",
+     "YEAR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 66,
+   "stackName": "Levels of government",
+   "traps": [
+    [
+     "STATE",
+     "FAIR"
+    ],
+    [
+     "FEDERAL",
+     "STATE"
+    ],
+    [
+     "CITY",
+     "STATE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 67,
+   "stackName": "Units of time",
+   "traps": [
+    [
+     "LAST",
+     "DAY"
+    ],
+    [
+     "HAPPY",
+     "DAY"
+    ],
+    [
+     "LAST",
+     "HOUR"
+    ],
+    [
+     "LAST",
+     "SECOND"
+    ]
+   ]
+  },
+  {
+   "puzzle": 68,
+   "stackName": "Homes, smallest to biggest",
+   "traps": [
+    [
+     "HAUNTED",
+     "HOUSE"
+    ],
+    [
+     "PIZZA",
+     "HOUSE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 69,
+   "stackName": "Meals of the day",
+   "traps": [
+    [
+     "POWER",
+     "BREAKFAST"
+    ],
+    [
+     "SUNDAY",
+     "DINNER"
+    ]
+   ]
+  },
+  {
+   "puzzle": 70,
+   "stackName": "The Greek alphabet",
+   "traps": [
+    [
+     "ALPHA",
+     "RAY"
+    ],
+    [
+     "BETA",
+     "RAY"
+    ],
+    [
+     "BETA",
+     "DOG"
+    ]
+   ]
+  },
+  {
+   "puzzle": 71,
+   "stackName": "The radio alphabet",
+   "traps": [
+    [
+     "CART",
+     "HORSE"
+    ],
+    [
+     "CHAMBER",
+     "MAID"
+    ]
+   ]
+  },
+  {
+   "puzzle": 72,
+   "stackName": "Baseball hits",
+   "traps": [
+    [
+     "DOUBLE",
+     "BED"
+    ],
+    [
+     "DOUBLE",
+     "THREAT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 73,
+   "stackName": "Playing cards",
+   "traps": [
+    [
+     "QUEEN",
+     "SIZE"
+    ],
+    [
+     "SIZE",
+     "TEN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 74,
+   "stackName": "Famous paintings by year",
+   "traps": [],
+   "lures": [
+    [
+     "VAN GOGH",
+     "THE SCREAM"
+    ],
+    [
+     "MUNCH",
+     "STARRY NIGHT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 75,
+   "stackName": "Metals by atomic number",
+   "traps": [
+    [
+     "FRENCH",
+     "BREAKFAST"
+    ]
+   ]
+  },
+  {
+   "puzzle": 76,
+   "stackName": "Players per side",
+   "traps": [
+    [
+     "HOCKEY",
+     "GLOVE"
+    ],
+    [
+     "BASEBALL",
+     "FIELD"
+    ],
+    [
+     "HOCKEY",
+     "FIELD"
+    ]
+   ]
+  },
+  {
+   "puzzle": 77,
+   "stackName": "Elements by atomic number",
+   "traps": [
+    [
+     "RING",
+     "ROAD"
+    ]
+   ]
+  },
+  {
+   "puzzle": 78,
+   "stackName": "Birds by size (hidden)",
+   "traps": [
+    [
+     "MONKEY",
+     "KING"
+    ]
+   ]
+  },
+  {
+   "puzzle": 79,
+   "stackName": "Writing, small to big",
+   "traps": [
+    [
+     "LOVE",
+     "LIFE"
+    ],
+    [
+     "NEW",
+     "LIFE"
+    ],
+    [
+     "NEW",
+     "WORD"
+    ]
+   ]
+  },
+  {
+   "puzzle": 80,
+   "stackName": "Ski slopes, easiest first",
+   "traps": [
+    [
+     "BLACK",
+     "BEANS"
+    ],
+    [
+     "BLACK",
+     "JEANS"
+    ]
+   ]
+  },
+  {
+   "puzzle": 81,
+   "stackName": "A play, small to big",
+   "traps": [
+    [
+     "SCENERY",
+     "CHANGE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 82,
+   "stackName": "Poker hands",
+   "traps": [
+    [
+     "STRAIGHT",
+     "FLUSH"
+    ],
+    [
+     "ROYAL",
+     "FLUSH"
+    ],
+    [
+     "STRAIGHT",
+     "OUT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 83,
+   "stackName": "Bands by debut (by sound)",
+   "traps": [
+    [
+     "CANDY",
+     "BARS"
+    ]
+   ]
+  },
+  {
+   "puzzle": 84,
+   "stackName": "Video game difficulty",
+   "traps": [
+    [
+     "NEW",
+     "MONEY"
+    ],
+    [
+     "HARD",
+     "MONEY"
+    ]
+   ]
+  },
+  {
+   "puzzle": 85,
+   "stackName": "TV hits by debut year",
+   "traps": [
+    [
+     "BAD",
+     "DAYS"
+    ],
+    [
+     "BAD",
+     "THINGS"
+    ],
+    [
+     "HAPPY",
+     "FAMILY"
+    ]
+   ]
+  },
+  {
+   "puzzle": 86,
+   "stackName": "Star Wars films in order",
+   "traps": [
+    [
+     "STATE",
+     "TAX"
+    ],
+    [
+     "DIAMOND",
+     "STATE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 87,
+   "stackName": "Making a movie, in order",
+   "traps": [
+    [
+     "HIGH",
+     "SPEED"
+    ]
+   ]
+  },
+  {
+   "puzzle": 88,
+   "stackName": "Theater levels, bottom up",
+   "traps": [
+    [
+     "ORCHESTRA",
+     "PIT"
+    ],
+    [
+     "ORCHESTRA",
+     "FLOOR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 89,
+   "stackName": "Composers by birth year",
+   "traps": [
+    [
+     "GUILTY",
+     "PARTY"
+    ]
+   ]
+  },
+  {
+   "puzzle": 90,
+   "stackName": "Concert venues, smallest first",
+   "traps": [
+    [
+     "FOOTBALL",
+     "STADIUM"
+    ],
+    [
+     "FOOTBALL",
+     "CLUB"
+    ]
+   ]
+  },
+  {
+   "puzzle": 91,
+   "stackName": "Teams by founding year (by sound)",
+   "traps": [
+    [
+     "KNEE",
+     "HIGH"
+    ],
+    [
+     "HIGH",
+     "PAY"
+    ]
+   ]
+  },
+  {
+   "puzzle": 92,
+   "stackName": "TV, small to big",
+   "traps": [
+    [
+     "PILOT",
+     "SEASON"
+    ],
+    [
+     "CRIME",
+     "SERIES"
+    ],
+    [
+     "OPEN",
+     "WORLD"
+    ]
+   ]
+  },
+  {
+   "puzzle": 93,
+   "stackName": "Sports numbers in disguise",
+   "traps": [
+    [
+     "DOUBLE",
+     "DOWN"
+    ],
+    [
+     "TRICK",
+     "PLAY"
+    ],
+    [
+     "PLAY",
+     "DOWN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 94,
+   "stackName": "Strings on the instrument",
+   "traps": [
+    [
+     "AIR",
+     "MAN"
+    ],
+    [
+     "BOW",
+     "MAN"
+    ],
+    [
+     "GUITAR",
+     "MAN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 95,
+   "stackName": "Rounds of a tournament (hidden)",
+   "traps": [
+    [
+     "POLICE",
+     "CODE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 96,
+   "stackName": "Running races, shortest first",
+   "traps": [
+    [
+     "SOUND",
+     "BOARD"
+    ],
+    [
+     "MARKER",
+     "BOARD"
+    ],
+    [
+     "ULTRA",
+     "MARATHON"
+    ]
+   ]
+  },
+  {
+   "puzzle": 97,
+   "stackName": "Music styles by decade",
+   "traps": [
+    [
+     "CHICKEN",
+     "OUT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 98,
+   "stackName": "The Twelve Days of Christmas",
+   "traps": [
+    [
+     "OLD",
+     "BOY"
+    ],
+    [
+     "PARTY",
+     "BOY"
+    ]
+   ]
+  },
+  {
+   "puzzle": 99,
+   "stackName": "Video games by year (by sound)",
+   "traps": [
+    [
+     "LAST",
+     "CALL"
+    ],
+    [
+     "LAST",
+     "HOURS"
+    ]
+   ]
+  },
+  {
+   "puzzle": 100,
+   "stackName": "The baseball season, in order",
+   "traps": [
+    [
+     "NIGHT",
+     "CLASS"
+    ],
+    [
+     "FREE",
+     "WORLD"
+    ]
+   ]
+  },
+  {
+   "puzzle": 101,
+   "stackName": "James Bond films by year",
+   "traps": [],
+   "lures": [
+    [
+     "CONNERY",
+     "GOLDENEYE"
+    ],
+    [
+     "BROSNAN",
+     "GOLDFINGER"
+    ],
+    [
+     "MOORE",
+     "GOLDENEYE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 102,
+   "stackName": "One, Two, Buckle My Shoe",
+   "traps": [
+    [
+     "OPEN",
+     "HOUSE"
+    ],
+    [
+     "CHOP",
+     "HOUSE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 103,
+   "stackName": "Playing surfaces, smallest first",
+   "traps": [
+    [
+     "VEGETABLE",
+     "WRAP"
+    ]
+   ]
+  },
+  {
+   "puzzle": 104,
+   "stackName": "Pixar films by year",
+   "traps": [
+    [
+     "TOY",
+     "CARS"
+    ],
+    [
+     "BOX",
+     "CARS"
+    ]
+   ]
+  },
+  {
+   "puzzle": 105,
+   "stackName": "Temperatures in °F",
+   "traps": [
+    [
+     "RAIN",
+     "WATER"
+    ],
+    [
+     "FREEZING",
+     "WATER"
+    ]
+   ]
+  },
+  {
+   "puzzle": 106,
+   "stackName": "Sea level to summit (by sound)",
+   "traps": [
+    [
+     "PLANE",
+     "TREE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 107,
+   "stackName": "Cosmic scale",
+   "traps": [
+    [
+     "DWARF",
+     "PLANET"
+    ],
+    [
+     "DWARF",
+     "STAR"
+    ],
+    [
+     "MISS",
+     "EARTH"
+    ],
+    [
+     "EARTH",
+     "STAR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 108,
+   "stackName": "Explorers' firsts, by year",
+   "traps": [],
+   "lures": [
+    [
+     "COLUMBUS",
+     "CHINA"
+    ],
+    [
+     "MARCO POLO",
+     "SOUTH POLE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 109,
+   "stackName": "Plants, shortest first",
+   "traps": [
+    [
+     "TREE",
+     "ROOTS"
+    ],
+    [
+     "PALM",
+     "PILOT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 110,
+   "stackName": "Body parts, from the floor up (hidden)",
+   "traps": [
+    [
+     "SPACE",
+     "TIME"
+    ]
+   ]
+  },
+  {
+   "puzzle": 111,
+   "stackName": "Eras of history, oldest first",
+   "traps": [
+    [
+     "ROMAN",
+     "TIMES"
+    ],
+    [
+     "INDUSTRIAL",
+     "EMPIRE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 112,
+   "stackName": "Compass bearings (scrambled)",
+   "traps": [
+    [
+     "BACK",
+     "OUT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 113,
+   "stackName": "Arm parts, smallest first",
+   "traps": [
+    [
+     "FINGER",
+     "NAIL"
+    ],
+    [
+     "HAND",
+     "PRINT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 114,
+   "stackName": "Germs to stars (hidden)",
+   "traps": [
+    [
+     "GERMAN",
+     "MUSTARD"
+    ],
+    [
+     "MUSTARD",
+     "GREEN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 115,
+   "stackName": "States of matter, coldest first",
+   "traps": [
+    [
+     "SOLID",
+     "GOLD"
+    ],
+    [
+     "LIQUID",
+     "GAS"
+    ]
+   ]
+  },
+  {
+   "puzzle": 116,
+   "stackName": "Scientific discoveries, by year",
+   "traps": [],
+   "lures": [
+    [
+     "CURIE",
+     "PENICILLIN"
+    ],
+    [
+     "FLEMING",
+     "RADIUM"
+    ]
+   ]
+  },
+  {
+   "puzzle": 117,
+   "stackName": "Teeth, in the order you get them",
+   "traps": [
+    [
+     "BABY",
+     "TOOTH"
+    ],
+    [
+     "FALSE",
+     "TOOTH"
+    ],
+    [
+     "PERMANENT",
+     "TOOTH"
+    ]
+   ]
+  },
+  {
+   "puzzle": 118,
+   "stackName": "Building blocks of the body (by sound)",
+   "traps": [
+    [
+     "BLUE",
+     "JEAN"
+    ],
+    [
+     "BLUE",
+     "JACKET"
+    ]
+   ]
+  },
+  {
+   "puzzle": 119,
+   "stackName": "Army units by size",
+   "traps": [
+    [
+     "COMPANY",
+     "CAR"
+    ],
+    [
+     "ARMY",
+     "DIVISION"
+    ],
+    [
+     "ARMY",
+     "TOWN"
+    ],
+    [
+     "TOWN",
+     "CAR"
+    ]
+   ]
+  },
+  {
+   "puzzle": 120,
+   "stackName": "Weapons through history (hidden)",
+   "traps": [
+    [
+     "BEACH",
+     "TENNIS"
+    ]
+   ]
+  },
+  {
+   "puzzle": 121,
+   "stackName": "Water flow, smallest first",
+   "traps": [
+    [
+     "DOWN",
+     "STREAM"
+    ],
+    [
+     "DOWN",
+     "LIGHT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 122,
+   "stackName": "Ages of life (hidden)",
+   "traps": [
+    [
+     "KIDNEY",
+     "PIE"
+    ],
+    [
+     "BEAN",
+     "PIE"
+    ],
+    [
+     "LIGHT",
+     "MINUTES"
+    ]
+   ]
+  },
+  {
+   "puzzle": 123,
+   "stackName": "Life on Earth, oldest first",
+   "traps": [
+    [
+     "BIRD",
+     "EGG"
+    ],
+    [
+     "FISH",
+     "EGG"
+    ],
+    [
+     "EARLY",
+     "HUMAN"
+    ],
+    [
+     "HUMAN",
+     "EGG"
+    ],
+    [
+     "DINOSAUR",
+     "BIRD"
+    ]
+   ]
+  },
+  {
+   "puzzle": 124,
+   "stackName": "Firsts in flight, by year",
+   "traps": [],
+   "lures": [
+    [
+     "ARMSTRONG",
+     "SPACE"
+    ],
+    [
+     "GAGARIN",
+     "MOON"
+    ]
+   ]
+  },
+  {
+   "puzzle": 125,
+   "stackName": "Continents by size",
+   "traps": [
+    [
+     "ASIAN",
+     "ELEPHANT"
+    ],
+    [
+     "AFRICAN",
+     "UNION"
+    ]
+   ]
+  },
+  {
+   "puzzle": 126,
+   "stackName": "Dust to mountains (hidden)",
+   "traps": [
+    [
+     "SERVICE",
+     "ROAD"
+    ],
+    [
+     "ROCKY",
+     "ISLAND"
+    ]
+   ]
+  },
+  {
+   "puzzle": 127,
+   "stackName": "Fire, smallest first",
+   "traps": [
+    [
+     "OLD",
+     "SONG"
+    ],
+    [
+     "DISCO",
+     "SONG"
+    ]
+   ]
+  },
+  {
+   "puzzle": 128,
+   "stackName": "A baby's milestones (hidden)",
+   "traps": [
+    [
+     "TRANSIT",
+     "TIME"
+    ]
+   ]
+  },
+  {
+   "puzzle": 129,
+   "stackName": "Cats by size",
+   "traps": [
+    [
+     "TIGER",
+     "KING"
+    ],
+    [
+     "SNOW",
+     "CAT"
+    ],
+    [
+     "TIGER",
+     "CAT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 130,
+   "stackName": "Bed sizes",
+   "traps": [
+    [
+     "TWIN",
+     "BED"
+    ],
+    [
+     "QUEEN",
+     "BED"
+    ]
+   ]
+  },
+  {
+   "puzzle": 131,
+   "stackName": "Ways across water, slowest first (by sound)",
+   "traps": [
+    [
+     "FISH",
+     "TALE"
+    ],
+    [
+     "FISH",
+     "BAKE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 132,
+   "stackName": "USDA beef grades",
+   "traps": [
+    [
+     "PRIME",
+     "TIME"
+    ],
+    [
+     "PRIME",
+     "CUT"
+    ],
+    [
+     "ALL",
+     "TIME"
+    ]
+   ]
+  },
+  {
+   "puzzle": 133,
+   "stackName": "Vehicles by size (hidden)",
+   "traps": [
+    [
+     "BEAN",
+     "PATCH"
+    ],
+    [
+     "MONKEY",
+     "PATCH"
+    ]
+   ]
+  },
+  {
+   "puzzle": 134,
+   "stackName": "Laundry day, in order",
+   "traps": [
+    [
+     "SPIN",
+     "DRY"
+    ],
+    [
+     "DRY",
+     "OFF"
+    ],
+    [
+     "WASH",
+     "OFF"
+    ],
+    [
+     "DRY",
+     "IRON"
+    ]
+   ]
+  },
+  {
+   "puzzle": 135,
+   "stackName": "A flight, start to finish",
+   "traps": [
+    [
+     "PASS",
+     "OFF"
+    ]
+   ],
+   "lures": [
+    [
+     "BAGGAGE",
+     "BELT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 136,
+   "stackName": "Ways to pay, oldest first",
+   "traps": [
+    [
+     "PHONE",
+     "CARD"
+    ],
+    [
+     "CHECK",
+     "CARD"
+    ],
+    [
+     "CASH",
+     "CARD"
+    ]
+   ]
+  },
+  {
+   "puzzle": 137,
+   "stackName": "A house, bottom to top (by sound)",
+   "traps": [
+    [
+     "BEST",
+     "SHOT"
+    ],
+    [
+     "LONG",
+     "SHOT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 138,
+   "stackName": "Screen sizes",
+   "traps": [
+    [
+     "LAPTOP",
+     "CASE"
+    ],
+    [
+     "WATCH",
+     "CASE"
+    ],
+    [
+     "TABLET",
+     "CASE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 139,
+   "stackName": "Musical scale (by sound)",
+   "traps": [
+    [
+     "TIME",
+     "OFF"
+    ]
+   ]
+  },
+  {
+   "puzzle": 140,
+   "stackName": "Kitchen ranks",
+   "traps": [
+    [
+     "HEAD",
+     "LINE"
+    ],
+    [
+     "START",
+     "LINE"
+    ],
+    [
+     "PREP",
+     "LINE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 141,
+   "stackName": "Spans of time (hidden)",
+   "traps": [
+    [
+     "CHOCOLATE",
+     "CAKE"
+    ],
+    [
+     "DECADENT",
+     "CAKE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 142,
+   "stackName": "How loud you speak",
+   "traps": [
+    [
+     "RADIO",
+     "SHOW"
+    ],
+    [
+     "STAGE",
+     "SHOW"
+    ],
+    [
+     "TALK",
+     "RADIO"
+    ]
+   ]
+  },
+  {
+   "puzzle": 143,
+   "stackName": "Eating out, in order (by sound)",
+   "traps": [
+    [
+     "PLAY",
+     "ROOM"
+    ]
+   ]
+  },
+  {
+   "puzzle": 144,
+   "stackName": "Airline seats, cheapest first",
+   "traps": [
+    [
+     "FIRST",
+     "INSTINCT"
+    ],
+    [
+     "BUSINESS",
+     "COACH"
+    ]
+   ]
+  },
+  {
+   "puzzle": 145,
+   "stackName": "Buying a home, in order",
+   "traps": [
+    [
+     "HOUSE",
+     "PARTY"
+    ],
+    [
+     "MOVING",
+     "HOUSE"
+    ],
+    [
+     "PARTY",
+     "VAN"
+    ]
+   ]
+  },
+  {
+   "puzzle": 146,
+   "stackName": "Coffee drinks, least milk first",
+   "traps": [
+    [
+     "ICED",
+     "LATTE"
+    ],
+    [
+     "CARAMEL",
+     "LATTE"
+    ],
+    [
+     "CAPPUCCINO",
+     "MACHINE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 147,
+   "stackName": "Numbers (hidden)",
+   "traps": [
+    [
+     "TENDER",
+     "AGE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 148,
+   "stackName": "Places to stay, cheapest first",
+   "traps": [
+    [
+     "ROADSIDE",
+     "HOTEL"
+    ],
+    [
+     "RESORT",
+     "HOTEL"
+    ]
+   ]
+  },
+  {
+   "puzzle": 149,
+   "stackName": "A trade, start to finish (by sound)",
+   "traps": [
+    [
+     "PHONE",
+     "STAND"
+    ],
+    [
+     "BY",
+     "PHONE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 150,
+   "stackName": "Peppers by heat",
+   "traps": [
+    [
+     "BELL",
+     "PEPPER"
+    ],
+    [
+     "GHOST",
+     "PEPPER"
+    ],
+    [
+     "JALAPENO",
+     "PEPPER"
+    ]
+   ]
+  },
+  {
+   "puzzle": 151,
+   "stackName": "Making dinner, in order (scrambled)",
+   "traps": [
+    [
+     "ICED",
+     "TEA"
+    ],
+    [
+     "SPICE",
+     "TEA"
+    ]
+   ]
+  },
+  {
+   "puzzle": 152,
+   "stackName": "Levels of school",
+   "traps": [
+    [
+     "HIGH",
+     "GRADE"
+    ],
+    [
+     "MIDDLE",
+     "GRADE"
+    ]
+   ]
+  },
+  {
+   "puzzle": 153,
+   "stackName": "Months (hidden)",
+   "traps": [
+    [
+     "HIGH",
+     "POINT"
+    ]
+   ]
+  },
+  {
+   "puzzle": 154,
+   "stackName": "Garden plants by height (by sound)",
+   "traps": [
+    [
+     "CORN",
+     "BALL"
+    ],
+    [
+     "SLOW",
+     "BALL"
+    ]
+   ]
   }
  ]
 }
