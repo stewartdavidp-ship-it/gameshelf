@@ -19,6 +19,8 @@ final class GameModel: ObservableObject {
     @Published private(set) var toast: Toast?
     @Published private(set) var busy = false
     @Published var showFinish = false
+    /// The picture being held up big, while a finger rests on its tile.
+    @Published var peek: String?
     private var pendingGameCenter: (() -> Void)?
 
     /// Called when the results sheet appears: signs in to Game Center (Apple's screen and the name card then show
@@ -71,6 +73,15 @@ final class GameModel: ObservableObject {
         let today = GameModel.startDay
         guard game.counts, game.day != today, game.over || !game.hasStarted else { return }
         load(GameModel.todaysGame(store: store, today: today))
+    }
+
+    /// New puzzles arrived from the website (PuzzleUpdates). The board changes only when it's today's daily puzzle, no
+    /// move has been made, and the new file gives today a different puzzle (for example a word fixed in place).
+    func puzzlesChanged() {
+        guard game.counts, !game.over, !game.hasStarted, game.day == GameModel.startDay else { return }
+        let fresh = GameModel.todaysGame(store: store, today: game.day)
+        guard fresh.puzzle != game.puzzle || fresh.puzzleIndex != game.puzzleIndex else { return }
+        load(fresh)
     }
 
     func load(_ g: Game) {
@@ -255,7 +266,8 @@ final class GameModel: ObservableObject {
                 note = "All four pairs hold. \(result.inPlace) of 4 \(result.inPlace == 1 ? "is" : "are") on the right rung."
                 if game.canGuessLadder { showLadderQuestion = true }
             } else {
-                note = n == 0 ? "No pair holds yet. Try new partners." : "\(n) of 4 pairs hold. The words on cracked rungs belong with each other."
+                note = n == 0 ? "No pair holds yet. Tap ✕ or swipe a rung sideways to take it apart."
+                    : "\(n) of 4 pairs hold. Cracked rungs belong with each other: tap ✕ or swipe sideways to take one apart."
             }
             persist()
         }

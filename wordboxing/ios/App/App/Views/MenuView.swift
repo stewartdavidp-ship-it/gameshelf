@@ -45,7 +45,7 @@ struct MenuView: View {
                 }
                 Section {
                     if account.signedIn {
-                        LabeledContent("Ring name", value: account.profile.displayName)
+                        LabeledContent("Ring name", value: account.ringName)
                         LabeledContent("Rating", value: "\(account.profile.rating)")
                         Button("Delete my online profile", role: .destructive) { confirmDelete = true }
                             .accessibilityIdentifier("menu-delete-profile")
@@ -111,7 +111,7 @@ struct AboutView: View {
                 Link("Privacy policy", destination: URL(string: "https://gameshelf.co/privacy/")!)
                 Link("More games at Game Shelf", destination: URL(string: "https://gameshelf.co/")!)
             } footer: {
-                Text("Word Boxing by GameShelf. No ads and no tracking. Online play keeps only your ring name and rating.")
+                Text("Word Boxing by GameShelf. No ads and no tracking. Online play keeps your ring name, rating, record and online games.")
             }
         }
         .scrollContentBackground(.hidden)

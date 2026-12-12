@@ -53,7 +53,7 @@ final class Firebase: @unchecked Sendable {
 
     // MARK: Guest sign-in
 
-    /// Signs in as a guest with this nickname: a new anonymous account the first time, the same one after that.
+    /// Signs in as a guest under this ring name: a new anonymous account the first time, the same one after that.
     @discardableResult
     func signIn(name: String) async throws -> Session {
         if var s = session {

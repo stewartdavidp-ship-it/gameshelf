@@ -311,7 +311,7 @@ final class GameTests: XCTestCase {
 
     func testEveryPuzzleIsWellFormed() {
         let book = PuzzleBook.shared
-        XCTAssertEqual(book.puzzles.count, 54)
+        XCTAssertGreaterThanOrEqual(book.puzzles.count, 54)
         for (i, p) in (book.puzzles + [book.tutorial]).enumerated() {
             XCTAssertEqual(p.items.count, 8, "puzzle \(i)")
             XCTAssertEqual(Set(p.pairs.flatMap { $0 }), Set(p.items.map(\.id)), "puzzle \(i) pairs use every word once")

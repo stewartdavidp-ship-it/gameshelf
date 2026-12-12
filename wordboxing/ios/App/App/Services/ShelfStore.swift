@@ -49,7 +49,17 @@ enum ShelfStore {
 
     struct File: Codable { var latest: Payload?; var history: [Payload] }
 
-    static var container: URL? { FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) }
+    static var container: URL? {
+        if let c = FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group) { return c }
+        #if DEBUG
+        // App Store screenshots run an unsigned simulator build, which has no App Group. Save to the app's own folder
+        // instead, so the finish screen shows what a signed build shows (debug builds only).
+        if ProcessInfo.processInfo.arguments.contains("-WordBoxingStoreShots") {
+            return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+        }
+        #endif
+        return nil
+    }
     static var fileURL: URL? { container?.appendingPathComponent("GameShelf/results/\(gameId).json") }
 
     /// The website's grid: a green square per round won, red per round lost, white for a round not needed.

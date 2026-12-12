@@ -1,0 +1,852 @@
+{
+  "paths": {
+    "web": [
+      "index.html",
+      "manifest.json",
+      "sw.js"
+    ],
+    "ios": [
+      "ios/"
+    ],
+    "android": [
+      "android/"
+    ]
+  },
+  "rules_check": [
+    "node slate/ios/tools/gen-words.mjs --check"
+  ],
+  "features": [
+    {
+      "id": "daily-puzzle",
+      "what": "One puzzle a day, the same 8 five-letter words for everyone, numbered from #1 on 2026-01-09",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "puzzle-date-rule",
+      "what": "The puzzle changes at local midnight; seed YYYYMMDD x 377 + 12345 shuffles the word list (guarded by rules_check)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "board-eight-words",
+      "what": "8 rows of 5 squares, each row with a badge for its word score, then a tick or a cross when the game ends",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "vowels-prefilled",
+      "what": "A E I O U are on the board from the start; only the 21 consonants are filled in",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "fill-square-free",
+      "what": "Put a consonant in one square for free (website: tap the square, pick from a list; phones: tap the square, then a key)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "auto-advance-cursor",
+      "what": "After placing a letter the selection moves to the next empty square in that word",
+      "web": {
+        "state": "differs",
+        "why": "The website fills one square per pick from a list, so there is no selection to move",
+        "decided": "David, 2026-12-09 (Slate iPhone proposal: the redesign with one keyboard, tap to fill free, hold to reveal for +1)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "clear-letter",
+      "what": "Erase a letter you placed, for free",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "auto-check-word",
+      "what": "A full row is checked by itself: right word solved, wrong real word +1 Word Cost and letters clear, made-up word clears free",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "word-swap-same-vowels",
+      "what": "A guess that is another unsolved row's answer with the same vowels counts, and the two rows swap",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "global-reveal",
+      "what": "Reveal one consonant in every unsolved word for +1 Word Cost (website: tap it on the bottom keyboard; phones: hold the key)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "confirm-before-reveal-setting",
+      "what": "Setting 'Confirm Global Reveals' with a Yes/Cancel question before each paid reveal",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "Holding the key is the safeguard: a tap is always a free fill, so no question is needed",
+        "decided": "David, 2026-12-09 (Slate iPhone proposal: the redesign with one keyboard, tap to fill free, hold to reveal for +1)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Holding the key is the safeguard: a tap is always a free fill, so no question is needed",
+        "decided": "David, 2026-12-09 (Slate iPhone proposal: the redesign with one keyboard, tap to fill free, hold to reveal for +1)"
+      }
+    },
+    {
+      "id": "scoring-lowest-wins",
+      "what": "Word Cost = reveals + wrong real words; a word scores the Word Cost when solved; total is the sum, lower is better",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "point-limit",
+      "what": "The game is lost at 50 points, or as soon as score + words left x Word Cost passes 50, with the reason shown",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "loss-shows-answers",
+      "what": "After a loss the unsolved rows show their answers, marked as failed",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "difficulty-easy-hard",
+      "what": "Easy or Hard mode; in Easy a solved word's consonants fill in free in the other words",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "mode-change-waits",
+      "what": "Changing Easy/Hard during a game",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "Today's game keeps its mode and the change starts with the next game, so one game isn't scored in two modes",
+        "decided": "Slate iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Same as the iPhone: the change starts with the next game",
+        "decided": "Slate iPhone session, 2026-12-09"
+      }
+    },
+    {
+      "id": "resume-in-progress",
+      "what": "A daily game in progress is saved after every move and restored the same day",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "already-played",
+      "what": "Reopening after finishing today shows the finished board and the result, not a new game",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "finish-screen",
+      "what": "Results after the game: solved count, score or a cross, rating and its message, share button",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "finish-rating",
+      "what": "Ratings by score and mode, Perfect to Completed (Easy 0/2/5/9/14/20/30, Hard 0/8/16/.../48)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "score-ranges",
+      "what": "The finish screen lists the score range for each rating in the current mode",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#60"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#82"
+      }
+    },
+    {
+      "id": "puzzle-difficulty-stars",
+      "what": "The puzzle's 1-5 star difficulty (Easy to Brutal), shown with the result and in the share text",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "next-puzzle-countdown",
+      "what": "A live 'Next Slate in Xh Ym Zs' countdown after finishing",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#60"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "stats",
+      "what": "Played, win %, streak, best streak, best score, average, and the rating bar chart",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "streak",
+      "what": "Streak: +1 for a win the day after your last game, back to 1 after a gap, 0 after a loss; best streak kept",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-text",
+      "what": "Share text: '🪨 Slate #N' + result, the 8x5 emoji grid, score line, mode and streak, difficulty stars, 'slate.game'",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-picture",
+      "what": "Sharing also sends a picture of the grid with no letters",
+      "web": {
+        "state": "differs",
+        "why": "The website shares or copies text; the picture card goes through the phone's share sheet",
+        "decided": "David, 2026-12-09 (first-build list: haptics, share picture, reminder, Game Center)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-confirmation",
+      "what": "A message under the button: shared, or copied to the clipboard",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The phone's share sheet is the confirmation; the apps never copy to the clipboard by themselves"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "The phone's share sheet is the confirmation; the apps never copy to the clipboard by themselves"
+      }
+    },
+    {
+      "id": "win-celebration",
+      "what": "A celebration on a win",
+      "web": {
+        "state": "differs",
+        "why": "The website plays a short fanfare instead of the chalk-dust burst",
+        "decided": "David, 2026-12-09 (Slate iPhone proposal: the redesign with one keyboard, tap to fill free, hold to reveal for +1)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "more-games",
+      "what": "Links to the other Game Shelf games after a game (website: Quotle, Rungs, Word Boxing, Parity)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#60"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#82"
+      }
+    },
+    {
+      "id": "practice-past-puzzles",
+      "what": "Play any earlier day from #1 to yesterday as practice; it doesn't change stats, streak or leaderboards",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "practice-stats",
+      "what": "Practice games played and won are shown",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#60"
+      }
+    },
+    {
+      "id": "practice-calendar-marks",
+      "what": "The day picker marks past days you won or lost",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "stewartdavidp-ship-it/gameshelf#60"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#82"
+      }
+    },
+    {
+      "id": "return-to-daily",
+      "what": "A button to go back to today's puzzle from practice",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "how-to-play-intro",
+      "what": "A short step-by-step introduction on the first visit (website: tutorial walkthrough or intro; phones: 4 cards)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "tutorial-choice",
+      "what": "First visit asks whether you want the walkthrough or want to start",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "A 4-card intro with Skip replaces the question",
+        "decided": "David, 2026-12-09 (Slate iPhone proposal: the redesign with one keyboard, tap to fill free, hold to reveal for +1)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "A 4-card intro with Skip replaces the question",
+        "decided": "David, 2026-12-09 (Slate iPhone proposal: the redesign with one keyboard, tap to fill free, hold to reveal for +1)"
+      }
+    },
+    {
+      "id": "show-intro-setting",
+      "what": "Setting to show the intro every time the game opens",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The intro shows once and is replayed from the menu",
+        "decided": "Slate iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "The intro shows once and is replayed from the menu",
+        "decided": "Slate iPhone session, 2026-12-09"
+      }
+    },
+    {
+      "id": "replay-tutorial",
+      "what": "Replay the introduction from the menu",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "full-rules",
+      "what": "The full rules, from the menu",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "keyboard-controls",
+      "what": "Hardware keyboard: A-Z to fill or reveal, Backspace to clear, Enter to confirm, Esc to close",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "Phones have no hardware keyboard to drive the game"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Phones have no hardware keyboard to drive the game"
+      }
+    },
+    {
+      "id": "menu",
+      "what": "A menu with how to play, practice, mode, settings and about",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "sound-setting",
+      "what": "Sound effects with an on/off setting and a 'Test Sounds' button",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The apps use vibration instead of sound",
+        "decided": "David, 2026-12-09 (first-build list: haptics, share picture, reminder, Game Center)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "The apps use vibration instead of sound",
+        "decided": "David, 2026-12-09 (first-build list: haptics, share picture, reminder, Game Center)"
+      }
+    },
+    {
+      "id": "haptics",
+      "what": "Vibrations for placing, revealing, wrong words, solving, winning and losing, with an on/off setting",
+      "web": {
+        "state": "not-here",
+        "why": "Browsers can't vibrate on iPhone and vary on Android"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "plain-mode-setting",
+      "what": "'Plain Mode' setting that turns off the retired sign-in and cloud sync",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The apps never had sign-in or sync"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "The apps never had sign-in or sync"
+      }
+    },
+    {
+      "id": "reset-statistics",
+      "what": "A button to reset all statistics",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "Stats live only in the app; no in-app reset, so a stray tap can't wipe a streak (deleting the app resets them)",
+        "decided": "Slate Android session, 2026-12-10"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Stats live only in the app; no in-app reset, so a stray tap can't wipe a streak (deleting the app resets them)",
+        "decided": "Slate Android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "about-version",
+      "what": "About: version and build, made by runMast",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "event-line",
+      "what": "The last message stays on screen under the score so a missed one isn't lost",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "Messages are toasts; the row badges and score pills carry the result",
+        "decided": "Slate Android session, 2026-12-10"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Messages are toasts; the row badges and score pills carry the result",
+        "decided": "Slate Android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "google-sign-in-sync",
+      "what": "Players already signed in with Google see their account, sync status, Sync and Sign Out (no new sign-ins since 2026-11)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "No sign-in in the apps"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "No sign-in in the apps"
+      }
+    },
+    {
+      "id": "leaderboards",
+      "what": "Daily Easy, daily Hard and best-streak leaderboards, and where you placed today",
+      "web": {
+        "state": "not-here",
+        "why": "Leaderboards come from Game Center and Google Play Games"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#60"
+      }
+    },
+    {
+      "id": "achievements",
+      "what": "8 achievements: first win, perfect, master, no reveals, Hard win, 3/7/30-day streaks, and a way to see them",
+      "web": {
+        "state": "not-here",
+        "why": "Achievements come from Game Center and Google Play Games"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#60"
+      }
+    },
+    {
+      "id": "leaderboard-name-card",
+      "what": "Once, after the first sign-in: 'Your leaderboard name' with Keep it / Change name",
+      "web": {
+        "state": "not-here",
+        "why": "No leaderboards on the website"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "daily-reminder",
+      "what": "An optional daily reminder at a chosen time, skipped on days already played",
+      "web": {
+        "state": "not-here",
+        "why": "The website sends no notifications"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "results-to-game-shelf",
+      "what": "Each finished daily game reaches Game Shelf without copying (website: page events; iPhone: shared folder; Android: results provider)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "open-today-link",
+      "what": "Game Shelf can open the game straight to today's puzzle",
+      "web": {
+        "state": "not-here",
+        "why": "A web page is opened by its address"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#60"
+      }
+    },
+    {
+      "id": "back-to-game-shelf",
+      "what": "A '← Game Shelf' link in the header",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "On a phone you go back with the app switcher; About links to gameshelf.co",
+        "decided": "David, 2026-12-09 (Slate iPhone proposal: the redesign with one keyboard, tap to fill free, hold to reveal for +1)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "On a phone you go back with the back gesture or app switcher; About links to gameshelf.co",
+        "decided": "David, 2026-12-09 (Slate iPhone proposal: the redesign with one keyboard, tap to fill free, hold to reveal for +1)"
+      }
+    },
+    {
+      "id": "offline-play",
+      "what": "The game plays with no connection",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "install-prompt",
+      "what": "Install from the browser (web app manifest)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "It's installed from the App Store"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "It's installed from Google Play"
+      }
+    },
+    {
+      "id": "update-prompt",
+      "what": "'New version of Slate available! Reload?' when the site updates",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The App Store updates the app"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Google Play updates the app"
+      }
+    }
+  ]
+}

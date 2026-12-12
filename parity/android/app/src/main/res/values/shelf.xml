@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Who may read Parity's results (ResultsProvider): the SHA-256 of the Game Shelf Android app's (com.runmast.gameshelf) signing
+     certificates: its Play App Signing key (what users install from Play), then its upload key (emulator test builds).
+     Both are recorded in servicehouse apps/gameshelf.json (android.play_signing_sha256, android.upload_sha256). -->
+<resources>
+    <string-array name="shelf_readers" translatable="false">
+        <item>EA:52:09:29:80:53:49:07:05:85:35:9B:88:D4:EC:88:75:E1:4F:24:F9:36:50:FF:E8:6F:D4:8F:D4:74:5F:BA</item>
+        <item>0A:2F:4A:57:D3:D3:03:74:79:8D:10:88:06:78:B5:7D:4C:71:49:7F:FE:65:6E:43:81:17:54:A5:2E:ED:AD:1C</item>
+    </string-array>
+</resources>

@@ -1,0 +1,963 @@
+{
+  "paths": {
+    "web": [
+      "index.html",
+      "manifest.json",
+      "sw.js"
+    ],
+    "ios": [
+      "ios/"
+    ],
+    "android": [
+      "android/"
+    ]
+  },
+  "rules_check": [
+    "node wordboxing/ios/tools/gen-fixture.mjs --check",
+    "node wordboxing/tools/ring-names.mjs --check"
+  ],
+  "features": [
+    {
+      "id": "computer-opponent",
+      "what": "Play the computer at three levels: Rookie, Contender and Champ, remembered between matches",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "computer-everyday-words",
+      "what": "The computer only picks everyday words (in both Word Boxing's and Slate's word lists), never obscure or rude ones",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "computer-thinking",
+      "what": "The computer takes a moment before each move and the banner says it is thinking",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "pass-and-play",
+      "what": "Pass & Play: two players on one device, unrated, not counted in the record",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "passplay-names",
+      "what": "Pass & Play corner names (Red and Blue by default, up to 14 letters, remembered)",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "passplay-handoff",
+      "what": "A hand-off screen between every pick and every turn, so nobody sees the other word",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "passplay-hold-to-reveal",
+      "what": "The next player holds a button to reveal their screen",
+      "web": {
+        "state": "differs",
+        "why": "A tap on \"I'm Red - Continue\" reveals the screen",
+        "decided": "Word Boxing iPhone session, 2026-12-09 (gameshelf#72)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "passplay-leave",
+      "what": "Leave a Pass & Play match part way: the corner whose turn it is loses",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "local-leave-confirm",
+      "what": "Leaving a match after the first jab asks first and counts as a loss; before any jab it just goes home",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "rules-mode",
+      "what": "Beginner (a new word each round) or Advanced (plan all three words up front)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "default-mode-setting",
+      "what": "Choosing the rules once and keeping that choice",
+      "web": {
+        "state": "differs",
+        "why": "A Default Mode setting in the menu (Always Ask, Beginner or Advanced)",
+        "decided": "Word Boxing iPhone session, 2026-12-09 (gameshelf#72)"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The setup screen remembers the last rules picked",
+        "decided": "Word Boxing iPhone session, 2026-12-09 (gameshelf#72)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Same as the iPhone: the setup screen remembers the last rules picked",
+        "decided": "Word Boxing Android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "letter-scoring",
+      "what": "Letters score points (A1 ... Q10, Z10); the lower word total swings first, Red on a tie (guarded by rules_check)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "word-pick",
+      "what": "Pick a secret five-letter word on a keyboard that shows each letter's points, with a live total; only words on the website's list are accepted",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "blocked-secret-words",
+      "what": "Slurs and crude words (the website's BLOCKED_WORDS) can't be picked or planned as a secret word, with a plain 'isn't allowed' message; a knockout guess may still be one (guarded by rules_check)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "random-word",
+      "what": "A random-word button when picking",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "advanced-plan",
+      "what": "Advanced: plan three words where no letter is in two of them, with the website's own messages and a used-letters strip; rounds 2 and 3 use the plan (guarded by rules_check)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "best-of-three",
+      "what": "First to win two rounds wins the match",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "shared-letters-free",
+      "what": "Any letter of their word that's also in yours shows from the start (guarded by rules_check)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "jab-letter",
+      "what": "On your turn pick a letter: every copy in their word is uncovered, and the turn passes either way",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "used-letters-locked",
+      "what": "Letters already tried are marked on the keyboard and can't be tried again",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "your-word-damage",
+      "what": "Your own word shows during the fight with the letters they have uncovered, and how many they can see",
+      "web": {
+        "state": "differs",
+        "why": "Only the count shows (\"Opponent sees N of 5 letters\"); your own word stays off the screen",
+        "decided": "Word Boxing iPhone session, 2026-12-09 (gameshelf#72)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "knockout",
+      "what": "Go for the knockout: fill in the blanks (known letters stay fixed); right wins the round, wrong loses it",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "knockout-hold-and-check",
+      "what": "The knockout opens on a hold, and a guess that isn't a word is refused without costing the round",
+      "web": {
+        "state": "differs",
+        "why": "\"Solve Word\" opens on a tap and any five letters can be thrown",
+        "decided": "Word Boxing iPhone session, 2026-12-09 (gameshelf#72)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "physical-keyboard",
+      "what": "Typing on a computer keyboard during your turn guesses letters",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "Phone apps use the on-screen keyboard"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Phone apps use the on-screen keyboard"
+      }
+    },
+    {
+      "id": "round-summary",
+      "what": "Between rounds: who took it, both words with their points, and the score",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "finish-screen",
+      "what": "The finish: win or loss, the score, both final words, Rematch and Home",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-text",
+      "what": "Share the result as text: a 🟩🟥⬜ round grid, Victory or Defeat and the score, the rules, and gameshelf.co/wordboxing",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-picture",
+      "what": "A picture of the result (rounds, never words) goes with the shared text",
+      "web": {
+        "state": "differs",
+        "why": "The website shares or copies text",
+        "decided": "Word Boxing Android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#89"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "record-on-device",
+      "what": "Your record (wins–losses) and win streak against the computer and online, kept on the device and shown on home",
+      "web": {
+        "state": "differs",
+        "why": "The website's record is the online profile (rating, wins, losses, streak); it has no computer opponent to keep a record against",
+        "decided": "Word Boxing Android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "more-games",
+      "what": "Links to Game Shelf's other games",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "online-guest",
+      "what": "Box online as a guest with a ring name the game gives (an adjective, an animal and a number, like Swift Fox 42; nothing to type), no account or email",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-new-name",
+      "what": "A New name button rolls another ring name and keeps it on the leaderboard",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#104"
+      }
+    },
+    {
+      "id": "online-names-given-only",
+      "what": "Only ring names are shown: a stored name from before ring names (a typed nickname or an old Google name) shows as the name the game gives that player, and no photos are shown",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#104"
+      }
+    },
+    {
+      "id": "online-invite-code",
+      "what": "Invite a friend with a five-letter match code and share it",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-join-code",
+      "what": "Join a match by typing its code",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-lobby",
+      "what": "Find a match: start a public one, or box someone waiting in the live list",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-cross-platform",
+      "what": "Website and app players meet in the same matches",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-rated",
+      "what": "Online matches are rated: Elo from 1200 (K 48 for the first 10 games, then 32) with ranks Rookie to Legend (guarded by rules_check)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-rematch",
+      "what": "Online rematch: ask, accept, and Red picks the rules again",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-forfeit",
+      "what": "Forfeit an online match; once punches are thrown it costs 25 more rating (never below 100)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-away-win",
+      "what": "If the other boxer is away for 60 seconds, you win",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-leaderboard",
+      "what": "The online leaderboard: top 50 by rating, your own row highlighted",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-opponent-name",
+      "what": "The other boxer's name shows during an online match",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-profile-history",
+      "what": "Your online profile: peak rating, streak and recent matches",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-friends",
+      "what": "Add online opponents as friends and filter the leaderboard to them",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-delete-profile",
+      "what": "Delete your online profile (rating and leaderboard entry)",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "online-reconnect",
+      "what": "Reopening during an online match picks it back up",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "phone-leaderboards",
+      "what": "Phone leaderboards (match wins, best streak, online rating) and 8 achievements",
+      "web": {
+        "state": "not-here",
+        "why": "Game Center and Google Play Games belong to the phones; the website has its own online leaderboard"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "leaderboard-name-card",
+      "what": "Once per phone, a card saying the name you'll appear as on leaderboards, with Change name and Keep it",
+      "web": {
+        "state": "not-here",
+        "why": "Belongs with Game Center and Google Play Games"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "haptics",
+      "what": "Vibration for keys, hits, misses, the knockout and the bell, with an on/off switch in the menu",
+      "web": {
+        "state": "not-here",
+        "why": "Browsers on iPhone can't vibrate"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "sound",
+      "what": "Sound effects (bell, punches, misses, knockout fanfare) with an on/off switch",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      }
+    },
+    {
+      "id": "volume-setting",
+      "what": "A volume slider and a test-sounds button",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The phone's own volume and silent switch set it",
+        "decided": "Word Boxing iPhone session, 2026-12-09 (gameshelf#72)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "When sound comes, the phone's own volume sets it",
+        "decided": "Word Boxing Android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "dark-mode-setting",
+      "what": "A dark mode switch",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "Always dark",
+        "decided": "Word Boxing iPhone session, 2026-12-09 (gameshelf#72)"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Always dark, like the iPhone",
+        "decided": "Word Boxing Android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "plain-mode-setting",
+      "what": "A Plain Mode switch for a simpler look",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The app has one simple look"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "The app has one simple look"
+      }
+    },
+    {
+      "id": "how-to-play",
+      "what": "How to play: the rules on one page, from the menu",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "first-run-walkthrough",
+      "what": "A step-by-step walkthrough on first launch, replayable from the menu",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The How to play page in the menu covers the rules; the website's walkthrough tours its online buttons and a retired sign-in",
+        "decided": "Word Boxing Android session, 2026-12-10"
+      },
+      "android": {
+        "state": "differs",
+        "why": "Same as the iPhone: the How to play page in the menu",
+        "decided": "Word Boxing Android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "about",
+      "what": "About: the version, and links to play on the web, privacy and Game Shelf",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "open-from-hub",
+      "what": "The Game Shelf app opens this game directly (gameshelf-wordboxing://today), never interrupting a match",
+      "web": {
+        "state": "not-here",
+        "why": "The website is opened by its link"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "game-shelf-results",
+      "what": "Each finished match is reported to Game Shelf for its stats",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "back-to-game-shelf",
+      "what": "A back arrow to Game Shelf",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "An app is left with the phone's own home gesture"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "An app is left with the phone's own back and home"
+      }
+    },
+    {
+      "id": "stuck-report",
+      "what": "A \"Stuck?\" button that reports a problem and resets",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The app keeps its state on the phone; a match can always be left"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "The app keeps its state on the phone; a match can always be left"
+      }
+    },
+    {
+      "id": "offline-and-updates",
+      "what": "Works offline for play on one device, and offers to reload when a new version is out",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "Installed and updated by the App Store"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Installed and updated by Google Play"
+      }
+    },
+    {
+      "id": "desktop-banner",
+      "what": "A \"Best on mobile\" banner on wide screens",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "Phones only"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Phones only"
+      }
+    },
+    {
+      "id": "screen-reader",
+      "what": "Screen reader labels for tiles, keys and buttons, and a way to do every hold without holding",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#72"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    }
+  ]
+}

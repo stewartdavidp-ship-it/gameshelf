@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="version" content="1.3.4">
+    <meta name="version" content="1.5.0">
     <title>Rungs - Daily Puzzle</title>
     
     <!-- PWA Support -->
@@ -14,6 +14,8 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Rungs">
+    <!-- Safari on iPhone shows its own "Get / Open" banner for the App Store app -->
+    <meta name="apple-itunes-app" content="app-id=6845321189">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🪜</text></svg>">
     
@@ -227,7 +229,41 @@
         }
 
         .item .emoji {
-            font-size: 1.8rem;
+            font-size: 2.6rem;
+            line-height: 1;
+        }
+
+        /* A picture tile can be pressed and held to see it bigger, so the phone's
+           long-press menu and text selection must not get there first. */
+        .item.picture {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* Press and hold a picture: it shows big until the finger lifts or moves. */
+        .peek {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 90;
+        }
+        .peek.active { display: flex; }
+        .peek-card {
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-pink);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            width: min(70vw, 260px);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: min(42vw, 160px);
+            line-height: 1;
         }
 
         /* Divider */
@@ -1288,7 +1324,7 @@
             }
             
             .item .emoji {
-                font-size: 1.5rem;
+                font-size: 2.2rem;
             }
 
             .divider {
@@ -1420,6 +1456,11 @@
             display: none;
         }
         
+        /* Download on the App Store (Apple's own badge, unchanged; 40px tall, clear space around it) */
+        .gs-app-badge { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 18px auto 6px; padding: 10px; }
+        .gs-app-badge span { font-size: 0.9rem; font-weight: 600; opacity: 0.85; }
+        .gs-app-badge img { display: block; height: 40px; width: auto; }
+
         /* More Games Component - Rungs purple/gold themed */
         .more-games-prominent {
             margin-top: 20px;
@@ -1829,6 +1870,7 @@
         </header>
 
         <div class="pool" id="pool"></div>
+        <div class="peek" id="peek" aria-hidden="true"><div class="peek-card" id="peek-card"></div></div>
 
         <div class="divider"></div>
 
@@ -1860,7 +1902,7 @@
         </div>
 
         <footer class="footer">
-            v1.3.4 &bull; Rungs
+            v1.5.0 &bull; Rungs
         </footer>
     </div>
 
@@ -1985,11 +2027,12 @@
             <div class="menu-section">
                 <h3>❓ How to Play</h3>
                 <div class="about-text">
-                    <p>Pair the 8 words into 4 everyday phrases. One word in each phrase belongs to a <strong>hidden ladder</strong>: a score, a size, a scale.</p>
+                    <p>Pair the 8 tiles into 4 pairs. Most days they make everyday phrases; some days you build or match them instead (C + H₄ makes methane). One part of each pair belongs to a <strong>hidden ladder</strong>: a score, a size, a scale.</p>
                     <ul style="margin: 10px 0 0 15px; font-size: 0.9rem;">
                         <li>Tap two words, then <strong>Place</strong></li>
                         <li>Stack the phrases so the ladder climbs, lowest at the bottom. The ladder word can be either word in a phrase</li>
                         <li>Tap ⇄ to flip the words on a rung</li>
+                        <li>Press and hold a picture to see it bigger</li>
                         <li>Harder days hide the ladder in trickier ways. Tap 💡 Hint to see how</li>
                         <li>Submit. 4 attempts. Once your pairs are right, you can guess the ladder for free</li>
                     </ul>
@@ -2231,7 +2274,7 @@
             <h2 style="color: var(--accent-gold); margin-bottom: 20px;">How to Play</h2>
             
             <div class="about-text" style="text-align: left;">
-                <p><strong>Goal:</strong> Pair the 8 words into 4 everyday phrases, then stack them so a hidden ladder climbs.</p>
+                <p><strong>Goal:</strong> Pair the 8 tiles into 4 pairs (most days, everyday phrases), then stack them so a hidden ladder climbs.</p>
                 
                 <p><strong>Step 1:</strong> Tap two words that make a phrase, then <strong>Place</strong>. Tap ⇄ to flip the words on a rung; the order inside a rung never counts against you</p>
                 
@@ -2361,88 +2404,34 @@
         // ============ END GAME SHELF INTEGRATION ============
 
         // ============ CONFIGURATION ============
-        const VERSION = '1.3.4';
+        const VERSION = '1.5.0';
         const GAME_URL = 'https://gameshelf.co/rungs/';
         const DEBUG_MODE = false; // Set to true to show test mode in menu
         
-        // ============ PUZZLE DATABASE ============
-        // Tutorial puzzle - shown to first-time players
-        const TUTORIAL_PUZZLE = {
-            items: [
-                { id: 1, display: 'SMALL', type: 'text' },
-                { id: 2, display: 'TALK', type: 'text' },
-                { id: 3, display: 'MEDIUM', type: 'text' },
-                { id: 4, display: 'RARE', type: 'text' },
-                { id: 5, display: 'LARGE', type: 'text' },
-                { id: 6, display: 'PRINT', type: 'text' },
-                { id: 7, display: 'JUMBO', type: 'text' },
-                { id: 8, display: 'JET', type: 'text' }
-            ],
-            pairs: [[1, 2], [3, 4], [5, 6], [7, 8]],
-            order: [0, 1, 2, 3],
-            keys: [1, 3, 5, 7],
-            stackName: 'Sizes',
-            ladder: 'small → medium → large → jumbo',
-            decoys: ['Steak', 'Airplanes', 'Conversation'],
-            difficulty: 'tutorial'
-        };
+        // ============ PUZZLES ============
+        // The puzzles and their schedule live in puzzles.json (gameshelf.co/rungs/puzzles.json). The iPhone and Android
+        // apps download the same file, so adding puzzles is a website publish. Its "about" says how to add them.
+        let TUTORIAL_PUZZLE = null;  // shown to first-time players
+        let PUZZLES = [];            // never reordered: a puzzle's position is part of how its day is dealt
+        let SCHEDULE = [];           // which puzzle plays on which day (puzzleIndexForDay)
+        let LAUNCH_DATE = null;      // Rungs #1: new Date('2026-01-15'), midnight UTC
+        let PRACTICE_START = null;   // the first day Practice offers, local midnight
 
-        const PUZZLES = [
-            {"items": [{"id": 1, "display": "PUPPY", "type": "text"}, {"id": 2, "display": "LOVE", "type": "text"}, {"id": 3, "display": "FIFTEEN", "type": "text"}, {"id": 4, "display": "MINUTES", "type": "text"}, {"id": 5, "display": "THIRTY", "type": "text"}, {"id": 6, "display": "SOMETHING", "type": "text"}, {"id": 7, "display": "FORTY", "type": "text"}, {"id": 8, "display": "WINKS", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 7], "stackName": "Tennis scores", "ladder": "love (0) → 15 → 30 → 40", "decoys": ["Romance", "Sleep", "Ages"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "SNOW", "type": "text"}, {"id": 2, "display": "WHITE", "type": "text"}, {"id": 3, "display": "GREEN", "type": "text"}, {"id": 4, "display": "HOUSE", "type": "text"}, {"id": 5, "display": "HASH", "type": "text"}, {"id": 6, "display": "BROWN", "type": "text"}, {"id": 7, "display": "BLACK", "type": "text"}, {"id": 8, "display": "MAIL", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 6, 7], "stackName": "Karate belts", "ladder": "white → green → brown → black", "decoys": ["Traffic lights", "Paint", "Politics"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "VILLAGE", "type": "text"}, {"id": 2, "display": "PEOPLE", "type": "text"}, {"id": 3, "display": "DOWN", "type": "text"}, {"id": 4, "display": "TOWN", "type": "text"}, {"id": 5, "display": "CITY", "type": "text"}, {"id": 6, "display": "SLICKER", "type": "text"}, {"id": 7, "display": "STATE", "type": "text"}, {"id": 8, "display": "TROOPER", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 7], "stackName": "Places, small to large", "ladder": "village → town → city → state", "decoys": ["Bands", "Jobs", "Raincoats"], "difficulty": "easy", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "DOE", "type": "text"}, {"id": 2, "display": "EYED", "type": "text"}, {"id": 3, "display": "STING", "type": "text"}, {"id": 4, "display": "RAY", "type": "text"}, {"id": 5, "display": "ME", "type": "text"}, {"id": 6, "display": "TIME", "type": "text"}, {"id": 7, "display": "FAR", "type": "text"}, {"id": 8, "display": "OUT", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 7], "stackName": "Do-re-mi (by sound)", "ladder": "do → re → mi → fa", "decoys": ["Deer", "Sci-fi", "Distance"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "TOP", "type": "text"}, {"id": 2, "display": "TEN", "type": "text"}, {"id": 3, "display": "JACK", "type": "text"}, {"id": 4, "display": "POT", "type": "text"}, {"id": 5, "display": "DRAMA", "type": "text"}, {"id": 6, "display": "QUEEN", "type": "text"}, {"id": 7, "display": "KING", "type": "text"}, {"id": 8, "display": "CRAB", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 6, 7], "stackName": "Playing cards", "ladder": "ten → jack → queen → king", "decoys": ["Royalty", "Seafood", "Charts"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "HIGH", "type": "text"}, {"id": 2, "display": "CARD", "type": "text"}, {"id": 3, "display": "TWO", "type": "text"}, {"id": 4, "display": "PAIR", "type": "text"}, {"id": 5, "display": "FULL", "type": "text"}, {"id": 6, "display": "HOUSE", "type": "text"}, {"id": 7, "display": "ROYAL", "type": "text"}, {"id": 8, "display": "FLUSH", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [null, null, null, null], "stackName": "Poker hands", "ladder": "high card → two pair → full house → royal flush", "decoys": ["Real estate", "Bathrooms", "Royalty"], "difficulty": "medium", "kind": "phrase", "hint": "Each whole phrase is one step on the ladder."},
-            {"items": [{"id": 1, "display": "MOUSE", "type": "text"}, {"id": 2, "display": "PAD", "type": "text"}, {"id": 3, "display": "CAT", "type": "text"}, {"id": 4, "display": "NAP", "type": "text"}, {"id": 5, "display": "COW", "type": "text"}, {"id": 6, "display": "LICK", "type": "text"}, {"id": 7, "display": "WHITE", "type": "text"}, {"id": 8, "display": "ELEPHANT", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 3, 5, 8], "stackName": "Animal size", "ladder": "mouse → cat → cow → elephant", "decoys": ["Pets", "Farm", "Gifts"], "difficulty": "easy", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "PAPER", "type": "text"}, {"id": 2, "display": "TIGER", "type": "text"}, {"id": 3, "display": "QUICK", "type": "text"}, {"id": 4, "display": "SILVER", "type": "text"}, {"id": 5, "display": "GOLD", "type": "text"}, {"id": 6, "display": "DIGGER", "type": "text"}, {"id": 7, "display": "DIAMOND", "type": "text"}, {"id": 8, "display": "BACK", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 7], "stackName": "Wedding anniversaries", "ladder": "paper (1st) → silver (25th) → gold (50th) → diamond (60th)", "decoys": ["Jewelry", "Animals", "Olympic medals"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "FIRST", "type": "text"}, {"id": 2, "display": "AID", "type": "text"}, {"id": 3, "display": "SPLIT", "type": "text"}, {"id": 4, "display": "SECOND", "type": "text"}, {"id": 5, "display": "THIRD", "type": "text"}, {"id": 6, "display": "WHEEL", "type": "text"}, {"id": 7, "display": "NURSING", "type": "text"}, {"id": 8, "display": "HOME", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 8], "stackName": "Baseball bases", "ladder": "first → second → third → home", "decoys": ["Hospitals", "Cars", "Race finishes"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "HOT", "type": "text"}, {"id": 2, "display": "TUB", "type": "text"}, {"id": 3, "display": "DEAD", "type": "text"}, {"id": 4, "display": "END", "type": "text"}, {"id": 5, "display": "JUMPER", "type": "text"}, {"id": 6, "display": "CABLES", "type": "text"}, {"id": 7, "display": "RED", "type": "text"}, {"id": 8, "display": "ROVER", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [null, null, null, null], "stackName": "Presidents", "ladder": "Harry Truman (33rd) → Dwight Eisenhower (34th) → Jimmy Carter (39th) → Ronald Reagan (40th)", "decoys": ["Radio call signs", "Sports teams", "Airport codes"], "difficulty": "hard", "kind": "letters", "hint": "Each phrase's initials belong to a U.S. president.", "marks": ["Truman", "Eisenhower", "Carter", "Reagan"], "codes": ["HT", "DE", "JC", "RR"]},
-            {"items": [{"id": 1, "display": "BLACK", "type": "text"}, {"id": 2, "display": "ICE", "type": "text"}, {"id": 3, "display": "WATER", "type": "text"}, {"id": 4, "display": "MELON", "type": "text"}, {"id": 5, "display": "STEAM", "type": "text"}, {"id": 6, "display": "ROLLER", "type": "text"}, {"id": 7, "display": "PLASMA", "type": "text"}, {"id": 8, "display": "SCREEN", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 7], "stackName": "States of matter", "ladder": "ice → water → steam → plasma", "decoys": ["Fruit", "Machines", "Kitchen"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "PRIVATE", "type": "text"}, {"id": 2, "display": "EYE", "type": "text"}, {"id": 3, "display": "CORPORAL", "type": "text"}, {"id": 4, "display": "PUNISHMENT", "type": "text"}, {"id": 5, "display": "DRUM", "type": "text"}, {"id": 6, "display": "MAJOR", "type": "text"}, {"id": 7, "display": "GENERAL", "type": "text"}, {"id": 8, "display": "STORE", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 3, 6, 7], "stackName": "Army ranks", "ladder": "private → corporal → major → general", "decoys": ["Detectives", "Baseball", "Shopping"], "difficulty": "easy", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "EVIL", "type": "text"}, {"id": 2, "display": "TWIN", "type": "text"}, {"id": 3, "display": "FULL", "type": "text"}, {"id": 4, "display": "MOON", "type": "text"}, {"id": 5, "display": "QUEEN", "type": "text"}, {"id": 6, "display": "BEE", "type": "text"}, {"id": 7, "display": "BURGER", "type": "text"}, {"id": 8, "display": "KING", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 8], "stackName": "Bed sizes", "ladder": "twin → full → queen → king", "decoys": ["Chess pieces", "Royalty", "Insects"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "DAY", "type": "text"}, {"id": 2, "display": "BREAK", "type": "text"}, {"id": 3, "display": "HIGH", "type": "text"}, {"id": 4, "display": "NOON", "type": "text"}, {"id": 5, "display": "SUN", "type": "text"}, {"id": 6, "display": "SET", "type": "text"}, {"id": 7, "display": "NIGHT", "type": "text"}, {"id": 8, "display": "FALL", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [null, null, null, null], "stackName": "Times of day", "ladder": "daybreak → high noon → sunset → nightfall", "decoys": ["Weekdays", "Seasons", "Westerns"], "difficulty": "medium", "kind": "phrase", "hint": "Each whole phrase is one step on the ladder."},
-            {"items": [{"id": 1, "display": "SNAIL", "type": "text"}, {"id": 2, "display": "MAIL", "type": "text"}, {"id": 3, "display": "DARK", "type": "text"}, {"id": 4, "display": "HORSE", "type": "text"}, {"id": 5, "display": "JET", "type": "text"}, {"id": 6, "display": "LAG", "type": "text"}, {"id": 7, "display": "LIGHT", "type": "text"}, {"id": 8, "display": "YEAR", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 7], "stackName": "Speed", "ladder": "snail → horse → jet → light", "decoys": ["Animals", "Travel", "Post office"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "SUN", "type": "text"}, {"id": 2, "display": "TAN", "type": "text"}, {"id": 3, "display": "ART", "type": "text"}, {"id": 4, "display": "SCHOOL", "type": "text"}, {"id": 5, "display": "GOD", "type": "text"}, {"id": 6, "display": "FATHER", "type": "text"}, {"id": 7, "display": "SHORE", "type": "text"}, {"id": 8, "display": "LEAVE", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 7], "stackName": "Animal sizes (scrambled)", "ladder": "ant → rat → dog → horse", "decoys": ["Beach day", "Family", "Painting"], "difficulty": "hard", "kind": "anagram", "hint": "The ladder words are scrambled. Unscramble one word in each phrase.", "marks": ["ANT", "RAT", "DOG", "HORSE"]},
-            {"items": [{"id": 1, "display": "CRY", "type": "text"}, {"id": 2, "display": "BABY", "type": "text"}, {"id": 3, "display": "CHILD", "type": "text"}, {"id": 4, "display": "PROOF", "type": "text"}, {"id": 5, "display": "TEEN", "type": "text"}, {"id": 6, "display": "IDOL", "type": "text"}, {"id": 7, "display": "SENIOR", "type": "text"}, {"id": 8, "display": "MOMENT", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 7], "stackName": "Life stages", "ladder": "baby → child → teen → senior", "decoys": ["Parties", "Music", "Safety"], "difficulty": "easy", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "RAW", "type": "text"}, {"id": 2, "display": "DEAL", "type": "text"}, {"id": 3, "display": "RARE", "type": "text"}, {"id": 4, "display": "BIRD", "type": "text"}, {"id": 5, "display": "HAPPY", "type": "text"}, {"id": 6, "display": "MEDIUM", "type": "text"}, {"id": 7, "display": "WISHING", "type": "text"}, {"id": 8, "display": "WELL", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 3, 6, 8], "stackName": "Steak doneness", "ladder": "raw → rare → medium → well done", "decoys": ["Fortune-telling", "Birds", "Bargains"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "DEAD", "type": "text"}, {"id": 2, "display": "CALM", "type": "text"}, {"id": 3, "display": "SEA", "type": "text"}, {"id": 4, "display": "BREEZE", "type": "text"}, {"id": 5, "display": "GALE", "type": "text"}, {"id": 6, "display": "FORCE", "type": "text"}, {"id": 7, "display": "HURRICANE", "type": "text"}, {"id": 8, "display": "SEASON", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 4, 5, 7], "stackName": "Wind strength", "ladder": "calm → breeze → gale → hurricane", "decoys": ["Sailing", "Physics", "Weather reports"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "HEAT", "type": "text"}, {"id": 2, "display": "WAVE", "type": "text"}, {"id": 3, "display": "KEY", "type": "text"}, {"id": 4, "display": "LIME", "type": "text"}, {"id": 5, "display": "JELLY", "type": "text"}, {"id": 6, "display": "BEAN", "type": "text"}, {"id": 7, "display": "NEST", "type": "text"}, {"id": 8, "display": "EGG", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 6, 7], "stackName": "The periodic table", "ladder": "He (2) → Li (3) → Be (4) → Ne (10)", "decoys": ["Kitchen", "Weather", "Birds"], "difficulty": "hard", "kind": "letters", "hint": "The ladder hides in chemical symbols: the first two letters of one word in each phrase.", "marks": ["helium", "lithium", "beryllium", "neon"], "codes": ["HE", "LI", "BE", "NE"]},
-            {"items": [{"id": 1, "display": "FREDDIE", "type": "text"}, {"id": 2, "display": "MERCURY", "type": "text"}, {"id": 3, "display": "VENUS", "type": "text"}, {"id": 4, "display": "WILLIAMS", "type": "text"}, {"id": 5, "display": "EARTH", "type": "text"}, {"id": 6, "display": "QUAKE", "type": "text"}, {"id": 7, "display": "BRUNO", "type": "text"}, {"id": 8, "display": "MARS", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 8], "stackName": "Planets from the sun", "ladder": "Mercury → Venus → Earth → Mars", "decoys": ["Celebrities", "Roman gods", "Elements"], "difficulty": "easy", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "POISON", "type": "text"}, {"id": 2, "display": "IVY", "type": "text"}, {"id": 3, "display": "VINYL", "type": "text"}, {"id": 4, "display": "RECORD", "type": "text"}, {"id": 5, "display": "LIVE", "type": "text"}, {"id": 6, "display": "WIRE", "type": "text"}, {"id": 7, "display": "CIVIL", "type": "text"}, {"id": 8, "display": "WAR", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 7], "stackName": "Roman numerals", "ladder": "IV (4) → VI (6) → LI (51) → CI (101)", "decoys": ["Colleges", "Music", "History"], "difficulty": "hard", "kind": "letters", "hint": "The ladder hides in Roman numerals: the first two letters of one word in each phrase.", "marks": ["4", "6", "51", "101"], "codes": ["IV", "VI", "LI", "CI"]},
-            {"items": [{"id": 1, "display": "🪨", "type": "emoji"}, {"id": 2, "display": "🍑", "type": "emoji"}, {"id": 3, "display": "🍯", "type": "emoji"}, {"id": 4, "display": "🌙", "type": "emoji"}, {"id": 5, "display": "🌍", "type": "emoji"}, {"id": 6, "display": "🪱", "type": "emoji"}, {"id": 7, "display": "☀️", "type": "emoji"}, {"id": 8, "display": "🌸", "type": "emoji"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 7], "stackName": "Space sizes", "ladder": "rock → moon → earth → sun", "decoys": ["Weather", "Night sky", "Gardening"], "difficulty": "hard", "kind": "word", "hint": "Every tile is a picture. Read each pair as one word or phrase, then find the ladder.", "marks": ["rock bottom", "honeymoon", "earthworm", "sunflower"]},
-            {"items": [{"id": 1, "display": "QUARTER", "type": "text"}, {"id": 2, "display": "BACK", "type": "text"}, {"id": 3, "display": "BETTER", "type": "text"}, {"id": 4, "display": "HALF", "type": "text"}, {"id": 5, "display": "WHOLE", "type": "text"}, {"id": 6, "display": "SALE", "type": "text"}, {"id": 7, "display": "DOUBLE", "type": "text"}, {"id": 8, "display": "TAKE", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 7], "stackName": "Amounts", "ladder": "quarter → half → whole → double", "decoys": ["Football", "Shopping", "Film"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "FEATHER", "type": "text"}, {"id": 2, "display": "BED", "type": "text"}, {"id": 3, "display": "FLASH", "type": "text"}, {"id": 4, "display": "LIGHT", "type": "text"}, {"id": 5, "display": "MIDDLE", "type": "text"}, {"id": 6, "display": "MAN", "type": "text"}, {"id": 7, "display": "TOP", "type": "text"}, {"id": 8, "display": "HEAVY", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 8], "stackName": "Boxing weights", "ladder": "feather → light → middle → heavy", "decoys": ["Music", "Furniture", "Buildings"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "BEE", "type": "text"}, {"id": 2, "display": "HIVE", "type": "text"}, {"id": 3, "display": "BLUE", "type": "text"}, {"id": 4, "display": "JAY", "type": "text"}, {"id": 5, "display": "PEA", "type": "text"}, {"id": 6, "display": "COAT", "type": "text"}, {"id": 7, "display": "TEA", "type": "text"}, {"id": 8, "display": "POT", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 7], "stackName": "The alphabet (by sound)", "ladder": "B → J → P → T", "decoys": ["Birds", "Kitchen", "Garden"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "PINCH", "type": "text"}, {"id": 2, "display": "HITTER", "type": "text"}, {"id": 3, "display": "CUP", "type": "text"}, {"id": 4, "display": "BOARD", "type": "text"}, {"id": 5, "display": "PINT", "type": "text"}, {"id": 6, "display": "GLASS", "type": "text"}, {"id": 7, "display": "TEN", "type": "text"}, {"id": 8, "display": "GALLON", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 3, 5, 8], "stackName": "Kitchen measures", "ladder": "pinch → cup → pint → gallon", "decoys": ["Baseball", "Bars", "Hats"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "LEGAL", "type": "text"}, {"id": 2, "display": "EAGLE", "type": "text"}, {"id": 3, "display": "LITTLE", "type": "text"}, {"id": 4, "display": "BIRDIE", "type": "text"}, {"id": 5, "display": "SUB", "type": "text"}, {"id": 6, "display": "PAR", "type": "text"}, {"id": 7, "display": "BOGEY", "type": "text"}, {"id": 8, "display": "MAN", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 4, 6, 7], "stackName": "Golf scores", "ladder": "eagle (-2) → birdie (-1) → par → bogey (+1), fewest strokes at the bottom", "decoys": ["Birds", "Scary things", "Courtroom"], "difficulty": "easy", "kind": "word", "hint": "One word in each phrase is the step. Lowest number at the bottom."},
-            {"items": [{"id": 1, "display": "VENN", "type": "text"}, {"id": 2, "display": "DIAGRAM", "type": "text"}, {"id": 3, "display": "BOUNCE", "type": "text"}, {"id": 4, "display": "HOUSE", "type": "text"}, {"id": 5, "display": "COMPOUND", "type": "text"}, {"id": 6, "display": "INTEREST", "type": "text"}, {"id": 7, "display": "SKELETON", "type": "text"}, {"id": 8, "display": "KEY", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 7], "stackName": "Weights", "ladder": "gram → ounce → pound → ton", "decoys": ["Halloween", "Math class", "Kids’ parties"], "difficulty": "medium", "kind": "hidden", "hint": "A unit of measure is spelled inside one word of each phrase.", "marks": ["gram", "ounce", "pound", "ton"], "codes": ["GRAM", "OUNCE", "POUND", "TON"]},
-            {"items": [{"id": 1, "display": "KIDNEY", "type": "text"}, {"id": 2, "display": "STONE", "type": "text"}, {"id": 3, "display": "IRON", "type": "text"}, {"id": 4, "display": "MAN", "type": "text"}, {"id": 5, "display": "SMOOTH", "type": "text"}, {"id": 6, "display": "JAZZ", "type": "text"}, {"id": 7, "display": "OUTER", "type": "text"}, {"id": 8, "display": "SPACE", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 6, 8], "stackName": "Ages of history", "ladder": "Stone Age → Iron Age → Jazz Age (1920s) → Space Age (1957–)", "decoys": ["Rock bands", "Superheroes", "Music genres"], "difficulty": "medium", "kind": "word", "hint": "Put the same word after one word in each phrase and you name a stretch of history."},
-            {"items": [{"id": 1, "display": "SURF", "type": "text"}, {"id": 2, "display": "BOARD", "type": "text"}, {"id": 3, "display": "GOOD", "type": "text"}, {"id": 4, "display": "NIGHT", "type": "text"}, {"id": 5, "display": "BARREN", "type": "text"}, {"id": 6, "display": "WASTELAND", "type": "text"}, {"id": 7, "display": "FINGER", "type": "text"}, {"id": 8, "display": "PRINTS", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 8], "stackName": "Feudal ranks (by sound)", "ladder": "serf → knight → baron → prince", "decoys": ["Beach life", "Bedtime", "Crime scenes"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase SOUNDS like a ladder step but is spelled differently.", "marks": ["serf", "knight", "baron", "prince"]},
-            {"items": [{"id": 1, "display": "CELL", "type": "text"}, {"id": 2, "display": "PHONE", "type": "text"}, {"id": 3, "display": "SCAR", "type": "text"}, {"id": 4, "display": "TISSUE", "type": "text"}, {"id": 5, "display": "PIPE", "type": "text"}, {"id": 6, "display": "ORGAN", "type": "text"}, {"id": 7, "display": "BUDDY", "type": "text"}, {"id": 8, "display": "SYSTEM", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 6, 8], "stackName": "Levels of the body", "ladder": "cell → tissue → organ → (organ) system", "decoys": ["Music", "Phones", "Prison"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "LEMON", "type": "text"}, {"id": 2, "display": "EXTRACT", "type": "text"}, {"id": 3, "display": "ART", "type": "text"}, {"id": 4, "display": "WORK", "type": "text"}, {"id": 5, "display": "SPORTS", "type": "text"}, {"id": 6, "display": "EVENT", "type": "text"}, {"id": 7, "display": "FRONT", "type": "text"}, {"id": 8, "display": "END", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [null, null, null, null], "stackName": "Numbers", "ladder": "one → two → seven → ten", "decoys": ["Baking", "Business", "Cars"], "difficulty": "hard", "kind": "straddle", "hint": "Each step straddles the gap: it starts at the end of the first word and finishes at the start of the second.", "marks": ["one", "two", "seven", "ten"], "codes": ["ONE", "TWO", "SEVEN", "TEN"]},
-            {"items": [{"id": 1, "display": "RAIN", "type": "text"}, {"id": 2, "display": "GUTTER", "type": "text"}, {"id": 3, "display": "SPARE", "type": "text"}, {"id": 4, "display": "TIME", "type": "text"}, {"id": 5, "display": "HUNGER", "type": "text"}, {"id": 6, "display": "STRIKE", "type": "text"}, {"id": 7, "display": "COLD", "type": "text"}, {"id": 8, "display": "TURKEY", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 6, 8], "stackName": "Bowling", "ladder": "gutter ball (0 pins) → spare → strike → turkey (3 strikes)", "decoys": ["Thanksgiving", "Weather", "Protests"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "WASHINGTON", "type": "text"}, {"id": 2, "display": "POST", "type": "text"}, {"id": 3, "display": "LINCOLN", "type": "text"}, {"id": 4, "display": "CENTER", "type": "text"}, {"id": 5, "display": "RESEARCH", "type": "text"}, {"id": 6, "display": "GRANT", "type": "text"}, {"id": 7, "display": "ARETHA", "type": "text"}, {"id": 8, "display": "FRANKLIN", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 3, 6, 8], "stackName": "Faces on U.S. bills", "ladder": "Washington ($1) → Lincoln ($5) → Grant ($50) → Franklin ($100)", "decoys": ["Newspapers", "Singers", "Universities"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "SPLIT", "type": "text"}, {"id": 2, "display": "PEA", "type": "text"}, {"id": 3, "display": "MARBLE", "type": "text"}, {"id": 4, "display": "CAKE", "type": "text"}, {"id": 5, "display": "BASEBALL", "type": "text"}, {"id": 6, "display": "BAT", "type": "text"}, {"id": 7, "display": "SOFTBALL", "type": "text"}, {"id": 8, "display": "QUESTION", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 7], "stackName": "Hail sizes", "ladder": "pea → marble → baseball → softball", "decoys": ["Desserts", "Soups", "Sports gear"], "difficulty": "easy", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "CATTLE", "type": "text"}, {"id": 2, "display": "PROD", "type": "text"}, {"id": 3, "display": "POLO", "type": "text"}, {"id": 4, "display": "FIELD", "type": "text"}, {"id": 5, "display": "GAS", "type": "text"}, {"id": 6, "display": "LEAK", "type": "text"}, {"id": 7, "display": "CANOE", "type": "text"}, {"id": 8, "display": "PADDLE", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 6, 7], "stackName": "Bodies of water (scrambled)", "ladder": "drop → pool → lake → ocean", "decoys": ["Ranch life", "Summer camp", "Sports"], "difficulty": "hard", "kind": "anagram", "hint": "The ladder words are scrambled. Unscramble one word in each phrase.", "marks": ["DROP", "POOL", "LAKE", "OCEAN"]},
-            {"items": [{"id": 1, "display": "TRACK", "type": "text"}, {"id": 2, "display": "RECORD", "type": "text"}, {"id": 3, "display": "RED", "type": "text"}, {"id": 4, "display": "TAPE", "type": "text"}, {"id": 5, "display": "SLIPPED", "type": "text"}, {"id": 6, "display": "DISC", "type": "text"}, {"id": 7, "display": "STREAM", "type": "text"}, {"id": 8, "display": "LINE", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 4, 6, 7], "stackName": "How music was sold", "ladder": "record (1890s) → tape (cassette, 1963) → disc (CD, 1982) → stream (2000s)", "decoys": ["Bureaucracy", "Running", "Injuries"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "MICKEY", "type": "text"}, {"id": 2, "display": "MOUSE", "type": "text"}, {"id": 3, "display": "FLY", "type": "text"}, {"id": 4, "display": "TRAP", "type": "text"}, {"id": 5, "display": "YANKEE", "type": "text"}, {"id": 6, "display": "DOODLE", "type": "text"}, {"id": 7, "display": "MISSION", "type": "text"}, {"id": 8, "display": "IMPOSSIBLE", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [null, null, null, null], "stackName": "Lengths", "ladder": "mm → ft → yd → mi", "decoys": ["Cartoons", "Movies", "Pest control"], "difficulty": "hard", "kind": "letters", "hint": "Take each phrase's initials: the first letter of each word.", "marks": ["millimeter", "foot", "yard", "mile"], "codes": ["MM", "FT", "YD", "MI"]},
-            {"items": [{"id": 1, "display": "SEA", "type": "text"}, {"id": 2, "display": "BASS", "type": "text"}, {"id": 3, "display": "TENOR", "type": "text"}, {"id": 4, "display": "SAX", "type": "text"}, {"id": 5, "display": "PALO", "type": "text"}, {"id": 6, "display": "ALTO", "type": "text"}, {"id": 7, "display": "TONY", "type": "text"}, {"id": 8, "display": "SOPRANO", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 6, 8], "stackName": "Singing voices", "ladder": "bass → tenor → alto → soprano", "decoys": ["Fish", "California towns", "TV mobsters"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "ZIP", "type": "text"}, {"id": 2, "display": "CODE", "type": "text"}, {"id": 3, "display": "DIRTY", "type": "text"}, {"id": 4, "display": "DOZEN", "type": "text"}, {"id": 5, "display": "HIGH", "type": "text"}, {"id": 6, "display": "SCORE", "type": "text"}, {"id": 7, "display": "GROSS", "type": "text"}, {"id": 8, "display": "OUT", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 6, 7], "stackName": "Numbers", "ladder": "zip (0) → dozen (12) → score (20) → gross (144)", "decoys": ["Romance", "Video games", "Disgust"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "SALES", "type": "text"}, {"id": 2, "display": "ASSOCIATE", "type": "text"}, {"id": 3, "display": "BACHELOR", "type": "text"}, {"id": 4, "display": "PARTY", "type": "text"}, {"id": 5, "display": "MASTER", "type": "text"}, {"id": 6, "display": "CLASS", "type": "text"}, {"id": 7, "display": "SPIN", "type": "text"}, {"id": 8, "display": "DOCTOR", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 8], "stackName": "College degrees", "ladder": "associate → bachelor → master → doctor", "decoys": ["Wedding party", "Job titles", "Gym classes"], "difficulty": "easy", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "FERRIS", "type": "text"}, {"id": 2, "display": "WHEEL", "type": "text"}, {"id": 3, "display": "SHIP", "type": "text"}, {"id": 4, "display": "SHAPE", "type": "text"}, {"id": 5, "display": "FLIP", "type": "text"}, {"id": 6, "display": "FLOP", "type": "text"}, {"id": 7, "display": "ROCKING", "type": "text"}, {"id": 8, "display": "CHAIR", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 8], "stackName": "The body, floor to crown", "ladder": "heel → hip → lip → hair", "decoys": ["Playground", "Boats", "Furniture"], "difficulty": "hard", "kind": "hidden", "hint": "Drop the first letter of one word in each phrase; what is left is the step.", "marks": ["heel", "hip", "lip", "hair"], "codes": ["HEEL", "HIP", "LIP", "HAIR"]},
-            {"items": [{"id": 1, "display": "PRETTY", "type": "text"}, {"id": 2, "display": "PENNY", "type": "text"}, {"id": 3, "display": "BUCK", "type": "text"}, {"id": 4, "display": "TEETH", "type": "text"}, {"id": 5, "display": "BENJAMIN", "type": "text"}, {"id": 6, "display": "BUTTON", "type": "text"}, {"id": 7, "display": "BABY", "type": "text"}, {"id": 8, "display": "GRAND", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 8], "stackName": "Money (slang)", "ladder": "penny (1¢) → buck ($1) → Benjamin ($100) → grand ($1,000)", "decoys": ["Deer", "Pianos", "Brad Pitt films"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "PAWN", "type": "text"}, {"id": 2, "display": "SHOP", "type": "text"}, {"id": 3, "display": "WHITE", "type": "text"}, {"id": 4, "display": "KNIGHT", "type": "text"}, {"id": 5, "display": "SAND", "type": "text"}, {"id": 6, "display": "CASTLE", "type": "text"}, {"id": 7, "display": "DAIRY", "type": "text"}, {"id": 8, "display": "QUEEN", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 6, 8], "stackName": "Chess pieces", "ladder": "pawn (1) → knight (3) → castle/rook (5) → queen (9)", "decoys": ["Fast food", "Beach day", "Stores"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "GOLD", "type": "text"}, {"id": 2, "display": "RUSH", "type": "text"}, {"id": 3, "display": "CIVIL", "type": "text"}, {"id": 4, "display": "WAR", "type": "text"}, {"id": 5, "display": "DUST", "type": "text"}, {"id": 6, "display": "BOWL", "type": "text"}, {"id": 7, "display": "MOON", "type": "text"}, {"id": 8, "display": "LANDING", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [null, null, null, null], "stackName": "American history", "ladder": "Gold Rush (1848) → Civil War (1861) → Dust Bowl (1930s) → Moon landing (1969)", "decoys": ["Westerns", "Space", "Football"], "difficulty": "medium", "kind": "phrase", "hint": "Each whole phrase is one step on the ladder."},
-            {"items": [{"id": 1, "display": "SO", "type": "text"}, {"id": 2, "display": "LONG", "type": "text"}, {"id": 3, "display": "WALL", "type": "text"}, {"id": 4, "display": "FLOWER", "type": "text"}, {"id": 5, "display": "JOHN", "type": "text"}, {"id": 6, "display": "DOE", "type": "text"}, {"id": 7, "display": "WELL", "type": "text"}, {"id": 8, "display": "BRED", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 6, 8], "stackName": "Field to loaf (by sound)", "ladder": "sow → flour → dough → bread", "decoys": ["Goodbyes", "Shy people", "Names"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase SOUNDS like a ladder step but is spelled differently.", "marks": ["sow", "flour", "dough", "bread"]},
-            {"items": [{"id": 1, "display": "YELLOW", "type": "text"}, {"id": 2, "display": "SUBMARINE", "type": "text"}, {"id": 3, "display": "HELICOPTER", "type": "text"}, {"id": 4, "display": "PARENT", "type": "text"}, {"id": 5, "display": "JET", "type": "text"}, {"id": 6, "display": "SET", "type": "text"}, {"id": 7, "display": "SATELLITE", "type": "text"}, {"id": 8, "display": "TV", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 5, 7], "stackName": "How high they travel", "ladder": "submarine (under the sea) → helicopter → jet → satellite (orbit)", "decoys": ["Beatles songs", "Parenting styles", "Rich people"], "difficulty": "medium", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "MONEY", "type": "text"}, {"id": 2, "display": "TREE", "type": "text"}, {"id": 3, "display": "SOCIAL", "type": "text"}, {"id": 4, "display": "NETWORK", "type": "text"}, {"id": 5, "display": "DEAD", "type": "text"}, {"id": 6, "display": "WEIGHT", "type": "text"}, {"id": 7, "display": "LEGAL", "type": "text"}, {"id": 8, "display": "TENDER", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 6, 8], "stackName": "Numbers", "ladder": "one → two → eight → ten", "decoys": ["Finance", "Gym", "Internet"], "difficulty": "hard", "kind": "hidden", "hint": "A number is spelled inside one word of each phrase.", "marks": ["one", "two", "eight", "ten"], "codes": ["ONE", "TWO", "EIGHT", "TEN"]},
-            {"items": [{"id": 1, "display": "HEART", "type": "text"}, {"id": 2, "display": "BEAT", "type": "text"}, {"id": 3, "display": "OVER", "type": "text"}, {"id": 4, "display": "NIGHT", "type": "text"}, {"id": 5, "display": "WEEK", "type": "text"}, {"id": 6, "display": "END", "type": "text"}, {"id": 7, "display": "LIFE", "type": "text"}, {"id": 8, "display": "SPAN", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [null, null, null, null], "stackName": "Lengths of time", "ladder": "heartbeat → overnight → weekend → lifespan", "decoys": ["Romance", "Nightlife", "Health"], "difficulty": "medium", "kind": "phrase", "hint": "Join each pair into one word; that whole word is a step on the ladder."},
-            {"items": [{"id": 1, "display": "ARCTIC", "type": "text"}, {"id": 2, "display": "CIRCLE", "type": "text"}, {"id": 3, "display": "INDIAN", "type": "text"}, {"id": 4, "display": "SUMMER", "type": "text"}, {"id": 5, "display": "ATLANTIC", "type": "text"}, {"id": 6, "display": "CITY", "type": "text"}, {"id": 7, "display": "SOUTH", "type": "text"}, {"id": 8, "display": "PACIFIC", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 3, 5, 8], "stackName": "Oceans", "ladder": "Arctic → Indian → Atlantic → Pacific, smallest to largest", "decoys": ["Seasons", "Casinos", "Musicals"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase is a step on the ladder. It can be either word."},
-            {"items": [{"id": 1, "display": "🌃", "type": "emoji"}, {"id": 2, "display": "🦉", "type": "emoji"}, {"id": 3, "display": "🐶", "type": "emoji"}, {"id": 4, "display": "🏠", "type": "emoji"}, {"id": 5, "display": "🧈", "type": "emoji"}, {"id": 6, "display": "🪰", "type": "emoji"}, {"id": 7, "display": "🕷️", "type": "emoji"}, {"id": 8, "display": "🕸️", "type": "emoji"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [2, 3, 6, 7], "stackName": "Number of legs", "ladder": "owl (2) → dog (4) → fly (6) → spider (8)", "decoys": ["Night creatures", "Pets", "Insects"], "difficulty": "hard", "kind": "word", "hint": "Every tile is a picture. Read each pair as one word or phrase; one picture in each pair is on the ladder.", "marks": ["night owl", "doghouse", "butterfly", "spider web"]},
-            {"items": [{"id": 1, "display": "KID", "type": "text"}, {"id": 2, "display": "BROTHER", "type": "text"}, {"id": 3, "display": "MAKE", "type": "text"}, {"id": 4, "display": "BELIEVE", "type": "text"}, {"id": 5, "display": "GOOD", "type": "text"}, {"id": 6, "display": "BYE", "type": "text"}, {"id": 7, "display": "THROW", "type": "text"}, {"id": 8, "display": "BACK", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [null, null, null, null], "stackName": "Computer storage", "ladder": "KB → MB → GB → TB", "decoys": ["Playground", "Toys", "Snacks"], "difficulty": "hard", "kind": "letters", "hint": "Take each phrase's initials: the first letter of each word.", "marks": ["kilobyte", "megabyte", "gigabyte", "terabyte"], "codes": ["KB", "MB", "GB", "TB"]},
-            {"items": [{"id": 1, "display": "INDEPENDENCE", "type": "text"}, {"id": 2, "display": "DAY", "type": "text"}, {"id": 3, "display": "DOLLAR", "type": "text"}, {"id": 4, "display": "BILL", "type": "text"}, {"id": 5, "display": "PLEDGE", "type": "text"}, {"id": 6, "display": "DRIVE", "type": "text"}, {"id": 7, "display": "PIPE", "type": "text"}, {"id": 8, "display": "DREAM", "type": "text"}], "pairs": [[1, 2], [3, 4], [5, 6], [7, 8]], "order": [0, 1, 2, 3], "keys": [1, 4, 5, 8], "stackName": "Famous documents", "ladder": "Declaration of Independence (1776) → Bill of Rights (1791) → Pledge of Allegiance (1892) → \"I Have a Dream\" (1963)", "decoys": ["Holidays", "Money", "Fundraising"], "difficulty": "hard", "kind": "word", "hint": "One word in each phrase points to a famous American document or speech."}
-        ];
+        function usePuzzleBook(book) {
+            TUTORIAL_PUZZLE = book.tutorial;
+            PUZZLES = book.puzzles;
+            SCHEDULE = book.schedule;
+            LAUNCH_DATE = new Date(book.launch);
+            const [y, m, d] = book.practiceStart.split('-').map(Number);
+            PRACTICE_START = new Date(y, m - 1, d);
+        }
+
+        // The service worker answers from the network when it can and from its copy when offline (sw.js).
+        async function loadPuzzleBook() {
+            const response = await fetch('./puzzles.json', { cache: 'no-cache' });
+            if (!response.ok) throw new Error(`puzzles.json: ${response.status}`);
+            usePuzzleBook(await response.json());
+        }
 
         // ============ GAME STATE ============
         let currentPuzzle = null;
@@ -2869,7 +2858,9 @@
                 subtitle.textContent = `Ladder: ${currentPuzzle.stackName}`;
                 subtitle.classList.add('hint-revealed');
             } else {
-                subtitle.textContent = 'Pair the words. Find the hidden ladder.';
+                subtitle.textContent = currentPuzzle.items.some(it => it.type === 'emoji')
+                    ? 'Pair the pictures. Hold one to see it bigger.'
+                    : 'Pair the words. Find the hidden ladder.';
                 subtitle.classList.remove('hint-revealed');
             }
         }
@@ -3330,8 +3321,7 @@
         }
 
         // ============ DAILY PUZZLE ============
-        // Launch date for calculating puzzle numbers (Jan 15, 2026)
-        const LAUNCH_DATE = new Date('2026-01-15');
+        // LAUNCH_DATE (Rungs #1, Jan 15, 2026) comes from puzzles.json: usePuzzleBook.
         
         function getDailySeed() {
             const now = new Date();
@@ -3351,16 +3341,16 @@
             return Math.max(1, diffDays + 1); // Puzzle #1 on launch day
         }
 
-        // Day N since launch → puzzle. Anchored so adding puzzles to the END of the list never
-        // reshuffles days already scheduled: day 270 (2026-10-12) is puzzle 0, and the list plays
-        // through in order from there.
-        const SCHEDULE_ANCHOR_DAY = 270;
-        // Practice offers only days that have already been daily puzzles in this puzzle list.
-        // Earlier dates would run the schedule backwards into puzzles not yet released.
-        const PRACTICE_START = new Date(2026, 9, 12); // = launch + SCHEDULE_ANCHOR_DAY
+        // Day N since launch (Rungs #N+1) → position in PUZZLES. SCHEDULE is a list of parts, each starting on a Rungs
+        // number (`from`): from that day it plays PUZZLES[start], then the next, going round the first `count` puzzles.
+        // The latest part that has started is the one in play. New parts only ever start on a future day, so adding
+        // puzzles never changes a day already played. Days before the first part count backwards through it.
+        // Practice offers days from PRACTICE_START (2026-10-12, the first part's first day) on.
         function puzzleIndexForDay(day) {
-            const n = PUZZLES.length;
-            return (((day - SCHEDULE_ANCHOR_DAY) % n) + n) % n;
+            let part = SCHEDULE[0];
+            for (const p of SCHEDULE) if (day + 1 >= p.from) part = p;
+            const n = part.count;
+            return (((part.start + day + 1 - part.from) % n) + n) % n;
         }
 
         function getDailyPuzzle() {
@@ -3573,11 +3563,16 @@
                 
                 if (item.type === 'emoji') {
                     div.innerHTML = `<span class="emoji">${item.display}</span>`;
+                    div.classList.add('picture');
+                    holdToPeek(div, item.display);
                 } else {
                     div.textContent = item.display;
                 }
                 
-                div.onclick = () => selectItem(item.id);
+                div.onclick = () => {
+                    if (div.dataset.peeked) { delete div.dataset.peeked; return; }
+                    selectItem(item.id);
+                };
                 pool.appendChild(div);
             });
             
@@ -3606,6 +3601,34 @@
                 showIntro();
             }
             skipIntroAfterTutorial = false; // Reset flag
+        }
+
+        // Press and hold a picture to see it big. It closes when the finger lifts or
+        // moves, and a hold that showed the picture doesn't also pick the tile.
+        const PEEK_HOLD_MS = 350;
+        function holdToPeek(tile, picture) {
+            let timer = null, start = null;
+            const peek = document.getElementById('peek');
+            const close = () => {
+                clearTimeout(timer); timer = null; start = null;
+                peek.classList.remove('active');
+            };
+            tile.addEventListener('pointerdown', e => {
+                if (e.button !== 0) return;
+                start = { x: e.clientX, y: e.clientY };
+                delete tile.dataset.peeked;
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    document.getElementById('peek-card').textContent = picture;
+                    peek.classList.add('active');
+                    tile.dataset.peeked = '1';
+                }, PEEK_HOLD_MS);
+            });
+            tile.addEventListener('pointermove', e => {
+                if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) close();
+            });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => tile.addEventListener(t, close));
+            tile.addEventListener('contextmenu', e => e.preventDefault());
         }
 
         // A long word (PUNISHMENT, SKELETON) shrinks to fit its tile instead of wrapping mid-word.
@@ -4169,13 +4192,26 @@
             return Object.values(GS_ORIGINALS).filter(g => g.id !== CURRENT_GAME_ID);
         }
         
+        // The game's iPhone app on the App Store, shown above More from Game Shelf.
+        // Not shown on Android phones, which can't install it.
+        const APP_STORE_URL = 'https://apps.apple.com/app/id6845321189';
+        function renderAppBadge() {
+            if (/Android/i.test(navigator.userAgent)) return '';
+            return `
+                <div class="gs-app-badge">
+                    <span>Play Rungs on iPhone</span>
+                    <a href="${APP_STORE_URL}" target="_blank" rel="noopener"><img src="/images/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>
+                </div>
+            `;
+        }
+
         function renderMoreGames() {
             const otherGames = getOtherGames();
             const isFirstTime = isFirstTimeMoreGames();
             
             if (isFirstTime) {
                 markMoreGamesShown();
-                return `
+                return renderAppBadge() + `
                     <div class="more-games-prominent">
                         <h4>🎮 More from Game Shelf</h4>
                         <div class="more-games-grid">
@@ -4190,7 +4226,7 @@
                     </div>
                 `;
             } else {
-                return `
+                return renderAppBadge() + `
                     <div class="more-games-subtle">
                         More games: ${otherGames.map(g => 
                             `<a href="${g.url}">${g.icon} ${g.name}</a>`
@@ -4361,7 +4397,26 @@ ${GAME_URL}`;
             practice: 'rungsPracticeStats'
         });
         
-        initGame();
+        loadPuzzleBook().then(initGame).catch((e) => {
+            console.error('[Rungs] puzzles:', e);
+            showPuzzleLoadError();
+        });
+
+        // No puzzles yet: the first visit was offline, or the file couldn't be read.
+        function showPuzzleLoadError() {
+            const pool = document.getElementById('pool');
+            pool.innerHTML = '';
+            const box = document.createElement('div');
+            box.style.cssText = 'grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--text-secondary);';
+            box.textContent = "Rungs couldn't load today's puzzle. Check your connection and try again.";
+            const retry = document.createElement('button');
+            retry.className = 'btn btn-primary';
+            retry.style.cssText = 'display: block; margin: 12px auto 0;';
+            retry.textContent = 'Try again';
+            retry.onclick = () => location.reload();
+            box.appendChild(retry);
+            pool.appendChild(box);
+        }
         
         // Drag and drop for reordering stack
         let draggedSlot = null;

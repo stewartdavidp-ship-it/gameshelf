@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Play Games ids for Parity's leaderboards and achievements (Play Console > Play Games Services, project 638994429032),
+     mirroring the iPhone app's Game Center ones. Copied from Play Console > Play Games Services > Achievements > Get resources. -->
+<resources>
+    <string name="leaderboard_daily_easy" translatable="false">CgkI6OikuMwSEAIQAA</string>
+    <string name="leaderboard_daily_hard" translatable="false">CgkI6OikuMwSEAIQAQ</string>
+    <string name="leaderboard_streak" translatable="false">CgkI6OikuMwSEAIQAg</string>
+    <string name="achievement_first_home" translatable="false">CgkI6OikuMwSEAIQAw</string>
+    <string name="achievement_on_par" translatable="false">CgkI6OikuMwSEAIQBA</string>
+    <string name="achievement_hard_home" translatable="false">CgkI6OikuMwSEAIQBQ</string>
+    <string name="achievement_hard_par" translatable="false">CgkI6OikuMwSEAIQBg</string>
+    <string name="achievement_ladder" translatable="false">CgkI6OikuMwSEAIQBw</string>
+    <string name="achievement_streak_7" translatable="false">CgkI6OikuMwSEAIQCA</string>
+    <string name="achievement_sunday_hard" translatable="false">CgkI6OikuMwSEAIQCQ</string>
+    <string name="achievement_unaided" translatable="false">CgkI6OikuMwSEAIQCg</string>
+</resources>

@@ -94,9 +94,9 @@ final class OnlineMatch: ObservableObject {
         var game: [String: JSONValue] = [
             "status": "waiting", "mode": nil, "round": 1, "currentTurn": nil, "createdAt": .serverTime,
             "isRated": JSONValue(account.signedIn),
-            "red": GameNode.newPlayer(deviceId: account.deviceId, uid: account.uid, name: account.profile.displayName,
+            "red": GameNode.newPlayer(deviceId: account.deviceId, uid: account.uid, name: account.ringName,
                                       rating: account.profile.rating, connected: true),
-            "blue": GameNode.newPlayer(deviceId: "", uid: nil, name: "Waiting...", rating: Elo.starting, connected: false),
+            "blue": GameNode.newPlayer(deviceId: "", uid: nil, name: GameNode.waiting, rating: Elo.starting, connected: false),
         ]
         if isPublic { game["isPublic"] = true }
         var red = game["red"]!.object!
@@ -106,7 +106,7 @@ final class OnlineMatch: ObservableObject {
         if isPublic {
             try await account.fb.put("lobby/\(code)", [
                 "gameCode": .string(code), "hostId": JSONValue(account.uid ?? account.deviceId),
-                "hostName": .string(account.profile.displayName), "hostRating": JSONValue(account.profile.rating),
+                "hostName": .string(account.ringName), "hostRating": JSONValue(account.profile.rating),
                 "hostPhotoURL": nil, "isRated": JSONValue(account.signedIn), "createdAt": .serverTime,
             ])
         }
@@ -127,7 +127,7 @@ final class OnlineMatch: ObservableObject {
         let m = OnlineMatch(code: code, me: .blue, isPublic: g.isPublic, account: account)
         var update: [String: JSONValue] = [
             "blue/deviceId": .string(account.deviceId), "blue/odid": JSONValue(account.uid),
-            "blue/displayName": .string(account.profile.displayName), "blue/rating": JSONValue(account.profile.rating),
+            "blue/displayName": .string(account.ringName), "blue/rating": JSONValue(account.profile.rating),
             "blue/connected": true, "blue/lastSeen": .serverTime, "status": "setup",
         ]
         if fromLobby { update["isRated"] = JSONValue(g.isRated && account.signedIn) }
@@ -349,7 +349,7 @@ final class OnlineMatch: ObservableObject {
     /// submitWord.
     func submit(word: String) async -> Bool {
         let w = word.uppercased()
-        guard Words.isWord(w) else { return false }
+        guard Words.canPick(w) else { return false }
         screen = .waitingForWord
         do {
             try await fb.patch("games/\(code)/\(me.rawValue)", ["word": .string(w), "score": JSONValue(Rules.score(w)), "ready": true])

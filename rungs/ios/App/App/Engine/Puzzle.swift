@@ -94,6 +94,10 @@ struct Puzzle: Codable, Equatable {
 
     func word(_ id: Int) -> String { items.first { $0.id == id }?.display ?? "?" }
 
+    /// A picture (an emoji) rather than a word: drawn bigger on its tile, and held to see it bigger still.
+    func isPicture(_ id: Int) -> Bool { items.first { $0.id == id }?.type == "emoji" }
+    var hasPictures: Bool { items.contains { $0.type == "emoji" } }
+
     /// Which of the puzzle's pairs these two words are, in either order; nil when they aren't a pair.
     func pairIndex(of pair: [Int]) -> Int? {
         guard pair.count == 2 else { return nil }
@@ -140,23 +144,56 @@ struct Puzzle: Codable, Equatable {
     struct Run: Equatable { let text: String; let lit: Bool; init(_ t: String, _ l: Bool) { text = t; lit = l } }
 }
 
-/// The puzzles and the schedule, generated from the website's file by tools/gen-puzzles.mjs.
-struct PuzzleBook: Decodable {
+/// The puzzles and the schedule: gameshelf.co/rungs/puzzles.json, the same file the website reads. A copy is built
+/// into the app (rungs/tools/gen-puzzles.mjs); PuzzleUpdates downloads the current one and keeps the last good copy.
+struct PuzzleBook: Codable, Equatable {
     let launch: String
-    let anchorDay: Int
     let practiceStart: String
+    let schedule: [Part]
     let tutorial: Puzzle
     let puzzles: [Puzzle]
 
-    static let shared: PuzzleBook = load(from: .main)
+    /// From Rungs #`from` on: puzzles[start], then the next, going round the first `count` puzzles.
+    struct Part: Codable, Equatable {
+        let from: Int
+        let start: Int
+        let count: Int
+    }
 
+    /// The book in use: the newer of the built-in copy and the last download (PuzzleUpdates). Read on the main thread.
+    nonisolated(unsafe) static var shared: PuzzleBook = PuzzleUpdates.startingBook()
+
+    /// The copy built into the app.
     static func load(from bundle: Bundle) -> PuzzleBook {
         guard let url = bundle.url(forResource: "rungs-puzzles", withExtension: "json"),
               let data = try? Data(contentsOf: url),
-              let book = try? JSONDecoder().decode(PuzzleBook.self, from: data) else {
-            fatalError("rungs-puzzles.json is missing from the app: run rungs/ios/tools/gen-puzzles.mjs")
+              let book = decode(data) else {
+            fatalError("rungs-puzzles.json is missing from the app: run rungs/tools/gen-puzzles.mjs")
         }
         return book
+    }
+
+    /// A file's book, or nil when it can't be read or fails the same checks as gen-puzzles.mjs.
+    static func decode(_ data: Data) -> PuzzleBook? {
+        guard let book = try? JSONDecoder().decode(PuzzleBook.self, from: data), book.isUsable else { return nil }
+        return book
+    }
+
+    /// Every puzzle and the schedule are whole, so no day can land on a missing or broken puzzle.
+    var isUsable: Bool {
+        func whole(_ p: Puzzle) -> Bool {
+            let ids = Set(p.items.map(\.id))
+            return p.items.count == 8 && ids.count == 8 && p.pairs.count == 4 && p.pairs.allSatisfy { $0.count == 2 }
+                && Set(p.pairs.flatMap { $0 }) == ids && Set(p.order) == [0, 1, 2, 3] && p.order.count == 4
+                && p.keys.count == 4 && p.decoys.count == 3
+        }
+        guard DayKey(string: launch) != nil, DayKey(string: practiceStart) != nil, !puzzles.isEmpty, !schedule.isEmpty,
+              whole(tutorial), puzzles.allSatisfy(whole) else { return false }
+        for (i, part) in schedule.enumerated() {
+            guard part.count >= 1, part.count <= puzzles.count, part.start >= 0, part.start < part.count, part.from >= 1,
+                  i == 0 || part.from > schedule[i - 1].from else { return false }
+        }
+        return true
     }
 
     /// The first day the Past climbs calendar offers (the website's PRACTICE_START).
@@ -187,11 +224,16 @@ enum Schedule {
         max(1, daysSinceLaunch(day, book: book, calendar: calendar) + 1)
     }
 
-    /// The website's puzzleIndexForDay(getPuzzleNumber() - 1).
+    /// The website's puzzleIndexForDay(getPuzzleNumber() - 1): the latest schedule part that has started (the first
+    /// part, counted backwards, before any has), and how far into its round this day is.
     static func index(for day: DayKey, book: PuzzleBook = .shared, calendar: Calendar = .current) -> Int {
-        let n = book.puzzles.count
-        let d = number(for: day, book: book, calendar: calendar) - 1
-        return (((d - book.anchorDay) % n) + n) % n
+        index(forNumber: number(for: day, book: book, calendar: calendar), book: book)
+    }
+
+    static func index(forNumber number: Int, book: PuzzleBook) -> Int {
+        let part = book.schedule.last { number >= $0.from } ?? book.schedule[0]
+        let n = part.count
+        return (((part.start + number - part.from) % n) + n) % n
     }
 
     /// The website's shuffleWithSeed: an LCG and a Fisher–Yates shuffle, in JavaScript's double arithmetic. The product

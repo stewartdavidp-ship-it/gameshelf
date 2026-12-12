@@ -32,6 +32,7 @@ struct RungsApp: App {
         }
         .onChange(of: phase) { _, p in
             guard p == .active else { return }
+            Task { await PuzzleUpdates.refresh(model) }
             Task {
                 await Reminders.shared.reschedule(playedToday: store.stats.lastPlayedDate == DayKey.today.description,
                                                   streak: store.stats.liveStreak())

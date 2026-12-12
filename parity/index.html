@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-    <meta name="version" content="1.1.5">
+    <meta name="version" content="1.1.6">
     <meta name="gs-app-id" content="parity">
     <title>Parity - Daily Puzzle</title>
     <meta name="description" content="Nine tiles, three rules. Odd tiles slide sideways, even tiles move up and down, and partners that sum to 10 trade places. A new board every day.">
@@ -24,6 +24,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Parity">
+    <meta name="apple-itunes-app" content="app-id=6845325909">
     <link rel="apple-touch-icon" href="icons/icon-192.png">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#128290;</text></svg>">
 
@@ -215,6 +216,9 @@
   .rule-item .tag{font-family:"IBM Plex Mono",monospace; font-size:10px; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); padding-top:3px}
   .rule-item p{margin:0}
   .note{font-size:12.5px; color:var(--ink-2); margin:12px 0 0}
+  .gs-app-badge{display:flex; flex-direction:column; align-items:center; gap:10px; margin:18px auto 6px; padding:10px}
+  .gs-app-badge span{font-weight:600; font-size:14px; color:var(--ink-2)}
+  .gs-app-badge img{display:block; height:40px; width:auto}
   .more-games{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px}
   .more-games a{display:block; padding:10px 12px; border:1px solid var(--rule); border-radius:3px; background:var(--paper);
     color:var(--ink); text-decoration:none; font-weight:600; font-size:14px}
@@ -310,6 +314,11 @@
   <div class="rule-item" id="rule-five" hidden><span class="tag">Starter &amp; Easy</span><p><b>5 can jump to the center</b> &mdash; its finishing square &mdash; trading with whatever tile sits there, from anywhere on the grid.</p></div>
   <p class="note"><b>Don&rsquo;t play by tiles in place.</b> Getting five of nine home still leaves you 30 moves out, against 41 with none placed &mdash; sum&#8209;10 reaches across the grid and pulls finished rows apart. <b>Left at best</b> is the only honest score.</p>
   <p class="note" id="note-five"><b>Watch the 5.</b> It has no sum&#8209;10 partner and only steps sideways under its own power, so it changes rows only when 4 or 6 drags it. Getting the 5 home is the hard part &mdash; which is exactly what Easy mode hands you.</p>
+  <div class="gs-app-badge" id="gs-app-badge">
+    <span>Play Parity on iPhone</span>
+    <a href="https://apps.apple.com/app/id6845325909" target="_blank" rel="noopener"><img src="/images/app-store-badge.svg" alt="Download on the App Store" width="120" height="40"></a>
+  </div>
+  <script>if(/Android/i.test(navigator.userAgent))document.getElementById("gs-app-badge").hidden=true;</script>
   <h2>More from Game Shelf</h2>
   <div class="more-games">
     <a href="https://gameshelf.co/quotle/">💬 Quotle<small>Guess the famous quote</small></a>

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <meta name="version" content="2.0.1">
+    <meta name="version" content="2.0.3">
     <title>Game Shelf: small daily puzzle games</title>
     <meta name="description" content="Five small puzzle games with a new puzzle every day: Parity, Quotle, Rungs, Slate and Word Boxing. Free, no ads, no account.">
     <meta property="og:title" content="Game Shelf: small daily puzzle games">
@@ -111,21 +111,16 @@
         section.block h3 { font-size: 24px; letter-spacing: -0.02em; line-height: 1.2; margin-top: 6px; }
         section.block p { color: var(--text-2); font-size: 16px; margin-top: 10px; }
 
-        .iphone {
-            margin-top: 16px; display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center;
-            background: linear-gradient(135deg, rgba(102,126,234,.16), rgba(139,92,246,.10));
-            border: 1px solid rgba(143,155,255,.28); border-radius: var(--radius); padding: 16px;
+        /* On iPhone: Apple's own badge, unchanged, 40px tall with clear space around it */
+        .apps { margin-top: 16px; display: grid; gap: 10px; }
+        .app-row {
+            display: grid; grid-template-columns: 40px 1fr auto; gap: 12px; align-items: center;
+            background: var(--bg-raised); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px;
         }
-        .iphone .phone {
-            width: 38px; height: 64px; border-radius: 9px; border: 2.5px solid var(--brand);
-            position: relative;
-        }
-        .iphone .phone::after {
-            content: ""; position: absolute; top: 5px; left: 50%; transform: translateX(-50%);
-            width: 12px; height: 3px; border-radius: 3px; background: var(--brand);
-        }
-        .iphone strong { display: block; font-size: 16px; }
-        .iphone span { display: block; font-size: 15px; color: var(--text-2); margin-top: 2px; line-height: 1.4; }
+        .app-row img { width: 40px; height: 40px; border-radius: 10px; display: block; }
+        .app-row img.badge { width: auto; height: 40px; border-radius: 0; }
+        .app-row a { padding: 10px; margin: -10px; }
+        .app-row strong { font-size: 16px; }
 
         .tracker {
             margin-top: 16px; display: flex; gap: 14px; align-items: center;
@@ -218,15 +213,17 @@
                 </a>
             </div>
 
-            <section class="block">
-                <div class="label">Coming to iPhone</div>
-                <h3>Each game is becoming its own iPhone app.</h3>
-                <div class="iphone">
-                    <div class="phone" aria-hidden="true"></div>
-                    <div>
-                        <strong>Slate is first.</strong>
-                        <span>The same daily puzzle as the website, with Game Center leaderboards. No sign-in. The others follow.</span>
-                    </div>
+            <section class="block" id="on-iphone">
+                <div class="label">On iPhone</div>
+                <h3>Each game is its own iPhone app too.</h3>
+                <p>The same daily puzzle as the website, with Game Center leaderboards. No sign-in.</p>
+                <div class="apps">
+                    <div class="app-row"><img src="/images/games/parity.png" alt=""><strong>Parity</strong><a href="https://apps.apple.com/app/id6845325909" target="_blank" rel="noopener"><img class="badge" src="/images/app-store-badge.svg" alt="Download Parity on the App Store" width="120" height="40"></a></div>
+                    <div class="app-row"><img src="/images/games/quotle.png" alt=""><strong>Quotle</strong><a href="https://apps.apple.com/app/id6845327835" target="_blank" rel="noopener"><img class="badge" src="/images/app-store-badge.svg" alt="Download Quotle on the App Store" width="120" height="40"></a></div>
+                    <div class="app-row"><img src="/images/games/rungs.png" alt=""><strong>Rungs</strong><a href="https://apps.apple.com/app/id6845321189" target="_blank" rel="noopener"><img class="badge" src="/images/app-store-badge.svg" alt="Download Rungs on the App Store" width="120" height="40"></a></div>
+                    <div class="app-row"><img src="/images/games/slate.png" alt=""><strong>Slate</strong><a href="https://apps.apple.com/app/id6845263993" target="_blank" rel="noopener"><img class="badge" src="/images/app-store-badge.svg" alt="Download Slate on the App Store" width="120" height="40"></a></div>
+                    <div class="app-row"><img src="/images/games/wordboxing.png" alt=""><strong>Word Boxing</strong><a href="https://apps.apple.com/app/id6845359416" target="_blank" rel="noopener"><img class="badge" src="/images/app-store-badge.svg" alt="Download Word Boxing on the App Store" width="120" height="40"></a></div>
+                    <div class="app-row"><img src="/images/games/gameshelf.png" alt=""><strong>Game Shelf</strong><a href="https://apps.apple.com/app/id6845362059" target="_blank" rel="noopener"><img class="badge" src="/images/app-store-badge.svg" alt="Download Game Shelf on the App Store" width="120" height="40"></a></div>
                 </div>
             </section>
 

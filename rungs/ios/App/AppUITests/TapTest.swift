@@ -101,6 +101,25 @@ final class TapTest: XCTestCase {
         sleep(1); snap("appstore-5-howto")
     }
 
+    /// A picture puzzle (2026-12-01, number of legs): holding a picture shows it big until the finger lifts, the hold
+    /// doesn't pick the tile, and a tap still does. RUNGS_PEEK_HOLD (seconds) holds longer, for a screenshot mid-hold.
+    func testHoldingAPictureShowsItBig() throws {
+        app.terminate()
+        app.launchArguments = ["-RungsDay", "2026-12-01", "-RungsReset", "-RungsNoGameCenter", "-RungsSkipTutorial"]
+        app.launch()
+        let tile = poolWords.firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 8), "the picture tiles")
+        let id = tile.identifier
+        XCTAssertTrue(any("note").label.contains("Hold a picture"), "the line under the ladder says pictures can be held")
+        snap("peek-board")
+        let hold = Double(ProcessInfo.processInfo.environment["RUNGS_PEEK_HOLD"] ?? "") ?? 0.9
+        tile.press(forDuration: hold)
+        waitUntil("the big picture goes when the finger lifts") { !self.any("peek").exists }
+        XCTAssertFalse(any(id).isSelected, "holding a picture mustn't pick it")
+        any(id).tap()
+        waitUntil("a tap picks the picture") { self.any(id).isSelected }
+    }
+
     /// The Game Shelf app opens Rungs at gameshelf-rungs://today: from a practice day with Past climbs open, the link
     /// closes the sheet and shows today's puzzle.
     func testTodayLinkOpensTodaysPuzzle() throws {
@@ -269,6 +288,17 @@ final class TapTest: XCTestCase {
             if n == 1 {
                 waitUntil("the climb marks each rung") { (self.any("rung-0").value as? String ?? "") != "" }
                 snap("5-marked")
+                // A cracked rung shows a ✕, and the note says how to take it apart. The ✕ sends its words back.
+                let x = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'take-apart-'")).firstMatch
+                XCTAssertTrue(x.waitForExistence(timeout: 8), "a cracked rung shows its ✕")
+                XCTAssertTrue(any("note").label.contains("✕"), "the note says how to take a rung apart: \(any("note").label)")
+                tap(x, "✕ on a cracked rung")
+                waitUntil("its two words are back in the pool") { self.poolWords.allElementsBoundByIndex.filter { $0.isHittable }.count == 2 }
+                XCTAssertFalse(any("climb").isEnabled, "Climb waits for four rungs again")
+                let back = poolWords.allElementsBoundByIndex.filter { $0.isHittable }
+                tap(back[0], "word \(back[0].identifier)")
+                tap(back[1], "word \(back[1].identifier)")
+                waitUntil("the pair is back on the ladder") { self.any("rung-3").exists }
             }
         }
         // The results sheet appears by itself at the end.

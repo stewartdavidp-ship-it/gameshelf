@@ -2,11 +2,12 @@ import XCTest
 @testable import WordBoxing
 
 /// The app must play by exactly the website's rules. parity-fixture.json was made by running wordboxing/index.html's own
-/// functions (tools/gen-fixture.mjs): every word's score, who swings first, Advanced mode's plan check (its message and
-/// whether Submit is on), the free reveals and each guess's reveals, the Elo change and the rank names.
+/// functions (tools/gen-fixture.mjs): every word's score, who swings first, Beginner's word check and Advanced mode's plan
+/// check (the message and whether Submit is on, blocked words included), the free reveals and each guess's reveals, the Elo change and the rank names.
 final class PuzzleParityTests: XCTestCase {
     struct Fixture: Decodable {
         let scores: [String: Int]
+        let picks: [[V]]
         let plans: [[V]]
         let firstTurn: [[String]]
         let elo: [[V]]
@@ -53,6 +54,42 @@ final class PuzzleParityTests: XCTestCase {
         }
         XCTAssertEqual(wrong, [])
         XCTAssertEqual(Self.fixture.firstTurn.count, 800)
+    }
+
+    func testPickCheckMatchesTheWebsite() {
+        var wrong: [String] = []
+        for row in Self.fixture.picks {
+            let check = Rules.checkPick(row[0].s)
+            // The fixture's third value is the website's "Submit disabled", so it's the opposite of ok.
+            if check.message != row[1].s || check.ok == row[2].b {
+                wrong.append("\(row[0].s): \(check.message) / \(check.ok) vs \(row[1].s) / \(!row[2].b)")
+            }
+        }
+        XCTAssertEqual(wrong, [])
+        XCTAssertEqual(Set(Self.fixture.picks.filter { !$0[1].s.isEmpty }.map { $0[0].s }), Words.blocked,
+                       "the website refuses exactly the app's blocked words")
+        XCTAssertGreaterThan(Self.fixture.picks.filter { !$0[2].b }.count, 60, "the fixture has words that pass")
+    }
+
+    /// A blocked word (slurs and crude words) can never be anyone's secret word: not picked, not planned, not the computer's.
+    func testBlockedWordsAreNeverASecretWord() {
+        XCTAssertGreaterThan(Words.blocked.count, 30)
+        XCTAssertTrue(Words.blocked.isSubset(of: Words.valid), "blocked words are still words, so a guess may be one")
+        XCTAssertTrue(Words.blocked.isDisjoint(with: Words.everydaySet), "the computer never picks one")
+        for w in Words.blocked.sorted() {
+            var d = Duel(mode: .beginner, red: "R", blue: "B")
+            XCTAssertFalse(d.pick(.red, w), "picked \(w)")
+            XCTAssertFalse(d.pick(.red, w.lowercased()), "picked \(w) in lower case")
+            XCTAssertEqual(d.red.word, "")
+            XCTAssertEqual(Rules.checkPick(w), Rules.PickCheck(message: "\"\(w)\" isn't allowed. Pick another word.", ok: false))
+            var a = Duel(mode: .advanced, red: "R", blue: "B")
+            XCTAssertFalse(a.plan(.red, [w, "QUICK", "FJORD"]), "planned \(w)")
+            XCTAssertFalse(Rules.checkPlan(["QUICK", w, "FJORD"]).ok)
+        }
+        var rng = SystemRandomNumberGenerator()
+        for level in Bot.Level.allCases {
+            for _ in 0..<200 { XCTAssertFalse(Words.blocked.contains(Bot(level: level).pickWord(using: &rng))) }
+        }
     }
 
     func testPlanCheckMatchesTheWebsite() {

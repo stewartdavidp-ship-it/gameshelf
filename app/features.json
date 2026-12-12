@@ -1,0 +1,562 @@
+{
+  "paths": {
+    "web": [
+      "index.html",
+      "manifest.json",
+      "sw.js",
+      "catalog.json"
+    ],
+    "ios": [
+      "ios/"
+    ],
+    "android": [
+      "android/"
+    ]
+  },
+  "rules_check": [
+    "node app/ios/tools/gen-data.mjs --check"
+  ],
+  "features": [
+    {
+      "id": "shelf",
+      "what": "Your games in one list, each showing whether it's played today",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "first-run",
+      "what": "A first screen for a new person that leads to picking games (website: a setup flow; phones: a welcome card that opens Discover)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "open-game",
+      "what": "Play opens the game: the phones open the Game Shelf games' own apps (gameshelf-<game>://today on iPhone, the installed app on Android), or the store or web page if it isn't installed",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "open-game-app-or-browser",
+      "what": "Asks once per publisher whether to play in its app or the browser, and checks the game opened",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The phone opens the installed app itself, or the store when it isn't installed"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "The phone opens the installed app itself, or the store when it isn't installed"
+      }
+    },
+    {
+      "id": "results-arrive-by-themselves",
+      "what": "Results from Slate, Parity, Rungs, Quotle and Word Boxing appear without pasting (iPhone: the games' shared files; Android: each game's results provider)",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#74"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "paste-result",
+      "what": "Paste a game's share text to log its result; the hub's parser reads dozens of games",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "delete-paste",
+      "what": "Delete a pasted result from Today or History",
+      "web": {
+        "state": "differs",
+        "why": "The website replaces a result when the same game is pasted again with a new score (Keep or Replace), and has no delete",
+        "decided": "gameshelf-android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "screenshot-result",
+      "what": "Log a result from a screenshot of a game's stats (read on the phone with OCR)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the iPhone app, gameshelf#74)"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the Android app, gameshelf#92)"
+      }
+    },
+    {
+      "id": "clipboard-auto-detect",
+      "what": "Notices a copied result when you come back and offers to log it",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "iOS shows its own paste prompt on every read, so the app reads only when Paste is tapped"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Android 10 and later don't let an app read the clipboard in the background"
+      }
+    },
+    {
+      "id": "share-into-app",
+      "what": "Share a game's result text into Game Shelf from the game's share sheet",
+      "web": {
+        "state": "not-here",
+        "why": "A web page can't be a share target unless installed with share_target; the hub's manifest has none"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#92"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "daily-goal",
+      "what": "A daily goal of N games with progress toward it",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "daily-goal-setting",
+      "what": "Change the daily goal",
+      "web": {
+        "state": "differs",
+        "why": "The website asks with a pop-up when the day changes (reported to ServiceHouse as a likely bug) and has no setting",
+        "decided": "gameshelf-android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "streaks",
+      "what": "Current and best streak for the shelf and each game",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "streak-milestones",
+      "what": "A celebration at 7, 14, 30, 50, 100, 200 and 365 days, with share",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the iPhone app, gameshelf#74)"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the Android app, gameshelf#92)"
+      }
+    },
+    {
+      "id": "history-calendar",
+      "what": "A month calendar of played days, and a sheet for each day's results",
+      "web": {
+        "state": "differs",
+        "why": "The website's Stats tab shows totals and per-game stats instead of a calendar",
+        "decided": "gameshelf-android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "game-stats",
+      "what": "Per-game detail: results, streak, how many tries it usually takes",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "discover",
+      "what": "The live game catalog by category, with search, adding one game or all in a category",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "recommendations",
+      "what": "Recommended games with Add",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the iPhone app, gameshelf#74)"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the Android app, gameshelf#92)"
+      }
+    },
+    {
+      "id": "suggest-game",
+      "what": "Suggest a game that isn't in the catalog",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the iPhone app, gameshelf#74)"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the Android app, gameshelf#92)"
+      }
+    },
+    {
+      "id": "shelf-edit",
+      "what": "Add and remove games on the shelf",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "shelf-reorder",
+      "what": "Change the shelf's order (website and iPhone: drag; Android: move up and down)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "shelf-groups-favourites",
+      "what": "Groups on the shelf, and favourites pinned to Home when there are 10 or more games",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the iPhone app, gameshelf#74)"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the Android app, gameshelf#92)"
+      }
+    },
+    {
+      "id": "share-day",
+      "what": "Share all of today's results at once, as text or a picture",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-result",
+      "what": "Share one game's result",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-compose",
+      "what": "Share templates, emoji, posting to named social sites, and a history of past shares",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The phones use the system share sheet, which reaches every app on the phone",
+        "decided": "gameshelf-android session, 2026-12-10"
+      },
+      "android": {
+        "state": "differs",
+        "why": "The phones use the system share sheet, which reaches every app on the phone",
+        "decided": "gameshelf-android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "weekly-recap",
+      "what": "Share a recap of the week",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the iPhone app, gameshelf#74)"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "website (before the Android app, gameshelf#92)"
+      }
+    },
+    {
+      "id": "evening-reminder",
+      "what": "An evening notification naming the shelf's games not played yet, at a time you pick",
+      "web": {
+        "state": "not-here",
+        "why": "The website has no notifications"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "widget",
+      "what": "A home-screen widget with today's progress",
+      "web": {
+        "state": "not-here",
+        "why": "A website can't put a widget on the home screen"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "leaderboards",
+      "what": "Leaderboards and the one-time leaderboard-name card",
+      "web": {
+        "state": "not-here",
+        "why": "Leaderboards are Game Center and Play Games, phone services"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#74"
+      }
+    },
+    {
+      "id": "achievements",
+      "what": "Achievements for playing and streaks",
+      "web": {
+        "state": "differs",
+        "why": "The website shows its own unlock messages; its achievements list opens only from a #achievements link",
+        "decided": "gameshelf-android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "stewartdavidp-ship-it/gameshelf#74"
+      }
+    },
+    {
+      "id": "sounds-haptics",
+      "what": "Feedback on logging a result (website: sounds and vibration; phones: haptics, with a switch)",
+      "web": {
+        "state": "differs",
+        "why": "The website plays sounds and has no switch for them",
+        "decided": "gameshelf-android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "feedback",
+      "what": "Send feedback by email to support@gameshelf.co",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "privacy",
+      "what": "Link to gameshelf.co/privacy",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "reset",
+      "what": "Erase everything Game Shelf keeps and start over",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "updates",
+      "what": "Get the newest version",
+      "web": {
+        "state": "differs",
+        "why": "The website has Check for updates, which reloads the newest files",
+        "decided": "gameshelf-android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "The App Store updates the app"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Google Play updates the app"
+      }
+    },
+    {
+      "id": "install-prompt",
+      "what": "Prompt to install the website as an app",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "Already an app"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "Already an app"
+      }
+    },
+    {
+      "id": "offline",
+      "what": "Works without a connection (website: its service worker; phones: the bundled catalog)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    }
+  ]
+}

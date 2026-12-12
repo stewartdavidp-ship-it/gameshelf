@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// Pick your secret word on a keyboard that shows each letter's points. The total updates as you type; the lower total
-/// swings first. 🎲 deals a random everyday word. Not a word: the tiles shake with a dull buzz.
+/// swings first. 🎲 deals a random everyday word. Not a word: the tiles shake with a dull buzz. A blocked word (slurs and
+/// crude words, which the other boxer would see) is refused the same way and says it isn't allowed.
 struct PickWordView: View {
     var corner: Corner
     var name: String
@@ -32,7 +33,7 @@ struct PickWordView: View {
 
             HStack(spacing: 14) {
                 stat("\(Rules.score(String(letters)))", "POINTS", id: "pick-points")
-                stat(problem ?? (letters.count == 5 ? (Words.isWord(String(letters)) ? "✓ a word" : "not a word") : "\(5 - letters.count) to go"),
+                stat(problem ?? (letters.count == 5 ? Self.status(String(letters)) : "\(5 - letters.count) to go"),
                      "LOWER TOTAL SWINGS FIRST", id: "pick-status", small: true)
             }
             .padding(.horizontal, 20).padding(.top, 22)
@@ -74,10 +75,14 @@ struct PickWordView: View {
         .background(Color.white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
     }
 
+    private static func status(_ w: String) -> String {
+        Words.canPick(w) ? "✓ a word" : (Words.blocked.contains(w) ? "not allowed" : "not a word")
+    }
+
     private func submit() async {
         let w = String(letters)
-        guard Words.isWord(w) else {
-            shake += 1; problem = "not a word"; Haptics.shared.nope(); return
+        guard Words.canPick(w) else {
+            shake += 1; problem = Self.status(w); Haptics.shared.nope(); return
         }
         sending = true
         let ok = await onDone(w)

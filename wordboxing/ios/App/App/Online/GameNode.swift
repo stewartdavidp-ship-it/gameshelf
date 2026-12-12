@@ -25,7 +25,11 @@ struct GameNode: Equatable {
         init(_ j: JSONValue) {
             deviceId = j["deviceId"].string ?? ""
             odid = j["odid"].string
-            displayName = j["displayName"].string ?? "Player"
+            // Only a name the game gave is shown; anything else (from before ring names) shows as the name the game
+            // gives this player's id. An empty seat keeps the website's "Waiting...".
+            let raw = j["displayName"].string
+            let id = j["odid"].string.flatMap { $0.isEmpty ? nil : $0 } ?? deviceId
+            displayName = (raw == GameNode.waiting && id.isEmpty) ? GameNode.waiting : RingNames.shown(raw, id: id)
             rating = j["rating"].int ?? Elo.starting
             word = j["word"].string ?? ""
             score = j["score"].int ?? 0
@@ -72,6 +76,9 @@ struct GameNode: Equatable {
 
     subscript(c: Corner) -> Player { c == .red ? red : blue }
 
+    /// The website's name for an empty seat.
+    static let waiting = "Waiting..."
+
     /// A fresh player record, as createGame writes the host's (and the empty seat).
     static func newPlayer(deviceId: String, uid: String?, name: String, rating: Int, connected: Bool) -> JSONValue {
         [
@@ -95,7 +102,7 @@ struct LobbyEntry: Identifiable, Equatable {
         guard j.object != nil else { return nil }
         self.code = code
         hostId = j["hostId"].string ?? ""
-        hostName = j["hostName"].string ?? "Player"
+        hostName = RingNames.shown(j["hostName"].string, id: hostId.isEmpty ? code : hostId)
         hostRating = j["hostRating"].int ?? Elo.starting
         createdAt = j["createdAt"].double ?? 0
     }

@@ -1,0 +1,536 @@
+{
+  "paths": {
+    "web": [
+      "index.html",
+      "manifest.json",
+      "sw.js"
+    ],
+    "ios": [
+      "ios/"
+    ],
+    "android": [
+      "android/"
+    ]
+  },
+  "rules_check": [
+    "node parity/ios/tools/gen-fixture.mjs --check"
+  ],
+  "features": [
+    {
+      "id": "daily-board",
+      "what": "Easy and Hard daily boards, the same for everyone, numbered from #1 on 2026-09-22",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "daily-rule",
+      "what": "The day's board and its par come from the date (par short on Monday, longest on Sunday); guarded by rules_check",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "three-rules",
+      "what": "Odd tiles slide sideways and even tiles up and down when the two differ by 1; partners that add up to 10 trade from anywhere",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "five-jumps",
+      "what": "On Starter and Easy the 5 can jump to the center from anywhere",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "levels",
+      "what": "Starter, Easy and Hard, with the level remembered",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "starter-ladder",
+      "what": "Starter boards that grow from 3 moves to 8, then practice boards, with a line saying which board you're on",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "lessons",
+      "what": "Three short lessons on first launch (with Skip), and again from How to play",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/65"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "free-boards",
+      "what": "Free boards at a length you choose",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "tap-to-move",
+      "what": "Tap a tile to light up where it can go, then tap one to trade",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "drag-to-move",
+      "what": "Drag a tile onto a tile it can trade with",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/65"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "moves-left",
+      "what": "The fewest moves left from where you stand, with moves made and par",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "undo",
+      "what": "Undo a move",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "redo",
+      "what": "Redo a move you undid",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/65"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "best-point",
+      "what": "Go back to the point where you were closest to home",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "path",
+      "what": "Your path drawn under the board: tap or drag back along it to go back",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/65"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "hint",
+      "what": "Hint: shows a move that takes you closer to home",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "show-me",
+      "what": "Show me: plays the shortest line from where you are; the board counts as shown, not solved",
+      "web": {
+        "state": "differs",
+        "why": "The website asks you to choose a playback speed; the apps play while you hold Show me and stop when you let go",
+        "decided": "David, 2026-12-09 (\"Yes, that list\", the iPhone app's first-build list)"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "result",
+      "what": "The result: Perfect, Solved or Home at last, with moves against par",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "distribution",
+      "what": "Finished boards by how far over par, with a Shown row, marking this one",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "suggestion",
+      "what": "A nudge from Starter to the daily Easy board, and from Easy to Hard after a run of wins; Not yet waits a few more wins",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-text",
+      "what": "Share the result as text (puzzle number, level, moves, par) without giving the board away",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "share-picture",
+      "what": "Share a picture of your path with the result",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/65"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "stats",
+      "what": "Stats: played, solved, perfect, streak",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "streak",
+      "what": "The daily streak",
+      "web": {
+        "state": "differs",
+        "why": "The website's streak never resets: it adds one whenever you finish a daily board on a new day. The apps count days in a row and show your best. Fixing the website is a separate follow-up",
+        "decided": "Parity iPhone session, 2026-12-09"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "today-from-practice",
+      "what": "From a practice or free board, a clear way to today's puzzle (\"Play today's puzzle #N\", with PRACTICE / TODAY #N labels)",
+      "web": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/68"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "resume",
+      "what": "An unfinished board comes back when you return",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "haptics",
+      "what": "Haptics: a tick for each move, a different one for closer or further, and a switch to turn them off",
+      "web": {
+        "state": "differs",
+        "why": "Browsers vibrate only where they can (not on iPhone), with no switch",
+        "decided": "Parity Android session, 2026-12-10"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "reminder",
+      "what": "An optional daily reminder at a time you choose, skipped on days you've played",
+      "web": {
+        "state": "not-here",
+        "why": "A web page can't schedule a notification on the phone"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "leaderboards",
+      "what": "Leaderboards: daily Easy, daily Hard, streak",
+      "web": {
+        "state": "not-here",
+        "why": "Game Center and Google Play Games are phone services; the website has no leaderboards"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/65"
+      }
+    },
+    {
+      "id": "achievements",
+      "what": "8 achievements",
+      "web": {
+        "state": "not-here",
+        "why": "Game Center and Google Play Games are phone services; the website has no leaderboards"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-09",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/65"
+      }
+    },
+    {
+      "id": "games-sign-in",
+      "what": "Sign-in to Game Center or Play Games only after your first result, with a name card",
+      "web": {
+        "state": "not-here",
+        "why": "Game Center and Google Play Games are phone services; the website has no leaderboards"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "behind",
+        "since": "2026-12-10",
+        "pr": "https://github.com/stewartdavidp-ship-it/gameshelf/pull/76"
+      }
+    },
+    {
+      "id": "game-shelf-results",
+      "what": "Finished boards saved for the Game Shelf app, and a line on the result saying so",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "open-today-link",
+      "what": "The link gameshelf-parity://today opens today's board",
+      "web": {
+        "state": "not-here",
+        "why": "The website's own address is its link"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "how-to-play",
+      "what": "How to play: the rules, the tips about tiles in place and the 5",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "about",
+      "what": "About: version, and links to the website, Game Shelf and privacy",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
+      "id": "more-games",
+      "what": "Other Game Shelf games",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "differs",
+        "why": "The app links to gameshelf.co instead of listing each game",
+        "decided": "Parity iPhone session, 2026-12-09"
+      },
+      "android": {
+        "state": "differs",
+        "why": "The app links to gameshelf.co instead of listing each game, as the iPhone app does",
+        "decided": "Parity Android session, 2026-12-10"
+      }
+    },
+    {
+      "id": "offline-install",
+      "what": "Works offline and installs from the browser (web app manifest and service worker)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "not-here",
+        "why": "It's an app"
+      },
+      "android": {
+        "state": "not-here",
+        "why": "It's an app"
+      }
+    }
+  ]
+}
