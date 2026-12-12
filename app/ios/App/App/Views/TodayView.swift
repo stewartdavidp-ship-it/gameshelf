@@ -32,7 +32,7 @@ struct TodayView: View {
             .background(Theme.ink)
             .navigationDestination(for: String.self) { id in GameDetailView(model: model, id: id) }
             .toolbar(.hidden, for: .navigationBar)
-            .sheet(item: $sharing) { s in ShareSheet(items: [s.text, s.image]).presentationDetents([.medium, .large]) }
+            .sheet(item: $sharing) { s in ShareSheet(items: [s.text, s.image], link: URL(string: "https://gameshelf.co/")!).presentationDetents([.medium, .large]) }
         }
     }
 

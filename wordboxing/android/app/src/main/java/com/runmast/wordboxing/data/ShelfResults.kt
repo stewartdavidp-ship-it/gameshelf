@@ -65,7 +65,7 @@ data class ShelfPayload(
             else if (r.won) "Victory ${r.myWins}-${r.theirWins}" else "Defeat ${r.myWins}-${r.theirWins}"
             var modeLine = (if (r.mode == Mode.advanced) "🎯 Advanced" else "👶 Beginner") + " · ${r.kind.label}"
             if (streak > 1) modeLine += " · 🔥$streak"
-            return "🥊 Word Boxing ${if (r.won) "🏆" else "😤"}\n${grid(r.myWins, r.theirWins)}\n$line\n$modeLine\ngameshelf.co/wordboxing"
+            return "🥊 Word Boxing ${if (r.won) "🏆" else "😤"}\n${grid(r.myWins, r.theirWins)}\n$line\n$modeLine\nTry it: https://gameshelf.co/wordboxing/"
         }
 
         fun of(r: MatchResult, stats: Stats, version: String, now: Instant = Instant.now()) = ShelfPayload(

@@ -4,8 +4,18 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.0.31">
+    <meta name="version" content="1.0.32">
     <title>Slate - Daily Word Challenge</title>
+    <meta name="description" content="Eight five-letter words a day, the same for everyone. The vowels are filled in; find the rest. Lowest score wins.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://gameshelf.co/slate/">
+    <meta property="og:title" content="Slate - a daily word puzzle">
+    <meta property="og:description" content="Eight five-letter words a day, the same for everyone. The vowels are filled in; find the rest. Lowest score wins.">
+    <meta property="og:image" content="https://gameshelf.co/slate/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A Slate board of five-letter words with the vowels filled in, beside the words: eight words a day, the vowels are filled in.">
+    <meta name="twitter:card" content="summary_large_image">
     
     <!-- PWA Support -->
     <link rel="manifest" href="manifest.json">
@@ -2319,7 +2329,7 @@
             <!-- 7. GAME INFO -->
             <h3>ℹ️ Game Info</h3>
             <p><strong>Puzzle:</strong> <span id="puzzle-date">Daily</span></p>
-            <p><strong>Version:</strong> v1.0.31</p>
+            <p><strong>Version:</strong> v1.0.32</p>
             <p style="font-size: 0.85rem; color: #a8b896; margin-top: 8px;">A daily word puzzle game. New words every day at midnight!</p>
             
             <!-- 8. DATA -->
@@ -4631,7 +4641,7 @@
                 if (stats.currentStreak > 1) modeLine += ` · 🔥${stats.currentStreak}`;
                 const diff = analyzePuzzleDifficulty(words, difficultyMode);
                 const diffLine = `🧩 ${'⭐'.repeat(diff.stars)} ${diff.label}`;
-                const shareText = `🪨 Slate #${puzzleNum} ${resultEmoji}\n${gridDisplay}${scoreLine}\n${modeLine}\n${diffLine}\nslate.game`;
+                const shareText = `🪨 Slate #${puzzleNum} ${resultEmoji}\n${gridDisplay}${scoreLine}\n${modeLine}\n${diffLine}\nTry it: https://gameshelf.co/slate/`;
                 
                 saveTodayResult(won, currentScore, wordsCompleted, shareText, difficultyMode);
             }
@@ -4795,7 +4805,7 @@
 ${grid}${scoreLine}
 ${modeLine}
 ${diffLine}
-slate.game`;
+Try it: https://gameshelf.co/slate/`;
             
             GameShelfIntegration.reportComplete({
                 puzzleNumber: puzzleNumber,
@@ -4873,7 +4883,7 @@ slate.game`;
 ${gridDisplay}${scoreLine}
 ${modeLine}
 ${diffLine}
-slate.game`;
+Try it: https://gameshelf.co/slate/`;
             
             if (navigator.share) {
                 navigator.share({

@@ -83,7 +83,7 @@ struct FinishView: View {
         }
         .background(SlateBackground())
         .onAppear { model.resultsShown() }
-        .sheet(item: $sharing) { ShareSheet(items: [$0.text, $0.image]) }
+        .sheet(item: $sharing) { ShareSheet(items: [$0.text, $0.image], link: Slate.gameURL) }
     }
 
     private var standingDetail: String {

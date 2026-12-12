@@ -209,8 +209,8 @@ struct Game: Codable, Equatable {
         """
         🪜 Rungs #\(puzzleNumber) \(won ? "✅" : "❌")
         \(grid) \(scoreLine(streak: streak))
-        Pair the words, find the hidden ladder:
-        \(Rungs.gameURL.absoluteString)
+        Pair the words, find the hidden ladder.
+        Try it: \(Rungs.gameURL.absoluteString)
         """
     }
 }

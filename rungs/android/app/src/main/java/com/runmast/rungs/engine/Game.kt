@@ -193,5 +193,5 @@ class Game(
     }
 
     fun shareText(streak: Int) =
-        "🪜 Rungs #$puzzleNumber ${if (won) "✅" else "❌"}\n$grid ${scoreLine(streak)}\nPair the words, find the hidden ladder:\n${Rungs.GAME_URL}"
+        "🪜 Rungs #$puzzleNumber ${if (won) "✅" else "❌"}\n$grid ${scoreLine(streak)}\nPair the words, find the hidden ladder.\nTry it: ${Rungs.GAME_URL}"
 }

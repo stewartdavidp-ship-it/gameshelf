@@ -199,7 +199,7 @@ struct DayView: View {
                         .disabled(model.history.results(on: day).isEmpty)
                 }
             }
-            .sheet(item: $sharing) { s in ShareSheet(items: [s.text, s.image]) }
+            .sheet(item: $sharing) { s in ShareSheet(items: [s.text, s.image], link: URL(string: "https://gameshelf.co/")!) }
         }
         .accessibilityIdentifier("day-view")
     }

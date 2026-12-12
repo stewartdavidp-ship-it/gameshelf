@@ -121,7 +121,7 @@ final class GameTests: XCTestCase {
         var g = Game(day: day, quote: ada, mode: .easy)
         _ = g.guess("Ben", library: library)
         _ = g.guess("Ada", library: library)
-        XCTAssertEqual(g.shareText(streak: 3), "💬 Quotle #1 ✅\n2/4 🟥🟩⬜⬜\nDifficulty: 5/10\n📖 Easy Mode · 🔥3\n\nhttps://gameshelf.co/quotle/")
+        XCTAssertEqual(g.shareText(streak: 3), "💬 Quotle #1 ✅\n2/4 🟥🟩⬜⬜\nDifficulty: 5/10\n📖 Easy Mode · 🔥3\n\nTry it: https://gameshelf.co/quotle/")
         XCTAssertFalse(g.shareText(streak: 3).contains("Ada"), "the share never gives the answer away")
     }
 

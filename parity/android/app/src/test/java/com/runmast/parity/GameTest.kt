@@ -136,7 +136,7 @@ class GameTest {
         val t = Tables.get(Rules.easy)
         val d = DayKey(2026, 12, 9)
         val g = solve(Game(Kind.Daily(d), Rules.easy, Daily.deal(d, Rules.easy, t)), t)
-        assertEquals("🔢 Parity #79 · Easy\n16 moves · par 16 🌟 perfect\nNine tiles, three rules, a new board every day:\nhttps://gameshelf.co/parity/", g.shareText)
+        assertEquals("🔢 Parity #79 · Easy\n16 moves · par 16 🌟 perfect\nNine tiles, three rules, a new board every day.\nTry it: https://gameshelf.co/parity/", g.shareText)
     }
 
     /** A saved game comes back the same (the board in progress survives the app being closed). */

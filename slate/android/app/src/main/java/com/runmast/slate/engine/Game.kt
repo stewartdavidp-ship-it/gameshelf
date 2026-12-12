@@ -271,7 +271,7 @@ class Game private constructor(
         var modeLine = if (mode == Mode.easy) "🟢 Easy" else "🔴 Hard"
         if (streak > 1) modeLine += " · 🔥$streak"
         val d = difficulty
-        return "🪨 Slate #$puzzleNumber $result\n$emojiGrid\n$scoreLine\n$modeLine\n🧩 ${"⭐".repeat(d.stars)} ${d.label}\nslate.game"
+        return "🪨 Slate #$puzzleNumber $result\n$emojiGrid\n$scoreLine\n$modeLine\n🧩 ${"⭐".repeat(d.stars)} ${d.label}\nTry it: ${Slate.GAME_URL}"
     }
 
     companion object {

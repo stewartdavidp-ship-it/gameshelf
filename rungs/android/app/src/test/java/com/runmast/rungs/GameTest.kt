@@ -134,7 +134,7 @@ class GameTest {
     @Test fun shareText() {
         val g = Game.daily(day)
         stack(g, winning(g)); g.climb()
-        assertEquals("🪜 Rungs #${g.puzzleNumber} ✅\n🟩⬛⬛⬛ 1/4 · 🔥5\nPair the words, find the hidden ladder:\nhttps://gameshelf.co/rungs/", g.shareText(5))
+        assertEquals("🪜 Rungs #${g.puzzleNumber} ✅\n🟩⬛⬛⬛ 1/4 · 🔥5\nPair the words, find the hidden ladder.\nTry it: https://gameshelf.co/rungs/", g.shareText(5))
         val l = Game.daily(day)
         val p = l.puzzle.pairs
         stack(l, listOf(listOf(p[0][0], p[1][0]), listOf(p[0][1], p[1][1]), listOf(p[2][0], p[3][0]), listOf(p[2][1], p[3][1])))

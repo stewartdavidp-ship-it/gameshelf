@@ -149,6 +149,6 @@ final class GameTests: XCTestCase {
         let d = DayKey(year: 2026, month: 12, day: 9)
         var g = Game(kind: .daily(d), rules: .easy, deal: Daily.deal(for: d, rules: .easy, table: t))
         while !g.over { g.play(t.bestMove(g.board)!, table: t) }
-        XCTAssertEqual(g.shareText, "🔢 Parity #79 · Easy\n16 moves · par 16 🌟 perfect\nNine tiles, three rules, a new board every day:\nhttps://gameshelf.co/parity/")
+        XCTAssertEqual(g.shareText, "🔢 Parity #79 · Easy\n16 moves · par 16 🌟 perfect\nNine tiles, three rules, a new board every day.\nTry it: https://gameshelf.co/parity/")
     }
 }

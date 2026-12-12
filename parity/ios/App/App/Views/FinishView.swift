@@ -75,7 +75,7 @@ struct FinishView: View {
                 .padding(.horizontal, 20).padding(.bottom, 24)
             }
             .background(ParityBackground())
-            .sheet(item: $sharing) { ShareSheet(items: [$0.image, $0.text]) }
+            .sheet(item: $sharing) { ShareSheet(items: [$0.image, $0.text], link: Parity.gameURL) }
             .onAppear { model.resultsShown() }
         }
     }

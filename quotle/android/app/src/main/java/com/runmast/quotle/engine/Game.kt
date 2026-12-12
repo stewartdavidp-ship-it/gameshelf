@@ -158,7 +158,7 @@ data class Game(
         s += "\nDifficulty: ${quote.difficulty}/10"
         s += "\n${if (mode == Mode.hard) "💪" else "📖"} ${mode.label} Mode"
         if (streak > 1) s += " · 🔥$streak"
-        s += "\n\n${Quotle.GAME_URL}"
+        s += "\n\nTry it: ${Quotle.GAME_URL}"
         return s
     }
 

@@ -174,7 +174,7 @@ struct Game: Codable, Equatable, Sendable {
         s += "\nDifficulty: \(quote.difficulty)/10"
         s += "\n\(mode == .hard ? "💪" : "📖") \(mode.label) Mode"
         if streak > 1 { s += " · 🔥\(streak)" }
-        s += "\n\n\(Quotle.gameURL.absoluteString)"
+        s += "\n\nTry it: \(Quotle.gameURL.absoluteString)"
         return s
     }
 
