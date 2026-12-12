@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="quotle_bg">#FF141110</color>
+    <style name="Theme.Quotle" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/quotle_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

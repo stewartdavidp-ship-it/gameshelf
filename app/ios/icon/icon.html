@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!-- Game Shelf's app icon. Render at 1024 x 1024 (no transparency):
+     Chrome --headless --screenshot --window-size=1024,1024 icon.html -->
+<html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1024px;height:1024px;overflow:hidden}
+body{background:radial-gradient(circle at 50% 30%,#232a63 0%,#12142e 55%,#0a0a0f 100%);position:relative;font-family:-apple-system,sans-serif}
+.shelf{position:absolute;left:150px;right:150px;bottom:250px;display:flex;align-items:flex-end;gap:22px;justify-content:center}
+.b{border-radius:22px 22px 8px 8px;position:relative;box-shadow:inset -18px 0 0 rgba(0,0,0,.18),inset 0 30px 0 rgba(255,255,255,.07)}
+.b::after{content:"";position:absolute;left:0;right:0;top:70px;height:10px;background:rgba(255,255,255,.22)}
+.b::before{content:"";position:absolute;left:0;right:0;bottom:60px;height:10px;background:rgba(255,255,255,.22)}
+.plank{position:absolute;left:110px;right:110px;bottom:200px;height:52px;border-radius:12px;background:linear-gradient(#8a5f3a,#4a3220);box-shadow:0 30px 50px rgba(0,0,0,.6)}
+.chk{position:absolute;right:-34px;top:-40px;width:120px;height:120px;border-radius:50%;background:#48bb78;color:#08150c;font:900 84px/120px -apple-system,sans-serif;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+</style></head><body>
+<div class="plank"></div>
+<div class="shelf">
+  <div class="b" style="width:120px;height:470px;background:#4a5d70"></div>
+  <div class="b" style="width:120px;height:420px;background:#2c4590"></div>
+  <div class="b" style="width:120px;height:500px;background:#9b5f22"></div>
+  <div class="b" style="width:120px;height:440px;background:#6f3c85"><div class="chk">✓</div></div>
+</div>
+</body></html>

@@ -540,11 +540,37 @@
     },
     "games": {
       ".read": "auth != null",
-      ".write": "auth != null"
+      ".write": "auth != null",
+      "$gameId": {
+        "red": {
+          "displayName": {
+            ".validate": "newData.isString() && (newData.val() === 'Waiting...' || newData.val().matches(/^(Agile|Bold|Brave|Breezy|Bright|Brisk|Bubbly|Calm|Cheery|Clever|Cosmic|Cozy|Crafty|Curious|Daring|Dapper|Dashing|Eager|Fearless|Feisty|Gallant|Gentle|Golden|Graceful|Happy|Honest|Jaunty|Jazzy|Jolly|Keen|Kind|Lively|Loyal|Lucky|Mellow|Merry|Mighty|Nifty|Nimble|Noble|Peppy|Plucky|Proud|Quick|Quiet|Quirky|Radiant|Rapid|Snappy|Snowy|Speedy|Spry|Steady|Stellar|Sturdy|Sunny|Swift|Trusty|Valiant|Vivid|Wise|Witty|Zesty|Zippy) (Alpaca|Badger|Bear|Bison|Bobcat|Condor|Crane|Cricket|Dolphin|Eagle|Falcon|Finch|Flamingo|Fox|Gazelle|Gecko|Giraffe|Hamster|Hare|Hawk|Hedgehog|Heron|Jaguar|Kiwi|Koala|Lemur|Leopard|Lion|Llama|Lynx|Macaw|Magpie|Meerkat|Moose|Narwhal|Octopus|Orca|Osprey|Ostrich|Otter|Owl|Panda|Panther|Parrot|Pelican|Penguin|Pony|Puffin|Puma|Rabbit|Raven|Rhino|Robin|Sparrow|Stork|Swan|Tiger|Toucan|Turtle|Wolf|Wombat|Wren|Yak|Zebra) (1|2|3|4|5|6|7|8|9|10|11|12|13|15|16|17|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|89|90|91|92|93|94|95|96|97|98|99)$/))"
+          },
+          "photoURL": {
+            ".validate": false
+          }
+        },
+        "blue": {
+          "displayName": {
+            ".validate": "newData.isString() && (newData.val() === 'Waiting...' || newData.val().matches(/^(Agile|Bold|Brave|Breezy|Bright|Brisk|Bubbly|Calm|Cheery|Clever|Cosmic|Cozy|Crafty|Curious|Daring|Dapper|Dashing|Eager|Fearless|Feisty|Gallant|Gentle|Golden|Graceful|Happy|Honest|Jaunty|Jazzy|Jolly|Keen|Kind|Lively|Loyal|Lucky|Mellow|Merry|Mighty|Nifty|Nimble|Noble|Peppy|Plucky|Proud|Quick|Quiet|Quirky|Radiant|Rapid|Snappy|Snowy|Speedy|Spry|Steady|Stellar|Sturdy|Sunny|Swift|Trusty|Valiant|Vivid|Wise|Witty|Zesty|Zippy) (Alpaca|Badger|Bear|Bison|Bobcat|Condor|Crane|Cricket|Dolphin|Eagle|Falcon|Finch|Flamingo|Fox|Gazelle|Gecko|Giraffe|Hamster|Hare|Hawk|Hedgehog|Heron|Jaguar|Kiwi|Koala|Lemur|Leopard|Lion|Llama|Lynx|Macaw|Magpie|Meerkat|Moose|Narwhal|Octopus|Orca|Osprey|Ostrich|Otter|Owl|Panda|Panther|Parrot|Pelican|Penguin|Pony|Puffin|Puma|Rabbit|Raven|Rhino|Robin|Sparrow|Stork|Swan|Tiger|Toucan|Turtle|Wolf|Wombat|Wren|Yak|Zebra) (1|2|3|4|5|6|7|8|9|10|11|12|13|15|16|17|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|89|90|91|92|93|94|95|96|97|98|99)$/))"
+          },
+          "photoURL": {
+            ".validate": false
+          }
+        }
+      }
     },
     "lobby": {
       ".read": "auth != null",
-      ".write": "auth != null"
+      ".write": "auth != null",
+      "$gameCode": {
+        "hostName": {
+          ".validate": "newData.isString() && newData.val().matches(/^(Agile|Bold|Brave|Breezy|Bright|Brisk|Bubbly|Calm|Cheery|Clever|Cosmic|Cozy|Crafty|Curious|Daring|Dapper|Dashing|Eager|Fearless|Feisty|Gallant|Gentle|Golden|Graceful|Happy|Honest|Jaunty|Jazzy|Jolly|Keen|Kind|Lively|Loyal|Lucky|Mellow|Merry|Mighty|Nifty|Nimble|Noble|Peppy|Plucky|Proud|Quick|Quiet|Quirky|Radiant|Rapid|Snappy|Snowy|Speedy|Spry|Steady|Stellar|Sturdy|Sunny|Swift|Trusty|Valiant|Vivid|Wise|Witty|Zesty|Zippy) (Alpaca|Badger|Bear|Bison|Bobcat|Condor|Crane|Cricket|Dolphin|Eagle|Falcon|Finch|Flamingo|Fox|Gazelle|Gecko|Giraffe|Hamster|Hare|Hawk|Hedgehog|Heron|Jaguar|Kiwi|Koala|Lemur|Leopard|Lion|Llama|Lynx|Macaw|Magpie|Meerkat|Moose|Narwhal|Octopus|Orca|Osprey|Ostrich|Otter|Owl|Panda|Panther|Parrot|Pelican|Penguin|Pony|Puffin|Puma|Rabbit|Raven|Rhino|Robin|Sparrow|Stork|Swan|Tiger|Toucan|Turtle|Wolf|Wombat|Wren|Yak|Zebra) (1|2|3|4|5|6|7|8|9|10|11|12|13|15|16|17|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|89|90|91|92|93|94|95|96|97|98|99)$/)"
+        },
+        "hostPhotoURL": {
+          ".validate": false
+        }
+      }
     },
     "users": {
       "$uid": {
@@ -558,7 +584,13 @@
         "rating"
       ],
       "$uid": {
-        ".write": "auth != null && auth.uid === $uid"
+        ".write": "auth != null && auth.uid === $uid",
+        "displayName": {
+          ".validate": "newData.isString() && newData.val().matches(/^(Agile|Bold|Brave|Breezy|Bright|Brisk|Bubbly|Calm|Cheery|Clever|Cosmic|Cozy|Crafty|Curious|Daring|Dapper|Dashing|Eager|Fearless|Feisty|Gallant|Gentle|Golden|Graceful|Happy|Honest|Jaunty|Jazzy|Jolly|Keen|Kind|Lively|Loyal|Lucky|Mellow|Merry|Mighty|Nifty|Nimble|Noble|Peppy|Plucky|Proud|Quick|Quiet|Quirky|Radiant|Rapid|Snappy|Snowy|Speedy|Spry|Steady|Stellar|Sturdy|Sunny|Swift|Trusty|Valiant|Vivid|Wise|Witty|Zesty|Zippy) (Alpaca|Badger|Bear|Bison|Bobcat|Condor|Crane|Cricket|Dolphin|Eagle|Falcon|Finch|Flamingo|Fox|Gazelle|Gecko|Giraffe|Hamster|Hare|Hawk|Hedgehog|Heron|Jaguar|Kiwi|Koala|Lemur|Leopard|Lion|Llama|Lynx|Macaw|Magpie|Meerkat|Moose|Narwhal|Octopus|Orca|Osprey|Ostrich|Otter|Owl|Panda|Panther|Parrot|Pelican|Penguin|Pony|Puffin|Puma|Rabbit|Raven|Rhino|Robin|Sparrow|Stork|Swan|Tiger|Toucan|Turtle|Wolf|Wombat|Wren|Yak|Zebra) (1|2|3|4|5|6|7|8|9|10|11|12|13|15|16|17|19|20|21|22|23|24|25|26|27|28|29|30|31|32|33|34|35|36|37|38|39|40|41|42|43|44|45|46|47|48|49|50|51|52|53|54|55|56|57|58|59|60|61|62|63|64|65|66|67|68|70|71|72|73|74|75|76|77|78|79|80|81|82|83|84|85|86|87|89|90|91|92|93|94|95|96|97|98|99)$/)"
+        },
+        "photoURL": {
+          ".validate": false
+        }
       }
     },
     "friends": {

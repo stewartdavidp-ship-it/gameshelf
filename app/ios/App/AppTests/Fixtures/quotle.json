@@ -1,0 +1,108 @@
+{
+  "history" : [
+    {
+      "date" : "2026-12-09",
+      "gameIcon" : "💬",
+      "gameId" : "quotle",
+      "gameName" : "Quotle",
+      "gameUrl" : "https:\/\/gameshelf.co\/quotle\/",
+      "gameVersion" : "1.0.0",
+      "grid" : "🟥🟩",
+      "meta" : {
+        "category" : "Wit",
+        "difficulty" : 2,
+        "mode" : "daily",
+        "period" : "1800s",
+        "quoteDifficulty" : 2
+      },
+      "puzzleId" : "2026-12-09",
+      "puzzleNumber" : 318,
+      "result" : {
+        "attempts" : 2,
+        "gaveUp" : false,
+        "hintsUsed" : 0,
+        "maxAttempts" : 6,
+        "perfect" : false,
+        "score" : 2,
+        "won" : true
+      },
+      "scoreLine" : "2\/6",
+      "shareText" : "Quotle #318 2\/6\n🟥🟩",
+      "source" : "ios-app",
+      "streak" : {
+        "current" : 7,
+        "max" : 19
+      },
+      "timestamp" : "2026-12-09T18:00:00Z"
+    },
+    {
+      "date" : "2026-12-08",
+      "gameIcon" : "💬",
+      "gameId" : "quotle",
+      "gameName" : "Quotle",
+      "gameUrl" : "https:\/\/gameshelf.co\/quotle\/",
+      "gameVersion" : "1.0.0",
+      "grid" : "🟥🟥🟥🟥🟥🟥",
+      "meta" : {
+        "category" : "Science",
+        "difficulty" : 4,
+        "mode" : "daily",
+        "quoteDifficulty" : 4
+      },
+      "puzzleId" : "2026-12-08",
+      "puzzleNumber" : 317,
+      "result" : {
+        "attempts" : 6,
+        "gaveUp" : true,
+        "hintsUsed" : 2,
+        "maxAttempts" : 6,
+        "perfect" : false,
+        "score" : 6,
+        "won" : false
+      },
+      "scoreLine" : "X\/6",
+      "shareText" : "Quotle #317 X\/6",
+      "source" : "ios-app",
+      "streak" : {
+        "current" : 0,
+        "max" : 19
+      },
+      "timestamp" : "2026-12-08T18:00:00Z"
+    }
+  ],
+  "latest" : {
+    "date" : "2026-12-09",
+    "gameIcon" : "💬",
+    "gameId" : "quotle",
+    "gameName" : "Quotle",
+    "gameUrl" : "https:\/\/gameshelf.co\/quotle\/",
+    "gameVersion" : "1.0.0",
+    "grid" : "🟥🟩",
+    "meta" : {
+      "category" : "Wit",
+      "difficulty" : 2,
+      "mode" : "daily",
+      "period" : "1800s",
+      "quoteDifficulty" : 2
+    },
+    "puzzleId" : "2026-12-09",
+    "puzzleNumber" : 318,
+    "result" : {
+      "attempts" : 2,
+      "gaveUp" : false,
+      "hintsUsed" : 0,
+      "maxAttempts" : 6,
+      "perfect" : false,
+      "score" : 2,
+      "won" : true
+    },
+    "scoreLine" : "2\/6",
+    "shareText" : "Quotle #318 2\/6\n🟥🟩",
+    "source" : "ios-app",
+    "streak" : {
+      "current" : 7,
+      "max" : 19
+    },
+    "timestamp" : "2026-12-09T18:00:00Z"
+  }
+}

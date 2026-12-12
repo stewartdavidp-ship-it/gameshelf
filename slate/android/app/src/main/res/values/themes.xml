@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="slate_bg">#FF161B20</color>
+    <color name="slate_icon_bg">#FF1B2228</color>
+    <style name="Theme.Slate" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/slate_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+</resources>

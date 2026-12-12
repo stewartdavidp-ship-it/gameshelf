@@ -69,6 +69,23 @@ final class GameModel: ObservableObject {
         load(store.finishedGame(for: today) ?? store.gameInProgress(for: today) ?? .daily(today, mode: store.mode))
     }
 
+    // MARK: Opening from the Game Shelf app
+
+    /// The link the Game Shelf app opens Slate with: gameshelf-slate://today (servicehouse ios-apps.md section 11).
+    nonisolated static let linkScheme = "gameshelf-slate"
+
+    nonisolated static func opensToday(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == linkScheme && url.host?.lowercased() == "today"
+    }
+
+    /// Opens today's puzzle for gameshelf-slate://today. Already on it: leaves it as it is (a game under way keeps going).
+    @discardableResult
+    func open(_ url: URL) -> Bool {
+        guard Self.opensToday(url) else { return false }
+        if isPractice || game.day != GameModel.startDay { backToToday() }
+        return true
+    }
+
     /// Changes Easy/Hard for a game nobody has touched yet.
     func setMode(_ m: Mode) {
         store.mode = m
@@ -193,9 +210,14 @@ final class GameModel: ObservableObject {
             store.stats.record(game)
             store.saveFinished(game)
             savedForShelf = ShelfStore.save(ShelfStore.payload(for: game, stats: store.stats, version: AppInfo.version))
-            GameCenter.shared.report(game, stats: store.stats)
+            // Game Center signs in once the results sheet is up (resultsShown), not now: Apple's sign-in screen
+            // presented first would stop the sheet from appearing. The score goes once signed in.
+            let finished = game, stats = store.stats
+            pendingGameCenter = { [weak self] in
+                GameCenter.shared.report(finished, stats: stats)
+                Task { self?.standing = await GameCenter.shared.todayStanding(mode: finished.mode) }
+            }
             Task { await Reminders.shared.reschedule(playedToday: true, streak: store.stats.currentStreak) }
-            Task { standing = await GameCenter.shared.todayStanding(mode: game.mode) }
         }
         if game.won {
             haptics.win()
@@ -205,6 +227,19 @@ final class GameModel: ObservableObject {
             haptics.lose()
             say(game.lossReason ?? "Game over", .bad)
             Task { try? await Task.sleep(for: .milliseconds(2500)); showFinish = true }
+        }
+    }
+
+    private var pendingGameCenter: (() -> Void)?
+
+    /// Called when the results sheet appears: signs in to Game Center (Apple's screen and the name card then show
+    /// over the results) and sends the finished game.
+    func resultsShown() {
+        guard let send = pendingGameCenter else { return }
+        pendingGameCenter = nil
+        Task {
+            try? await Task.sleep(for: .milliseconds(600))   // let the sheet finish sliding up
+            GameCenter.shared.signIn(then: send)
         }
     }
 

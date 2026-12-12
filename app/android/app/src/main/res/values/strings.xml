@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Game Shelf</string>
+    <string name="widget_name">Today\'s shelf</string>
+    <string name="widget_description">What\'s played on your shelf today, and your streak</string>
+</resources>

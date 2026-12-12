@@ -1,0 +1,13 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+captures/
+.kotlin/
+# Nothing that can sign is ever committed (Keyhouse holds them; the build reads them on mini2).
+*.jks
+*.keystore
+*.p12
+upload-password
+google-services.json

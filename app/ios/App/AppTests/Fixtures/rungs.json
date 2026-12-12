@@ -1,0 +1,70 @@
+{
+  "history" : [
+    {
+      "date" : "2026-12-09",
+      "gameIcon" : "🪜",
+      "gameId" : "rungs",
+      "gameName" : "Rungs",
+      "gameUrl" : "rungs.game",
+      "gameVersion" : "1.0.0",
+      "grid" : "🟩🟩🟨🟩",
+      "meta" : {
+        "difficulty" : "medium",
+        "hint" : false,
+        "ladderHint" : true,
+        "stackName" : "Kitchen"
+      },
+      "puzzleId" : "2026-12-10",
+      "puzzleNumber" : 300,
+      "result" : {
+        "attempts" : 4,
+        "gaveUp" : false,
+        "hintsUsed" : 0,
+        "maxAttempts" : 6,
+        "perfect" : false,
+        "won" : true
+      },
+      "scoreLine" : "🪜 4\/6",
+      "shareText" : "Rungs #300 🪜 4\/6\n🟩🟩🟨🟩\nrungs.game",
+      "source" : "ios-app",
+      "streak" : {
+        "current" : 4,
+        "max" : 9
+      },
+      "timestamp" : "2026-12-10T01:30:12.512Z"
+    }
+  ],
+  "latest" : {
+    "date" : "2026-12-09",
+    "gameIcon" : "🪜",
+    "gameId" : "rungs",
+    "gameName" : "Rungs",
+    "gameUrl" : "rungs.game",
+    "gameVersion" : "1.0.0",
+    "grid" : "🟩🟩🟨🟩",
+    "meta" : {
+      "difficulty" : "medium",
+      "hint" : false,
+      "ladderHint" : true,
+      "stackName" : "Kitchen"
+    },
+    "puzzleId" : "2026-12-10",
+    "puzzleNumber" : 300,
+    "result" : {
+      "attempts" : 4,
+      "gaveUp" : false,
+      "hintsUsed" : 0,
+      "maxAttempts" : 6,
+      "perfect" : false,
+      "won" : true
+    },
+    "scoreLine" : "🪜 4\/6",
+    "shareText" : "Rungs #300 🪜 4\/6\n🟩🟩🟨🟩\nrungs.game",
+    "source" : "ios-app",
+    "streak" : {
+      "current" : 4,
+      "max" : 9
+    },
+    "timestamp" : "2026-12-10T01:30:12.512Z"
+  }
+}

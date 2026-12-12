@@ -1,0 +1,514 @@
+{
+  "note": "Made by wordboxing/tools/ring-names.mjs from wordboxing/index.html. Do not edit by hand.",
+  "adjectives": [
+    "Agile",
+    "Bold",
+    "Brave",
+    "Breezy",
+    "Bright",
+    "Brisk",
+    "Bubbly",
+    "Calm",
+    "Cheery",
+    "Clever",
+    "Cosmic",
+    "Cozy",
+    "Crafty",
+    "Curious",
+    "Daring",
+    "Dapper",
+    "Dashing",
+    "Eager",
+    "Fearless",
+    "Feisty",
+    "Gallant",
+    "Gentle",
+    "Golden",
+    "Graceful",
+    "Happy",
+    "Honest",
+    "Jaunty",
+    "Jazzy",
+    "Jolly",
+    "Keen",
+    "Kind",
+    "Lively",
+    "Loyal",
+    "Lucky",
+    "Mellow",
+    "Merry",
+    "Mighty",
+    "Nifty",
+    "Nimble",
+    "Noble",
+    "Peppy",
+    "Plucky",
+    "Proud",
+    "Quick",
+    "Quiet",
+    "Quirky",
+    "Radiant",
+    "Rapid",
+    "Snappy",
+    "Snowy",
+    "Speedy",
+    "Spry",
+    "Steady",
+    "Stellar",
+    "Sturdy",
+    "Sunny",
+    "Swift",
+    "Trusty",
+    "Valiant",
+    "Vivid",
+    "Wise",
+    "Witty",
+    "Zesty",
+    "Zippy"
+  ],
+  "animals": [
+    "Alpaca",
+    "Badger",
+    "Bear",
+    "Bison",
+    "Bobcat",
+    "Condor",
+    "Crane",
+    "Cricket",
+    "Dolphin",
+    "Eagle",
+    "Falcon",
+    "Finch",
+    "Flamingo",
+    "Fox",
+    "Gazelle",
+    "Gecko",
+    "Giraffe",
+    "Hamster",
+    "Hare",
+    "Hawk",
+    "Hedgehog",
+    "Heron",
+    "Jaguar",
+    "Kiwi",
+    "Koala",
+    "Lemur",
+    "Leopard",
+    "Lion",
+    "Llama",
+    "Lynx",
+    "Macaw",
+    "Magpie",
+    "Meerkat",
+    "Moose",
+    "Narwhal",
+    "Octopus",
+    "Orca",
+    "Osprey",
+    "Ostrich",
+    "Otter",
+    "Owl",
+    "Panda",
+    "Panther",
+    "Parrot",
+    "Pelican",
+    "Penguin",
+    "Pony",
+    "Puffin",
+    "Puma",
+    "Rabbit",
+    "Raven",
+    "Rhino",
+    "Robin",
+    "Sparrow",
+    "Stork",
+    "Swan",
+    "Tiger",
+    "Toucan",
+    "Turtle",
+    "Wolf",
+    "Wombat",
+    "Wren",
+    "Yak",
+    "Zebra"
+  ],
+  "numbers": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    15,
+    16,
+    17,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    37,
+    38,
+    39,
+    40,
+    41,
+    42,
+    43,
+    44,
+    45,
+    46,
+    47,
+    48,
+    49,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    67,
+    68,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80,
+    81,
+    82,
+    83,
+    84,
+    85,
+    86,
+    87,
+    89,
+    90,
+    91,
+    92,
+    93,
+    94,
+    95,
+    96,
+    97,
+    98,
+    99
+  ],
+  "given": [
+    {
+      "id": "",
+      "hash": 2166136261,
+      "name": "Brisk Swan 75"
+    },
+    {
+      "id": "a",
+      "hash": 3826002220,
+      "name": "Quiet Orca 45"
+    },
+    {
+      "id": "abc",
+      "hash": 440920331,
+      "name": "Cozy Orca 12"
+    },
+    {
+      "id": "ios_0123456789abcdef",
+      "hash": 1607141815,
+      "name": "Sunny Ostrich 21"
+    },
+    {
+      "id": "dev_1733851234567_x7k2p9q",
+      "hash": 2878716809,
+      "name": "Clever Pony 2"
+    },
+    {
+      "id": "Xk3pQ9vL2mN8rT5wY1zA4bC6dE7f",
+      "hash": 543801492,
+      "name": "Gallant Bear 52"
+    },
+    {
+      "id": "yJ0fW2hK4lM6nP8qR0sT2uV4wX6y",
+      "hash": 1369832710,
+      "name": "Bubbly Robin 34"
+    },
+    {
+      "id": "GUEST",
+      "hash": 650516627,
+      "name": "Feisty Narwhal 76"
+    },
+    {
+      "id": "ünïcödé-ring",
+      "hash": 1306761235,
+      "name": "Feisty Meerkat 26"
+    },
+    {
+      "id": "uid0_0",
+      "hash": 4159530344,
+      "name": "Peppy Heron 58"
+    },
+    {
+      "id": "uid1_63z",
+      "hash": 3621410472,
+      "name": "Peppy Leopard 66"
+    },
+    {
+      "id": "uid2_c7y",
+      "hash": 1792076867,
+      "name": "Breezy Rabbit 46"
+    },
+    {
+      "id": "uid3_ibx",
+      "hash": 3159165064,
+      "name": "Cheery Narwhal 74"
+    },
+    {
+      "id": "uid4_ofw",
+      "hash": 3616834766,
+      "name": "Daring Hawk 91"
+    },
+    {
+      "id": "uid5_ujv",
+      "hash": 1956742936,
+      "name": "Happy Llama 63"
+    },
+    {
+      "id": "uid6_10nu",
+      "hash": 1021353590,
+      "name": "Sturdy Toucan 77"
+    },
+    {
+      "id": "uid7_16rt",
+      "hash": 1369716134,
+      "name": "Nimble Jaguar 4"
+    },
+    {
+      "id": "uid8_1cvs",
+      "hash": 790846995,
+      "name": "Feisty Tiger 40"
+    },
+    {
+      "id": "uid9_1izr",
+      "hash": 632154187,
+      "name": "Cozy Moose 57"
+    },
+    {
+      "id": "uid10_1p3q",
+      "hash": 3626925712,
+      "name": "Dashing Turtle 83"
+    },
+    {
+      "id": "uid11_1v7p",
+      "hash": 2361267400,
+      "name": "Cheery Hawk 24"
+    },
+    {
+      "id": "uid12_21bo",
+      "hash": 957573557,
+      "name": "Stellar Ostrich 86"
+    },
+    {
+      "id": "uid13_27fn",
+      "hash": 2457892665,
+      "name": "Trusty Llama 54"
+    },
+    {
+      "id": "uid14_2djm",
+      "hash": 3743756890,
+      "name": "Jaunty Eagle 9"
+    },
+    {
+      "id": "uid15_2jnl",
+      "hash": 2051813162,
+      "name": "Proud Wombat 95"
+    },
+    {
+      "id": "uid16_2prk",
+      "hash": 1165923526,
+      "name": "Bubbly Hawk 32"
+    },
+    {
+      "id": "uid17_2vvj",
+      "hash": 2312691810,
+      "name": "Mellow Badger 40"
+    },
+    {
+      "id": "uid18_31zi",
+      "hash": 3749791916,
+      "name": "Quiet Narwhal 59"
+    },
+    {
+      "id": "uid19_383h",
+      "hash": 104824896,
+      "name": "Agile Badger 40"
+    },
+    {
+      "id": "uid20_3e7g",
+      "hash": 795232850,
+      "name": "Fearless Panda 66"
+    },
+    {
+      "id": "uid21_3kbf",
+      "hash": 576257323,
+      "name": "Quick Robin 92"
+    },
+    {
+      "id": "uid22_3qfe",
+      "hash": 1457687539,
+      "name": "Spry Puffin 11"
+    },
+    {
+      "id": "uid23_3wjd",
+      "hash": 776858727,
+      "name": "Noble Rabbit 45"
+    },
+    {
+      "id": "uid24_42nc",
+      "hash": 1286490713,
+      "name": "Honest Panda 16"
+    },
+    {
+      "id": "uid25_48rb",
+      "hash": 3520301505,
+      "name": "Bold Otter 82"
+    },
+    {
+      "id": "uid26_4eva",
+      "hash": 1666256336,
+      "name": "Dashing Swan 11"
+    },
+    {
+      "id": "uid27_4kz9",
+      "hash": 195679611,
+      "name": "Vivid Heron 87"
+    },
+    {
+      "id": "uid28_4r38",
+      "hash": 1818295753,
+      "name": "Clever Swan 83"
+    },
+    {
+      "id": "uid29_4x77",
+      "hash": 2282270763,
+      "name": "Quick Alpaca 23"
+    },
+    {
+      "id": "uid30_53b6",
+      "hash": 2097874799,
+      "name": "Rapid Lynx 34"
+    },
+    {
+      "id": "uid31_59f5",
+      "hash": 2704347681,
+      "name": "Lucky Dolphin 91"
+    },
+    {
+      "id": "uid32_5fj4",
+      "hash": 1484850884,
+      "name": "Bright Lion 92"
+    },
+    {
+      "id": "uid33_5ln3",
+      "hash": 528466406,
+      "name": "Nimble Cricket 11"
+    },
+    {
+      "id": "uid34_5rr2",
+      "hash": 72800736,
+      "name": "Loyal Otter 9"
+    },
+    {
+      "id": "uid35_5xv1",
+      "hash": 1112695834,
+      "name": "Jaunty Giraffe 52"
+    },
+    {
+      "id": "uid36_63z0",
+      "hash": 2243534616,
+      "name": "Happy Wombat 65"
+    },
+    {
+      "id": "uid37_6a2z",
+      "hash": 1333165785,
+      "name": "Honest Wolf 10"
+    },
+    {
+      "id": "uid38_6g6y",
+      "hash": 2938682097,
+      "name": "Snowy Parrot 12"
+    },
+    {
+      "id": "uid39_6max",
+      "hash": 2098579114,
+      "name": "Proud Leopard 15"
+    }
+  ],
+  "accepted": [
+    "Swift Fox 42",
+    "Agile Alpaca 1",
+    "Zippy Zebra 99",
+    "Fearless Flamingo 87",
+    "Brisk Swan 75",
+    "Quiet Orca 45",
+    "Cozy Orca 12",
+    "Sunny Ostrich 21",
+    "Clever Pony 2"
+  ],
+  "refused": [
+    "",
+    "Player",
+    "Guest",
+    "Waiting...",
+    "swift fox 42",
+    "Swift Fox",
+    "Swift Fox 0",
+    "Swift Fox 042",
+    "Swift Fox 100",
+    "Swift Fox 14",
+    "Swift Fox 18",
+    "Swift Fox 69",
+    "Swift Fox 88",
+    "Swift  Fox 42",
+    " Swift Fox 42",
+    "Swift Fox 42 ",
+    "Swift Fox 4a",
+    "Fox Swift 42",
+    "Swift Dragon 42",
+    "Spicy Fox 42",
+    "Swift Fox 42 extra",
+    "Swift\tFox 42"
+  ]
+}

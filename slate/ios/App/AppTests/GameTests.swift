@@ -46,6 +46,31 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(g.consonantCount, 0, "erasing is free")
     }
 
+    @MainActor
+    func testNameCardShowsOnlyUntilAnswered() {
+        let d = UserDefaults(suiteName: "test.slate.namecard")!
+        d.removePersistentDomain(forName: "test.slate.namecard")
+        XCTAssertTrue(GameCenter.shouldAskName(d), "a phone that never answered is asked")
+        GameCenter.markNameAsked(d)
+        XCTAssertFalse(GameCenter.shouldAskName(d), "once answered, never again")
+        XCTAssertEqual(GameCenter.nameAskedKey, "gamecenter.nameAsked", "the key every Game Shelf game shares")
+        d.removePersistentDomain(forName: "test.slate.namecard")
+    }
+
+    func testGameShelfLinkOpensToday() {
+        XCTAssertTrue(GameModel.opensToday(URL(string: "gameshelf-slate://today")!))
+        XCTAssertTrue(GameModel.opensToday(URL(string: "GameShelf-Slate://Today")!), "case doesn't matter")
+        XCTAssertFalse(GameModel.opensToday(URL(string: "gameshelf-slate://stats")!), "only today")
+        XCTAssertFalse(GameModel.opensToday(URL(string: "gameshelf-parity://today")!), "another game's link")
+        XCTAssertFalse(GameModel.opensToday(URL(string: "https://gameshelf.co/slate/")!))
+    }
+
+    func testInfoPlistDeclaresTheLink() throws {
+        let types = try XCTUnwrap(Bundle.main.object(forInfoDictionaryKey: "CFBundleURLTypes") as? [[String: Any]])
+        let schemes = types.flatMap { ($0["CFBundleURLSchemes"] as? [String]) ?? [] }
+        XCTAssertTrue(schemes.contains(GameModel.linkScheme), "the app declares gameshelf-slate")
+    }
+
     func testHardModeFreesNothing() {
         var g = Game(day: .today, mode: .hard, words: board)
         _ = type(&g, 0, "PLANT")

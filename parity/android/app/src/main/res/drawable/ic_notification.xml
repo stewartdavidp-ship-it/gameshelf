@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Parity's 3 x 3 board, one color, for the status bar and themed icons. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M3,3h5v5h-5z M9.5,3h5v5h-5z M16,3h5v5h-5z M3,9.5h5v5h-5z M16,9.5h5v5h-5z M3,16h5v5h-5z M9.5,16h5v5h-5z M16,16h5v5h-5z" />
+    <path android:fillColor="#00000000" android:strokeColor="#FFFFFFFF" android:strokeWidth="1.4" android:pathData="M10.2,10.2h3.6v3.6h-3.6z" />
+</vector>
