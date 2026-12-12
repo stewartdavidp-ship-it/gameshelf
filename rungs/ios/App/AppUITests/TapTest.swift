@@ -56,6 +56,25 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: timeout), .completed, what)
     }
 
+    /// A picture puzzle (2026-12-01, number of legs): holding a picture shows it big until the finger lifts, the hold
+    /// doesn't pick the tile, and a tap still does. RUNGS_PEEK_HOLD (seconds) holds longer, for a screenshot mid-hold.
+    func testHoldingAPictureShowsItBig() throws {
+        app.terminate()
+        app.launchArguments = ["-RungsDay", "2026-12-01", "-RungsReset", "-RungsNoGameCenter", "-RungsSkipTutorial"]
+        app.launch()
+        let tile = poolWords.firstMatch
+        XCTAssertTrue(tile.waitForExistence(timeout: 8), "the picture tiles")
+        let id = tile.identifier
+        XCTAssertTrue(any("note").label.contains("Hold a picture"), "the line under the ladder says pictures can be held")
+        snap("peek-board")
+        let hold = Double(ProcessInfo.processInfo.environment["RUNGS_PEEK_HOLD"] ?? "") ?? 0.9
+        tile.press(forDuration: hold)
+        waitUntil("the big picture goes when the finger lifts") { !self.any("peek").exists }
+        XCTAssertFalse(any(id).isSelected, "holding a picture mustn't pick it")
+        any(id).tap()
+        waitUntil("a tap picks the picture") { self.any(id).isSelected }
+    }
+
     /// The Game Shelf app opens Rungs at gameshelf-rungs://today: from a practice day with Past climbs open, the link
     /// closes the sheet and shows today's puzzle.
     func testTodayLinkOpensTodaysPuzzle() throws {

@@ -278,6 +278,28 @@ class TapTest {
         waitFor("the practice ladder") { exists("back-to-today") }
     }
 
+    /** The test day's puzzle is pictures: holding one shows it big until the finger lifts, and the hold doesn't pick it. */
+    @Test fun holdingAPictureShowsItBig() {
+        launch()
+        val p = Game.daily(day).puzzle
+        val id = p.items.first { p.isPicture(it.id) }.id
+        val tile = node(word(p, id))
+        // The hold is timed on the test's clock, which only moves when told to while a finger is down.
+        compose.mainClock.autoAdvance = false
+        tile.performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(700)
+        waitFor("the picture to show big", 3000) { exists("peek") }
+        tile.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        waitFor("the big picture to go", 3000) { !exists("peek") }
+        settle(600)
+        val picked = compose.onNode(hasTestTag(word(p, id)), useUnmergedTree = true).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected)
+        assertTrue("holding a picture mustn't pick it", picked != true)
+        // A quick tap still picks it.
+        tap(word(p, id))
+        assertTrue("a tap picks the picture", compose.onNode(hasTestTag(word(p, id)), useUnmergedTree = true).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true)
+    }
+
     /** gameshelf-rungs://today from the Game Shelf app brings back today's board, from any screen. */
     @Test fun todayLinkOpensTheBoard() {
         launch()

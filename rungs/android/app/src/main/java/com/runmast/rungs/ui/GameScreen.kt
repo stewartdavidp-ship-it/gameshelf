@@ -8,6 +8,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
@@ -42,6 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -58,6 +60,7 @@ import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -110,6 +113,7 @@ fun GameScreen(model: GameModel, onTrophy: () -> Unit, onMenu: (MenuItem) -> Uni
             }
             ToastView(model.toast, Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 20.dp, end = 20.dp))
             Sparks(model.celebrate)
+            PeekCard(model.peek, Modifier.align(Alignment.Center))
         }
     }
 }
@@ -461,6 +465,7 @@ private fun NoteLine(model: GameModel) {
         g.full -> "Drag a rung to reorder, least at the bottom. Then Climb."
         model.selected != null -> "Now tap its partner."
         g.filledCount == 0 && model.isTutorial -> "Tap SMALL, then TALK: small talk. Or drag one onto the other."
+        g.puzzle.hasPictures -> "Drag a picture onto its partner, or tap two. Hold a picture to see it bigger."
         else -> "Drag a word onto its partner, or tap two. Tap a rung to flip it, swipe to take it apart."
     }
     val text = model.note ?: guide
@@ -492,6 +497,7 @@ private fun Pool(model: GameModel, width: Dp, modifier: Modifier) {
                 val target = over == id
                 val lifted = dragging == id
                 val word = g.puzzle.word(id)
+                val picture = g.puzzle.isPicture(id)
                 Box(
                     Modifier.width(col).height(52.dp)
                         .zIndex(if (lifted) 3f else 0f)
@@ -504,6 +510,7 @@ private fun Pool(model: GameModel, width: Dp, modifier: Modifier) {
                         .clip(RoundedCornerShape(12.dp))
                         .background(Brush.verticalGradient(if (picked) listOf(RungsColors.gold, RungsColors.goldDeep) else listOf(RungsColors.tile, RungsColors.tileDeep)))
                         .border(if (target) 2.5.dp else 1.dp, if (target) RungsColors.keyGlow else Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
+                        .then(if (picture) Modifier.holdToPeek(word) { current } else Modifier)
                         .clickable { model.tapWord(id) }
                         .pointerInput(id) {
                             detectDragGestures(
@@ -532,7 +539,7 @@ private fun Pool(model: GameModel, width: Dp, modifier: Modifier) {
                         .testTag("word-$word"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    WordText(word, 15.sp, Modifier.padding(horizontal = 6.dp), color = if (picked) RungsColors.ink else RungsColors.cream)
+                    WordText(word, if (picture) 30.sp else 15.sp, Modifier.padding(horizontal = 6.dp), color = if (picked) RungsColors.ink else RungsColors.cream)
                 }
             }
         }
@@ -620,6 +627,53 @@ private fun Sparks(trigger: Int) {
             val x = origin.x + cos(angle).toFloat() * speed * time * density / 2
             val y = origin.y + sin(angle).toFloat() * speed * time * density / 2 + 300 * time * time * density / 2
             drawCircle((if (warm) RungsColors.keyGlow else RungsColors.gold).copy(alpha = max(0f, 1 - time / 2f)), r * density / 2, Offset(x, y))
+        }
+    }
+}
+
+/**
+ * Hold a picture still for a moment to see it big. Lifting puts it away without picking the tile; moving puts it
+ * away and lets the drag carry on. It watches the touch on the way in and takes nothing but that last lift.
+ */
+private fun Modifier.holdToPeek(picture: String, model: () -> GameModel): Modifier = pointerInput(picture) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+        fun moved(p: Offset) = (p - down.position).getDistance() > viewConfiguration.touchSlop
+        val early = withTimeoutOrNull(350) {
+            while (true) {
+                val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                if (!c.pressed || moved(c.position)) break
+            }
+            true
+        }
+        if (early != null) return@awaitEachGesture
+        val m = model()
+        m.peek = picture
+        m.haptics.select()
+        while (true) {
+            val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+            if (!c.pressed) { c.consume(); break }
+            if (moved(c.position)) break
+        }
+        m.peek = null
+    }
+}
+
+/** A held picture, shown big in the middle of the screen. It never takes touches: the finger stays on its tile. */
+@Composable
+private fun PeekCard(picture: String?, modifier: Modifier) {
+    var last by remember { mutableStateOf("") }
+    if (picture != null) last = picture
+    val size = with(LocalDensity.current) { 140.dp.toSp() }
+    AnimatedVisibility(picture != null, modifier, enter = fadeIn(tween(120)) + scaleIn(tween(160), initialScale = 0.6f), exit = fadeOut(tween(100))) {
+        Box(
+            Modifier.size(240.dp).clip(RoundedCornerShape(28.dp))
+                .background(Brush.verticalGradient(listOf(RungsColors.tile, RungsColors.tileDeep)))
+                .border(2.dp, RungsColors.gold, RoundedCornerShape(28.dp))
+                .clearAndSetSemantics { testTag = "peek" },
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(last, fontSize = size, lineHeight = size)
         }
     }
 }

@@ -72,6 +72,19 @@
       }
     },
     {
+      "id": "picture-peek",
+      "what": "Picture tiles (emoji puzzles) draw their pictures big, and pressing and holding one shows it bigger still until the finger lifts or moves; the hold doesn't pick the tile",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has"
+      },
+      "android": {
+        "state": "has"
+      }
+    },
+    {
       "id": "reorder-rungs",
       "what": "Move a rung up or down the ladder (website: arrow buttons; phones: hold and slide)",
       "web": {

@@ -94,6 +94,10 @@ struct Puzzle: Codable, Equatable {
 
     func word(_ id: Int) -> String { items.first { $0.id == id }?.display ?? "?" }
 
+    /// A picture (an emoji) rather than a word: drawn bigger on its tile, and held to see it bigger still.
+    func isPicture(_ id: Int) -> Bool { items.first { $0.id == id }?.type == "emoji" }
+    var hasPictures: Bool { items.contains { $0.type == "emoji" } }
+
     /// Which of the puzzle's pairs these two words are, in either order; nil when they aren't a pair.
     func pairIndex(of pair: [Int]) -> Int? {
         guard pair.count == 2 else { return nil }

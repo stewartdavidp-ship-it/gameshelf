@@ -32,6 +32,7 @@ struct GameView: View {
         .background(NightBackground())
         .overlay(alignment: .top) { toast }
         .overlay { Sparks(trigger: model.celebrate).allowsHitTesting(false) }
+        .overlay { PeekCard(picture: model.peek) }
         .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]) }
         .sheet(isPresented: $model.showLadderQuestion) {
             LadderQuestionView(model: model).presentationDetents([.height(380)]).presentationDragIndicator(.visible)
@@ -183,6 +184,7 @@ struct GameView: View {
         if g.full { return "Drag a rung to reorder, least at the bottom. Then Climb." }
         if model.selected != nil { return "Now tap its partner." }
         if g.filledCount == 0 && model.isTutorial { return "Tap SMALL, then TALK: small talk. Or drag one onto the other." }
+        if g.puzzle.hasPictures { return "Drag a picture onto its partner, or tap two. Hold a picture to see it bigger." }
         return "Drag a word onto its partner, or tap two. Tap a rung to flip it, swipe to take it apart."
     }
 

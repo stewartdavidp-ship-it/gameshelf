@@ -258,6 +258,9 @@ struct PoolView: View {
     @State private var dragging: Int?
     @State private var offset: CGSize = .zero
     @State private var over: Int?
+    /// The picture a finger is resting on; it shows big until the finger lifts or moves.
+    @GestureState private var held: Int?
+    @State private var heldEnded = Date.distantPast
 
     var body: some View {
         let cols = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
@@ -267,6 +270,32 @@ struct PoolView: View {
             }
         }
         .coordinateSpace(name: "pool")
+        .onChange(of: held) { _, now in
+            if let now {
+                model.peek = model.game.puzzle.word(now)
+                Haptics.shared.select()
+            } else {
+                model.peek = nil
+                heldEnded = Date()
+            }
+        }
+    }
+
+    /// Hold a picture still for a moment to see it big. Moving the finger puts it away, so a drag still drags.
+    private func peek(_ id: Int) -> some Gesture {
+        LongPressGesture(minimumDuration: 0.35, maximumDistance: 6)
+            .sequenced(before: DragGesture(minimumDistance: 0))
+            .updating($held) { value, state, _ in
+                guard case .second(true, let drag) = value else { return }
+                let moved = drag.map { hypot($0.translation.width, $0.translation.height) > 6 } ?? false
+                state = moved ? nil : id
+            }
+    }
+
+    /// The lift that ends a hold also reads as a tap; it mustn't pick the tile too.
+    private func tap(_ id: Int) {
+        if held == id || Date().timeIntervalSince(heldEnded) < 0.4 { return }
+        model.tapWord(id)
     }
 
     @ViewBuilder
@@ -280,8 +309,9 @@ struct PoolView: View {
         } else {
             let picked = model.selected == id
             let target = over == id
+            let picture = g.puzzle.isPicture(id)
             Text(g.puzzle.word(id))
-                .font(.system(size: 15, weight: .heavy))
+                .font(.system(size: picture ? 30 : 15, weight: .heavy))
                 .tracking(0.3)
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
@@ -303,8 +333,9 @@ struct PoolView: View {
                 .zIndex(dragging == id ? 3 : 0)
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("pool")) } action: { frames[id] = $0 }
                 .contentShape(Rectangle())
-                .onTapGesture { model.tapWord(id) }
+                .onTapGesture { tap(id) }
                 .gesture(drag(id))
+                .simultaneousGesture(peek(id), including: picture ? .all : .subviews)
                 .animation(.spring(duration: 0.22), value: target)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(g.puzzle.word(id))
@@ -332,5 +363,30 @@ struct PoolView: View {
                     withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { offset = .zero; dragging = nil }
                 }
             }
+    }
+}
+
+/// A held picture, shown big in the middle of the screen. It never takes touches: the finger stays on its tile.
+struct PeekCard: View {
+    let picture: String?
+
+    var body: some View {
+        ZStack {
+            if let picture {
+                Text(picture)
+                    .font(.system(size: 150))
+                    .frame(width: 240, height: 240)
+                    .background(
+                        RoundedRectangle(cornerRadius: 28, style: .continuous)
+                            .fill(LinearGradient(colors: [Theme.tile, Theme.tileDeep], startPoint: .top, endPoint: .bottom))
+                            .shadow(color: .black.opacity(0.6), radius: 24, y: 10)
+                    )
+                    .overlay(RoundedRectangle(cornerRadius: 28, style: .continuous).strokeBorder(Theme.gold, lineWidth: 2))
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    .accessibilityIdentifier("peek")
+            }
+        }
+        .animation(.spring(duration: 0.2), value: picture)
+        .allowsHitTesting(false)
     }
 }

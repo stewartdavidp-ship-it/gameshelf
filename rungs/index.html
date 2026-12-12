@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="version" content="1.4.0">
+    <meta name="version" content="1.5.0">
     <title>Rungs - Daily Puzzle</title>
     
     <!-- PWA Support -->
@@ -229,7 +229,41 @@
         }
 
         .item .emoji {
-            font-size: 1.8rem;
+            font-size: 2.6rem;
+            line-height: 1;
+        }
+
+        /* A picture tile can be pressed and held to see it bigger, so the phone's
+           long-press menu and text selection must not get there first. */
+        .item.picture {
+            -webkit-touch-callout: none;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        /* Press and hold a picture: it shows big until the finger lifts or moves. */
+        .peek {
+            position: fixed;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            pointer-events: none;
+            z-index: 90;
+        }
+        .peek.active { display: flex; }
+        .peek-card {
+            background: var(--bg-secondary);
+            border: 2px solid var(--accent-pink);
+            border-radius: 24px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+            width: min(70vw, 260px);
+            aspect-ratio: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: min(42vw, 160px);
+            line-height: 1;
         }
 
         /* Divider */
@@ -1290,7 +1324,7 @@
             }
             
             .item .emoji {
-                font-size: 1.5rem;
+                font-size: 2.2rem;
             }
 
             .divider {
@@ -1836,6 +1870,7 @@
         </header>
 
         <div class="pool" id="pool"></div>
+        <div class="peek" id="peek" aria-hidden="true"><div class="peek-card" id="peek-card"></div></div>
 
         <div class="divider"></div>
 
@@ -1867,7 +1902,7 @@
         </div>
 
         <footer class="footer">
-            v1.4.0 &bull; Rungs
+            v1.5.0 &bull; Rungs
         </footer>
     </div>
 
@@ -1997,6 +2032,7 @@
                         <li>Tap two words, then <strong>Place</strong></li>
                         <li>Stack the phrases so the ladder climbs, lowest at the bottom. The ladder word can be either word in a phrase</li>
                         <li>Tap ⇄ to flip the words on a rung</li>
+                        <li>Press and hold a picture to see it bigger</li>
                         <li>Harder days hide the ladder in trickier ways. Tap 💡 Hint to see how</li>
                         <li>Submit. 4 attempts. Once your pairs are right, you can guess the ladder for free</li>
                     </ul>
@@ -2368,7 +2404,7 @@
         // ============ END GAME SHELF INTEGRATION ============
 
         // ============ CONFIGURATION ============
-        const VERSION = '1.4.0';
+        const VERSION = '1.5.0';
         const GAME_URL = 'https://gameshelf.co/rungs/';
         const DEBUG_MODE = false; // Set to true to show test mode in menu
         
@@ -2822,7 +2858,9 @@
                 subtitle.textContent = `Ladder: ${currentPuzzle.stackName}`;
                 subtitle.classList.add('hint-revealed');
             } else {
-                subtitle.textContent = 'Pair the words. Find the hidden ladder.';
+                subtitle.textContent = currentPuzzle.items.some(it => it.type === 'emoji')
+                    ? 'Pair the pictures. Hold one to see it bigger.'
+                    : 'Pair the words. Find the hidden ladder.';
                 subtitle.classList.remove('hint-revealed');
             }
         }
@@ -3525,11 +3563,16 @@
                 
                 if (item.type === 'emoji') {
                     div.innerHTML = `<span class="emoji">${item.display}</span>`;
+                    div.classList.add('picture');
+                    holdToPeek(div, item.display);
                 } else {
                     div.textContent = item.display;
                 }
                 
-                div.onclick = () => selectItem(item.id);
+                div.onclick = () => {
+                    if (div.dataset.peeked) { delete div.dataset.peeked; return; }
+                    selectItem(item.id);
+                };
                 pool.appendChild(div);
             });
             
@@ -3558,6 +3601,34 @@
                 showIntro();
             }
             skipIntroAfterTutorial = false; // Reset flag
+        }
+
+        // Press and hold a picture to see it big. It closes when the finger lifts or
+        // moves, and a hold that showed the picture doesn't also pick the tile.
+        const PEEK_HOLD_MS = 350;
+        function holdToPeek(tile, picture) {
+            let timer = null, start = null;
+            const peek = document.getElementById('peek');
+            const close = () => {
+                clearTimeout(timer); timer = null; start = null;
+                peek.classList.remove('active');
+            };
+            tile.addEventListener('pointerdown', e => {
+                if (e.button !== 0) return;
+                start = { x: e.clientX, y: e.clientY };
+                delete tile.dataset.peeked;
+                clearTimeout(timer);
+                timer = setTimeout(() => {
+                    document.getElementById('peek-card').textContent = picture;
+                    peek.classList.add('active');
+                    tile.dataset.peeked = '1';
+                }, PEEK_HOLD_MS);
+            });
+            tile.addEventListener('pointermove', e => {
+                if (start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) close();
+            });
+            ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => tile.addEventListener(t, close));
+            tile.addEventListener('contextmenu', e => e.preventDefault());
         }
 
         // A long word (PUNISHMENT, SKELETON) shrinks to fit its tile instead of wrapping mid-word.
