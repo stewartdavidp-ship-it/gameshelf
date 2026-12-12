@@ -14,6 +14,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
@@ -172,14 +173,16 @@ class TapTest {
         waitFor("the results sheet") { exists("finish") }
 
         // The results sheet. Putting it away asks about the reminder, once, after the first win.
-        tap("finish-leaderboard")
-        tap("share")
-        tap("close-finish")
+        // The sheet scrolls: on a tablet, where the game keeps a phone-shaped window, its lower controls start off screen.
+        val scrolled: (SemanticsNodeInteraction) -> Unit = { it.performScrollTo().performClick() }
+        tap("finish-leaderboard", scrolled)
+        tap("share", scrolled)
+        tap("close-finish", scrolled)
         tap("ask-reminder-no")
         tap("see-results")
-        tap("reminder-switch")
-        tap("reminder-switch")
-        tap("finish-streak")
+        tap("reminder-switch", scrolled)
+        tap("reminder-switch", scrolled)
+        tap("finish-streak", scrolled)
         tap("back")
 
         // The top bar.
