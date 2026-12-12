@@ -134,6 +134,50 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Keep it closes the card")
     }
 
+    /// App Store screenshots, only when PARITY_APPSTORE_SHOTS is set (run on an iPhone 17 Pro Max simulator, not the Duo).
+    func testAppStoreShots() throws {
+        guard ProcessInfo.processInfo.environment["PARITY_APPSTORE_SHOTS"] != nil else { throw XCTSkip("App Store shots not asked for") }
+        func relaunch(_ extra: [String], reset: Bool = false) {
+            app.terminate()
+            app.launchArguments = (reset ? ["-ParityReset"] : []) + ["-ParityNoGameCenter", "-ParitySkipLessons"] + extra
+            app.launch()
+            XCTAssertTrue(any("chip").waitForExistence(timeout: 10))
+        }
+        // A week of today's boards before today, so the streak and stats are real. Detours make scores human
+        // (each costs 2 over par): par, +2, +4, +2, par, +2, +6.
+        let cal = Calendar(identifier: .gregorian)
+        let fmt = DateFormatter(); fmt.dateFormat = "yyyy-MM-dd"; fmt.locale = Locale(identifier: "en_US_POSIX")
+        let detours = ["0", "1", "2", "1", "0", "1", "3"]
+        for back in (1...7).reversed() {
+            let day = fmt.string(from: cal.date(byAdding: .day, value: -back, to: Date())!)
+            relaunch(["-ParityDay", day, "-ParityDemo", "2", detours[7 - back], "-1"], reset: back == 7)
+            if any("close-finish").waitForExistence(timeout: 6) { any("close-finish").tap() }
+        }
+        // 1. Today's board under way: a few good moves and one step the wrong way, there on the path.
+        relaunch(["-ParityDemo", "3", "1", "2"])
+        sleep(2); snap("appstore-1-board")
+        // 2. A tile picked up: the lit squares are where it can go.
+        for v in 1...9 {
+            tile(v).tap(); usleep(400_000)
+            if any("message").label.contains("lit squares") { break }
+        }
+        sleep(1); snap("appstore-2-move")
+        // 3. Today's win and its results.
+        relaunch(["-ParityDemo", "0", "0", "-1"])
+        XCTAssertTrue(any("share").waitForExistence(timeout: 15), "the results show")
+        sleep(2); snap("appstore-3-results")
+        // 4. Statistics.
+        relaunch([])
+        if any("close-finish").waitForExistence(timeout: 3) { any("close-finish").tap(); sleep(1) }
+        tap(any("menu"), "menu"); tap(any("menu-stats"), "statistics")
+        sleep(1); snap("appstore-4-stats")
+        // 5. How to play.
+        relaunch([])
+        if any("close-finish").waitForExistence(timeout: 3) { any("close-finish").tap(); sleep(1) }
+        tap(any("menu"), "menu"); tap(any("menu-how"), "How to play")
+        sleep(1); snap("appstore-5-howto")
+    }
+
     /// The gameshelf-parity://today link (what the Game Shelf app opens) goes from a practice board to today's puzzle.
     func testTodayLinkOpensToday() throws {
         XCTAssertTrue(any("chip").waitForExistence(timeout: 8))
