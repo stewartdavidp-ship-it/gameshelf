@@ -113,8 +113,8 @@ struct Game: Codable, Equatable {
         let over = overPar
         return "🔢 Parity #\(puzzleNumber ?? 0) · \(rules.label)\n"
             + "\(moves) moves · par \(par)\(over == 0 ? " 🌟 perfect" : " (+\(over))")\n"
-            + "Nine tiles, three rules, a new board every day:\n"
-            + "https://gameshelf.co/parity/"
+            + "Nine tiles, three rules, a new board every day.\n"
+            + "Try it: \(Parity.gameURL.absoluteString)"
     }
 
     /// The headline when the board is finished (the website's wording).

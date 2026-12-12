@@ -196,7 +196,7 @@ final class HubModel: ObservableObject {
         let streak = history.shelfStreak(today: day)
         lines.append("")
         if streak > 1 { lines.append("🔥 \(streak) days in a row") }
-        lines.append("gameshelf.co")
+        lines.append("Try it: https://gameshelf.co/")
         return lines.joined(separator: "\n")
     }
 

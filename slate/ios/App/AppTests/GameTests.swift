@@ -135,7 +135,7 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(g.rating?.key, "Perfect")
         XCTAssertTrue(g.shareText(streak: 3).hasPrefix("🪨 Slate #"))
         XCTAssertTrue(g.shareText(streak: 3).contains("🔴 Hard · 🔥3"))
-        XCTAssertTrue(g.shareText(streak: 3).hasSuffix("\nslate.game"))
+        XCTAssertTrue(g.shareText(streak: 3).hasSuffix("\nTry it: https://gameshelf.co/slate/"))
     }
 
     /// The website can leave a square stuck: a wrong guess sits where a freed letter belongs, the word is wrong, the

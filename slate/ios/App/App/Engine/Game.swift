@@ -237,6 +237,6 @@ struct Game: Codable, Equatable {
         var modeLine = mode == .easy ? "🟢 Easy" : "🔴 Hard"
         if streak > 1 { modeLine += " · 🔥\(streak)" }
         let d = difficulty
-        return "🪨 Slate #\(puzzleNumber) \(result)\n\(emojiGrid)\n\(scoreLine)\n\(modeLine)\n🧩 \(String(repeating: "⭐", count: d.stars)) \(d.label)\nslate.game"
+        return "🪨 Slate #\(puzzleNumber) \(result)\n\(emojiGrid)\n\(scoreLine)\n\(modeLine)\n🧩 \(String(repeating: "⭐", count: d.stars)) \(d.label)\nTry it: \(Slate.gameURL.absoluteString)"
     }
 }

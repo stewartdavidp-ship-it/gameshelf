@@ -106,8 +106,8 @@ data class Game(
         val o = overPar
         return "🔢 Parity #${puzzleNumber ?: 0} · ${rules.label}\n" +
             "$moves moves · par $par${if (o == 0) " 🌟 perfect" else " (+$o)"}\n" +
-            "Nine tiles, three rules, a new board every day:\n" +
-            Parity.GAME_URL
+            "Nine tiles, three rules, a new board every day.\n" +
+            "Try it: ${Parity.GAME_URL}"
     }
 
     /** The headline when the board is finished (the website's wording). */

@@ -208,7 +208,7 @@ class HubModel(
         val streak = history.shelfStreak(day)
         lines += ""
         if (streak > 1) lines += "🔥 $streak days in a row"
-        lines += "gameshelf.co"
+        lines += "Try it: https://gameshelf.co/"
         return lines.joinToString("\n")
     }
 

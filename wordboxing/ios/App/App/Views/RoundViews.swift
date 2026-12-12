@@ -63,6 +63,7 @@ struct FinishView: View {
     var onHome: () -> Void
 
     @State private var confetti = false
+    @State private var sharing = false
 
     var body: some View {
         ScrollView {
@@ -104,11 +105,15 @@ struct FinishView: View {
                 VStack(spacing: 10) {
                     BigButton(title: rematchTitle, id: "finish-rematch", enabled: rematchEnabled, action: onRematch)
                     if let waiting { Text(waiting).font(Theme.text(14, .semibold)).foregroundStyle(Theme.muted).accessibilityIdentifier("finish-waiting") }
-                    ShareLink(item: shareText) {
+                    Button { sharing = true } label: {
                         Text("Share").font(Theme.text(17, .heavy)).frame(maxWidth: .infinity).frame(height: 56)
                             .foregroundStyle(Theme.ink).background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
                     }
                     .accessibilityIdentifier("finish-share")
+                    .sheet(isPresented: $sharing) {
+                        ShareSheet(items: [shareText], link: URL(string: "https://gameshelf.co/wordboxing/")!)
+                            .presentationDetents([.medium, .large])
+                    }
                     BigButton(title: "Home", style: .plain, id: "finish-home", action: onHome)
                 }
                 .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 30)

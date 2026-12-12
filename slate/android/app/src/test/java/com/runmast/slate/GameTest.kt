@@ -123,7 +123,7 @@ class GameTest {
         val share = g.shareText(3)
         assertTrue(share.startsWith("🪨 Slate #"))
         assertTrue(share.contains("🔴 Hard · 🔥3"))
-        assertTrue(share.endsWith("\nslate.game"))
+        assertTrue(share.endsWith("\nTry it: https://gameshelf.co/slate/"))
     }
 
     @Test fun freedLetterFillsASquareAWrongGuessHeld() {

@@ -78,7 +78,7 @@ enum ShelfStore {
         var modeLine = r.mode == .advanced ? "🎯 Advanced" : "👶 Beginner"
         modeLine += " · \(r.kind.label)"
         if streak > 1 { modeLine += " · 🔥\(streak)" }
-        return "🥊 Word Boxing \(r.won ? "🏆" : "😤")\n\(grid)\n\(line)\n\(modeLine)\ngameshelf.co/wordboxing"
+        return "🥊 Word Boxing \(r.won ? "🏆" : "😤")\n\(grid)\n\(line)\n\(modeLine)\nTry it: https://gameshelf.co/wordboxing/"
     }
 
     static func payload(for r: MatchResult, stats: Stats, version: String, now: Date = Date()) -> Payload {

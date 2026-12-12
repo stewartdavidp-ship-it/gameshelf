@@ -175,8 +175,8 @@ final class GameTests: XCTestCase {
         XCTAssertEqual(g.shareText(streak: 5), """
         🪜 Rungs #\(g.puzzleNumber) ✅
         🟩⬛⬛⬛ 1/4 · 🔥5
-        Pair the words, find the hidden ladder:
-        https://gameshelf.co/rungs/
+        Pair the words, find the hidden ladder.
+        Try it: https://gameshelf.co/rungs/
         """)
         var l = Game.daily(day)
         stack(&l, [[l.puzzle.pairs[0][0], l.puzzle.pairs[1][0]], [l.puzzle.pairs[0][1], l.puzzle.pairs[1][1]],

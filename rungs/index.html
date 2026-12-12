@@ -4,8 +4,18 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="version" content="1.5.0">
+    <meta name="version" content="1.5.1">
     <title>Rungs - Daily Puzzle</title>
+    <meta name="description" content="Pair eight words into four phrases, then climb them from least to most. Four tries, a new ladder every day.">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://gameshelf.co/rungs/">
+    <meta property="og:title" content="Rungs - a daily word ladder">
+    <meta property="og:description" content="Pair eight words into four phrases, then climb them from least to most. Four tries, a new ladder every day.">
+    <meta property="og:image" content="https://gameshelf.co/rungs/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="A Rungs ladder with word pairs on its rungs, beside the words: pair the words, find the hidden ladder.">
+    <meta name="twitter:card" content="summary_large_image">
     
     <!-- PWA Support -->
     <link rel="manifest" href="manifest.json">
@@ -1902,7 +1912,7 @@
         </div>
 
         <footer class="footer">
-            v1.5.0 &bull; Rungs
+            v1.5.1 &bull; Rungs
         </footer>
     </div>
 
@@ -2404,7 +2414,7 @@
         // ============ END GAME SHELF INTEGRATION ============
 
         // ============ CONFIGURATION ============
-        const VERSION = '1.5.0';
+        const VERSION = '1.5.1';
         const GAME_URL = 'https://gameshelf.co/rungs/';
         const DEBUG_MODE = false; // Set to true to show test mode in menu
         
@@ -4324,8 +4334,8 @@
             
             const result = `🪜 Rungs #${currentPuzzleNumber} ${won ? '✅' : '❌'}
 ${grid} ${scoreLine}
-Pair the words, find the hidden ladder:
-${GAME_URL}`;
+Pair the words, find the hidden ladder.
+Try it: ${GAME_URL}`;
             
             document.getElementById('share-text').textContent = result;
             
@@ -4344,8 +4354,7 @@ ${GAME_URL}`;
             if (navigator.share) {
                 navigator.share({
                     title: 'Rungs',
-                    text: text,
-                    url: GAME_URL
+                    text: text
                 }).catch(() => {
                     // User cancelled or share failed, fall back to clipboard
                     fallbackCopyToClipboard(text);

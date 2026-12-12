@@ -94,7 +94,7 @@ struct FinishView: View {
             .padding(.horizontal, 22)
         }
         .background(NightBackground())
-        .sheet(item: $sharing) { ShareSheet(items: [$0.text, $0.image]) }
+        .sheet(item: $sharing) { ShareSheet(items: [$0.text, $0.image], link: Rungs.gameURL) }
     }
 
     private func headline(_ g: Game) -> String {
