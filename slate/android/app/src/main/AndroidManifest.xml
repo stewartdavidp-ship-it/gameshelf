@@ -11,6 +11,7 @@
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/Theme.Slate"
+        android:appCategory="game"
         android:allowBackup="true"
         android:supportsRtl="true">
 
