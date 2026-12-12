@@ -26,6 +26,9 @@ struct QuotleApp: App {
                 .onAppear {
                     #if DEBUG
                     let args = ProcessInfo.processInfo.arguments
+                    if let i = args.firstIndex(of: "-QuotleDemo"), i + 1 < args.count, let wrong = Int(args[i + 1]) {
+                        model.playDemo(wrong: wrong)
+                    }
                     if let i = args.firstIndex(of: "-QuotleNameCard"), i + 1 < args.count {
                         GameCenter.shared.showNameCardForTesting(args[i + 1])
                     }
