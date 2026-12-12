@@ -152,7 +152,7 @@ struct HowToPlayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 section("The goal", "Pair the eight tiles into four pairs (most days, phrases), then stack them on the ladder from least at the bottom to most at the top. You have four tries.")
-                section("Pairing", "Drag a word onto its partner, or tap two words. The pair lands on the lowest open rung.")
+                section("Pairing", "Drag a word onto its partner, or tap two words. The pair lands on the lowest open rung. Hold a picture to see it bigger.")
                 section("Moving rungs", "Drag a rung up or down to reorder it. Swipe it sideways to take it apart. Tap it to flip its two words.")
                 section("Climbing", "Tap Climb to check. A cracked rung holds two words that belong with other partners. Once all four pairs hold, you'll see how many rungs are in the right place.")
                 section("The hidden ladder", "One word in each phrase is a step on a ladder: PUPPY LOVE, FIFTEEN MINUTES, THIRTY SOMETHING, FORTY WINKS climb tennis scores. Some days it hides another way: the whole phrase, a scrambled word, initials, a word hidden inside, or letters across the gap.")

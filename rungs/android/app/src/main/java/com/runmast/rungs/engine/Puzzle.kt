@@ -91,6 +91,10 @@ data class Puzzle(
 
     fun word(id: Int): String = items.firstOrNull { it.id == id }?.display ?: "?"
 
+    /** A picture (an emoji) rather than a word: drawn bigger on its tile, and held to see it bigger still. */
+    fun isPicture(id: Int): Boolean = items.firstOrNull { it.id == id }?.type == "emoji"
+    val hasPictures: Boolean get() = items.any { it.type == "emoji" }
+
     /** Which of the puzzle's pairs these two words are, in either order; null when they aren't a pair. */
     fun pairIndex(pair: List<Int>): Int? {
         if (pair.size != 2) return null

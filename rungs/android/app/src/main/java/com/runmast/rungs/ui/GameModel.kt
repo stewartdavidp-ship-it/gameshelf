@@ -51,6 +51,8 @@ class GameModel(
     var toast by mutableStateOf<Toast?>(null); private set
     var busy by mutableStateOf(false); private set
     var showFinish by mutableStateOf(false)
+    /** The picture being held up big, while a finger rests on its tile. */
+    var peek by mutableStateOf<String?>(null)
     var showLadderQuestion by mutableStateOf(false)
     var celebrate by mutableIntStateOf(0); private set
     var standing by mutableStateOf<PlayGames.Standing?>(null); private set

@@ -19,6 +19,8 @@ final class GameModel: ObservableObject {
     @Published private(set) var toast: Toast?
     @Published private(set) var busy = false
     @Published var showFinish = false
+    /// The picture being held up big, while a finger rests on its tile.
+    @Published var peek: String?
     private var pendingGameCenter: (() -> Void)?
 
     /// Called when the results sheet appears: signs in to Game Center (Apple's screen and the name card then show
