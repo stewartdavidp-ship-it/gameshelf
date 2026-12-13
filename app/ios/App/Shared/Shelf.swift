@@ -25,23 +25,26 @@ enum SharedFolder {
     static var defaults: UserDefaults { UserDefaults(suiteName: group) ?? .standard }
 }
 
-/// The five Game Shelf Originals. Four have iPhone apps that write results by themselves; Word Boxing's is coming.
+/// The five Game Shelf Originals. Each has its own iPhone app; four of them write results the hub reads by themselves.
 struct Original: Identifiable, Hashable {
     let id: String
     let name: String
     let icon: String
     let color: Color
     let web: URL
-    /// The game app's link scheme, once its app declares it (gameshelf-<id>://). Opened when the app is installed.
+    /// The game app's link scheme (gameshelf-<id>://), declared by each game's app. Opened when the app is installed.
     var scheme: URL { URL(string: "gameshelf-\(id)://today")! }
+    /// The game's app writes its results into the App Group, so they arrive here with no taps. Word Boxing's doesn't yet.
     let hasApp: Bool
+    /// The game's App Store page, opened when its app isn't installed. nil: no listing yet, so its website opens instead.
+    let appStore: URL?
 
     static let all: [Original] = [
-        Original(id: "slate", name: "Slate", icon: "🪨", color: Color(red: 0.24, green: 0.30, blue: 0.36), web: URL(string: "https://gameshelf.co/slate/")!, hasApp: true),
-        Original(id: "parity", name: "Parity", icon: "🔢", color: Color(red: 0.15, green: 0.22, blue: 0.45), web: URL(string: "https://gameshelf.co/parity/")!, hasApp: true),
-        Original(id: "rungs", name: "Rungs", icon: "🪜", color: Color(red: 0.50, green: 0.31, blue: 0.12), web: URL(string: "https://gameshelf.co/rungs/")!, hasApp: true),
-        Original(id: "quotle", name: "Quotle", icon: "💬", color: Color(red: 0.36, green: 0.20, blue: 0.43), web: URL(string: "https://gameshelf.co/quotle/")!, hasApp: true),
-        Original(id: "wordboxing", name: "Word Boxing", icon: "🥊", color: Color(red: 0.48, green: 0.13, blue: 0.17), web: URL(string: "https://gameshelf.co/wordboxing/")!, hasApp: false),
+        Original(id: "slate", name: "Slate", icon: "🪨", color: Color(red: 0.24, green: 0.30, blue: 0.36), web: URL(string: "https://gameshelf.co/slate/")!, hasApp: true, appStore: URL(string: "https://apps.apple.com/app/id6845263993")),
+        Original(id: "parity", name: "Parity", icon: "🔢", color: Color(red: 0.15, green: 0.22, blue: 0.45), web: URL(string: "https://gameshelf.co/parity/")!, hasApp: true, appStore: URL(string: "https://apps.apple.com/app/id6845325909")),
+        Original(id: "rungs", name: "Rungs", icon: "🪜", color: Color(red: 0.50, green: 0.31, blue: 0.12), web: URL(string: "https://gameshelf.co/rungs/")!, hasApp: true, appStore: URL(string: "https://apps.apple.com/app/id6845321189")),
+        Original(id: "quotle", name: "Quotle", icon: "💬", color: Color(red: 0.36, green: 0.20, blue: 0.43), web: URL(string: "https://gameshelf.co/quotle/")!, hasApp: true, appStore: URL(string: "https://apps.apple.com/app/id6845327835")),
+        Original(id: "wordboxing", name: "Word Boxing", icon: "🥊", color: Color(red: 0.48, green: 0.13, blue: 0.17), web: URL(string: "https://gameshelf.co/wordboxing/")!, hasApp: false, appStore: URL(string: "https://apps.apple.com/app/id6845359416")),
     ]
 
     static func find(_ id: String) -> Original? { all.first { $0.id == id } }

@@ -154,25 +154,36 @@ final class HubModel: ObservableObject {
 
     // MARK: Opening a game
 
-    /// Opens the game's own app when it's installed (gameshelf-<id>://), otherwise its website. Other games open their
-    /// link, which iOS hands to their app when it has one (the NYT and LinkedIn links do).
+    /// Where Play goes, tried in order until one opens: one of our games opens its own app when it's installed
+    /// (gameshelf-<id>://today), otherwise its App Store page, or its website when it has no listing yet. Other games open
+    /// their link, which iOS hands to their app when it has one (the NYT and LinkedIn links do).
+    nonisolated static func playTargets(_ id: String, web: URL?, originals: [Original] = Original.all) -> [URL] {
+        guard let o = originals.first(where: { $0.id == id }) else { return web.map { [$0] } ?? [] }
+        return [o.scheme, o.appStore ?? o.web]
+    }
+
     func open(_ id: String) {
         let g = game(id)
-        let web = Original.find(id)?.web ?? g.url
+        let targets = Self.playTargets(id, web: g.url)
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("-GSNoOpen") {
             toast = "Would open \(g.name)"
             return
         }
         #endif
-        if let o = Original.find(id), o.hasApp {
-            UIApplication.shared.open(o.scheme, options: [:]) { ok in
-                if !ok, let web { UIApplication.shared.open(web) }
-            }
-        } else if let web {
-            UIApplication.shared.open(web)
-        } else {
+        guard !targets.isEmpty else {
             toast = "No link for \(g.name) yet."
+            return
+        }
+        Self.openFirst(targets)
+    }
+
+    /// Opens the first URL that something on this phone answers. A gameshelf-<id> link fails when that game's app isn't
+    /// installed; an https link always opens (in its app or in Safari).
+    private static func openFirst(_ urls: [URL]) {
+        guard let url = urls.first else { return }
+        UIApplication.shared.open(url, options: [:]) { ok in
+            if !ok { openFirst(Array(urls.dropFirst())) }
         }
     }
 
