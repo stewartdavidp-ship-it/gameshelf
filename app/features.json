@@ -45,7 +45,7 @@
     },
     {
       "id": "open-game",
-      "what": "Play opens the game: the phones open the Game Shelf games' own apps (gameshelf-<game>://today on iPhone, the installed app on Android), or the store or web page if it isn't installed",
+      "what": "Play opens the game: the phones open the Game Shelf games' own apps (gameshelf-<game>://today on iPhone, the installed app on Android), or the game's store page if it isn't installed (its website when it has no listing yet)",
       "web": {
         "state": "has"
       },
@@ -53,7 +53,9 @@
         "state": "has"
       },
       "android": {
-        "state": "has"
+        "state": "behind",
+        "since": "2026-12-12",
+        "note": "A game that isn't installed opens its website, not its Play Store page"
       }
     },
     {
