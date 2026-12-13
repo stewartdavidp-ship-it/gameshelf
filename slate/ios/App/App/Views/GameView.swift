@@ -52,6 +52,7 @@ struct GameView: View {
         .background(KeyCatcher(active: !sheetShown) { keyPress($0) })
         .background(SlateBackground())
         .overlay(alignment: .top) { toast }
+        .overlay { bigMessage.allowsHitTesting(false) }
         .overlay { ChalkDust(trigger: model.celebrate).allowsHitTesting(false) }
         .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]) }
         .sheet(isPresented: $showMenu) { MenuView(model: model, store: store) }
@@ -182,16 +183,43 @@ struct GameView: View {
             .padding(.bottom, 8)
         } else {
             VStack(spacing: 8) {
-                Text(model.selected == nil ? "Tap a square, then a letter. Guessing is free.\nHold a letter for a clue: it shows in every word."
-                                           : "Tap a letter to fill the gold square. Guessing is free.\nHold a letter for a clue: it shows in every word.")
+                Text(model.selected == nil ? "Tap a square, then a letter. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word."
+                                           : "Tap a letter to fill the gold square. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word.")
                     .font(.system(size: 13 * layout.textScale, design: .rounded)).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
                 KeyboardView(model: model, key: layout.key, gap: layout.keyGap)
             }
         }
     }
 
+    /// A checked word that was wrong: a big card over the board, so a made-up word (free) and a wrong real word (+1)
+    /// read differently at a glance.
+    @ViewBuilder private var bigMessage: some View {
+        if let t = model.toast, let detail = t.detail {
+            let costs = t.tone == .bad
+            VStack(spacing: 8) {
+                Text(t.text)
+                    .font(.system(size: 28, weight: .bold, design: .rounded))
+                    .foregroundStyle(Theme.chalk)
+                Text(detail)
+                    .font(.system(size: 19, weight: .semibold, design: .rounded))
+                    .foregroundStyle(costs ? Color(red: 1, green: 0.66, blue: 0.62) : Theme.gold)
+            }
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 30).padding(.vertical, 22)
+            .frame(maxWidth: 340)
+            .background(Color(red: 0.10, green: 0.12, blue: 0.14).opacity(0.96), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(costs ? Theme.bad : Theme.warn, lineWidth: 3))
+            .shadow(color: .black.opacity(0.5), radius: 18, y: 6)
+            .transition(.scale(scale: 0.85).combined(with: .opacity))
+            .id(t.id)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("toast")
+            .accessibilityAddTraits(.updatesFrequently)
+        }
+    }
+
     @ViewBuilder private var toast: some View {
-        if let t = model.toast {
+        if let t = model.toast, t.detail == nil {
             Text(t.text)
                 .font(.system(size: 15, weight: .semibold, design: .rounded))
                 .foregroundStyle(t.tone == .bad ? Color(red: 1, green: 0.85, blue: 0.82) : t.tone == .good ? Theme.good : Theme.chalk)

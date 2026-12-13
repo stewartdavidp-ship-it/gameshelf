@@ -162,7 +162,7 @@ struct HowToPlayView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 section("The goal", "Find all 8 five-letter words. The vowels are filled in. Lower score is better.")
-                section("Guessing is free", "Tap a square, then a letter. Tap a letter you placed to erase it. When a word is full, it's checked. A made-up word just clears, at no cost.")
+                section("Guessing", "Tap a square, then a letter. Tap a letter you placed to erase it. When a word is full, it's checked. A made-up word just clears, at no cost. A real word that's wrong adds 1 point (below).")
                 section("What adds points", "A real word that's wrong, or a letter clue (hold a letter until the gold ring fills, and it shows in every word). Each one adds 1 point to every word you haven't solved yet. Word Cost, at the top, shows what the next word you solve will add.")
                 section("Solve early", "Words you solve before any mistakes or clues score 0.")
                 section("Easy mode", "Solve a word and its letters show up in the other words for free. Hard mode doesn't do that.")
@@ -198,7 +198,7 @@ struct TutorialView: View {
     private let pages: [(String, String, String)] = [
         ("Find 8 words", "Eight five-letter words, the same for everyone today. The vowels are filled in for you.", "square.grid.3x3.fill"),
         ("Lower score wins", "A wrong word or a letter clue adds 1 point to every word you haven't solved yet. So solve words early.", "arrow.down.circle.fill"),
-        ("Tap to guess, hold for a clue", "Tap a square, then a letter. Tap it again to erase. Guessing is free. Hold a letter to show it in every word: that's a clue.", "hand.tap.fill"),
+        ("Tap to guess, hold for a clue", "Tap a square, then a letter. Tap it again to erase. A made-up word costs nothing. Hold a letter to show it in every word: that's a clue.", "hand.tap.fill"),
         ("Easy mode helps", "Solve a word and its letters show up in the other words for free. Hard mode doesn't do that.", "sparkles"),
     ]
 

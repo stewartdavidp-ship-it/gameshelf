@@ -139,6 +139,14 @@ final class TapTest: XCTestCase {
         snap("3-landscape-midgame")
         XCTAssertTrue(any(id).label.contains("B"), "the guess is kept through the turn")
         XCTAssertEqual(pickedTile()?.identifier, picked, "the picked square is kept through the turn")
+        // A wrong guess sideways: finishing the word with a made-up one shows the big card in the middle of the screen.
+        tap(key("N"), "letter N, finishing a made-up word")
+        let card = any("toast")
+        XCTAssertTrue(card.waitForExistence(timeout: 6), "a wrong word shows the big card sideways")
+        snap("3b-landscape-wrong-word")
+        let window = app.windows.firstMatch.frame
+        XCTAssertLessThan(abs(card.frame.midX - window.midX), 40, "the big card sits in the middle of the screen sideways")
+        sleep(3)
         tap(any("menu"), "menu, sideways")
         snap("4-landscape-menu")
         tap(any("menu-done"), "done, sideways")

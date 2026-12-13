@@ -19,7 +19,9 @@ final class GameModel: ObservableObject {
     @Published private(set) var standing: GameCenter.Standing?
     @Published private(set) var savedForShelf = false
 
-    struct Toast: Equatable, Identifiable { let id = UUID(); let text: String; let tone: Tone; enum Tone { case info, good, bad } }
+    /// A message. With `detail` it is a big card in the middle of the screen (a checked word that was wrong), so the
+    /// difference between a made-up word (free) and a wrong real word (+1) can't be missed.
+    struct Toast: Equatable, Identifiable { let id = UUID(); let text: String; let tone: Tone; var detail: String? = nil; enum Tone { case info, good, bad } }
 
     let store: Store
     private let haptics = Haptics.shared
@@ -231,7 +233,7 @@ final class GameModel: ObservableObject {
             game.penalize(row)
             flash[row] = .wrong
             haptics.wrong()
-            say("Not this word · Word Cost +1", .bad)
+            say("Real word, wrong answer", .bad, detail: "Word Cost +1")
             try? await Task.sleep(for: .milliseconds(800))
             flash[row] = nil
             if game.over { finish(); return }
@@ -241,7 +243,7 @@ final class GameModel: ObservableObject {
         case .notAWord:
             flash[row] = .notAWord
             haptics.notAWord()
-            say("Not a word · no penalty", .info)
+            say("Not a real word", .info, detail: "No cost. Try another word.")
             try? await Task.sleep(for: .milliseconds(800))
             flash[row] = nil
             game.clearGuesses(row)
@@ -308,8 +310,8 @@ final class GameModel: ObservableObject {
 
     private func persist() { if !game.practice { store.saveInProgress(game) } }
 
-    func say(_ text: String, _ tone: Toast.Tone) {
-        toast = Toast(text: text, tone: tone)
+    func say(_ text: String, _ tone: Toast.Tone, detail: String? = nil) {
+        toast = Toast(text: text, tone: tone, detail: detail)
         toastTask?.cancel()
         toastTask = Task { try? await Task.sleep(for: .seconds(2.4)); if !Task.isCancelled { toast = nil } }
     }

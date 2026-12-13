@@ -9,6 +9,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -114,7 +116,8 @@ fun GameScreen(model: GameModel, onStats: () -> Unit, onTrophy: () -> Unit, onMe
                     Footer(model, layout, Modifier)
                 }
             }
-            ToastView(model.toast, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
+            ToastView(model.toast?.takeIf { it.detail == null }, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
+            BigMessage(model.toast?.takeIf { it.detail != null }, Modifier.align(Alignment.Center))
             ChalkDust(model.celebrate)
         }
     }
@@ -304,8 +307,8 @@ private fun Footer(model: GameModel, layout: GameLayout, modifier: Modifier) {
         }
     } else {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (model.selected == null) "Tap a square, then a letter. Guessing is free.\nHold a letter for a clue: it shows in every word."
-                 else "Tap a letter to fill the gold square. Guessing is free.\nHold a letter for a clue: it shows in every word.",
+            Text(if (model.selected == null) "Tap a square, then a letter. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word."
+                 else "Tap a letter to fill the gold square. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word.",
                 fontSize = (13 * layout.textScale).sp, color = SlateColors.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             Keyboard(model, layout.key, layout.keyGap)
         }
@@ -411,6 +414,27 @@ private fun ToastView(toast: GameModel.Toast?, modifier: Modifier) {
             color = when (t.tone) { GameModel.Toast.Tone.bad -> Color(0xFFFFD9D1); GameModel.Toast.Tone.good -> SlateColors.good; else -> SlateColors.chalk },
             modifier = Modifier.clip(CircleShape).background(Color(0xF0262D34)).border(1.dp, Color.White.copy(alpha = 0.1f), CircleShape)
                 .padding(horizontal = 16.dp, vertical = 10.dp).testTag("toast"))
+    }
+}
+
+/** A checked word that was wrong: a big card over the board, so a made-up word (free) and a wrong real word (+1) read
+ *  differently at a glance. It never takes taps. */
+@Composable
+private fun BigMessage(toast: GameModel.Toast?, modifier: Modifier) {
+    AnimatedVisibility(toast != null, modifier, enter = scaleIn(initialScale = 0.85f) + fadeIn(), exit = fadeOut()) {
+        val t = toast ?: return@AnimatedVisibility
+        val costs = t.tone == GameModel.Toast.Tone.bad
+        val shape = RoundedCornerShape(22.dp)
+        Column(
+            Modifier.padding(horizontal = 24.dp).widthIn(max = 340.dp).shadow(18.dp, shape).clip(shape)
+                .background(Color(0xF51A1F24)).border(3.dp, if (costs) SlateColors.bad else SlateColors.warn, shape)
+                .padding(horizontal = 30.dp, vertical = 22.dp).testTag("toast"),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(t.text, fontSize = 28.sp, fontWeight = FontWeight.Bold, color = SlateColors.chalk, textAlign = TextAlign.Center)
+            Text(t.detail ?: "", fontSize = 19.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
+                color = if (costs) Color(0xFFFFA89E) else SlateColors.gold)
+        }
     }
 }
 
