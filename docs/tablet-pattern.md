@@ -1,5 +1,7 @@
 # Tablets: the pattern from Slate (2026-12-12)
 
+Status: **agreed as the pattern for the other five apps** (David, 2026-12-13: "Yes, copy it").
+
 Slate is the pilot for making every Game Shelf app a real tablet app on iPad and Android tablets (David, 2026-12-12),
 following ServiceHouse's tablet standard (`docs/services/tablets.md` in servicehouse, section 3). This note is what the
 other five sessions (Rungs, Quotle, Parity, Word Boxing, the Game Shelf hub) copy.
