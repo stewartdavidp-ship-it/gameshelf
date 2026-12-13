@@ -82,9 +82,12 @@ The numbers live in one small type per platform, with unit tests:
    - iOS: `isTablet` from `TAP_TABLET` (`ios.py tap-test APP --tablet` sets it) or the idiom.
      `testTabletTurnsMidGame` (portrait, a guess, turn with `XCUIDevice.shared.orientation = .landscapeLeft`, check the
      guess and picked square survived, play to the end sideways, results sideways, turn back),
-     `testTabletNarrowWindow` (the half-width window) and `testHardwareKeyboardTypes` (`app.typeKey`). The keyboard test
-     is iPad-only on iOS: on the iPhone simulator `typeKey` never reaches the app (a debug probe showed the key catcher
-     holding first responder in the key window and hearing nothing), while the iPad simulator delivers the keys.
+     `testTabletNarrowWindow` (the half-width window) and `testHardwareKeyboardTypes` (`app.typeKey`). On iOS the
+     keyboard test is iPad-only and types one letter, because that is all XCUITest delivers: on the iPhone simulator
+     `typeKey` reaches nothing (a debug probe showed the key catcher holding first responder in the key window and
+     hearing nothing), and on the iPad simulator letters arrive but `typeKey`'s Delete and Return never do. Delete,
+     Return and the arrows get unit tests on the model instead (`AppTests/KeyboardTests.swift`). Android's
+     `sendKeyDownUpSync` delivers every key, so its test checks them all.
    - Android: `isTablet` from the instrumentation argument `tablet=1` (`android.py tap-test APP --tablet`), the same
      three tests, turning with `UiAutomation.setRotation` and checking which way the window ended up (the Pixel Tablet's
      natural direction is landscape), keys with `Instrumentation.sendKeyDownUpSync`.

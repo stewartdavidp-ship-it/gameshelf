@@ -89,12 +89,14 @@ final class TapTest: XCTestCase {
         }
     }
 
-    /// A hardware keyboard (an iPad's, mostly, but any phone can have one): a letter goes in the first open square,
-    /// Delete takes it back out, Return moves to the next word.
+    /// A hardware keyboard (an iPad's, mostly, but any phone can have one): a letter key reaches the game and goes in
+    /// the first open square.
     ///
-    /// iPad only: on the iPhone simulator XCUITest's typeKey never reaches the app (measured 2026-12-12 with the
-    /// -SlateKeyProbe switch: the key catcher held first responder in the key window and heard nothing), while on the
-    /// iPad simulator the same keys arrive. The iPhone uses the same KeyCatcher, so the iPad run covers it.
+    /// Only the letter, and only on the iPad, because that is all XCUITest delivers (measured 2026-12-12 with the
+    /// -SlateKeyProbe switch, which reports what the key catcher heard): on the iPhone simulator typeKey reaches nothing
+    /// (first responder yes, key window yes, heard nothing); on the iPad simulator the letter arrives but typeKey's Delete
+    /// and Return never do. Delete, Return and the arrows are checked on the model in KeyboardTests; the Android tap test
+    /// sends all of them.
     func testHardwareKeyboardTypes() throws {
         try XCTSkipUnless(isTablet, "iPad only: the iPhone simulator doesn't deliver typeKey to the app")
         app.terminate()
@@ -114,10 +116,6 @@ final class TapTest: XCTestCase {
         app.typeKey("b", modifierFlags: [])
         until("typing b puts B in the first open square") { self.any(first).label.hasSuffix("your B") }
         snap("10-keyboard-typed")
-        app.typeKey(XCUIKeyboardKey.delete.rawValue, modifierFlags: [])
-        until("Delete takes the B back out and picks its square") { self.any(first).label.hasSuffix("blank") && self.any(first).isSelected }
-        app.typeKey(XCUIKeyboardKey.return.rawValue, modifierFlags: [])
-        until("Return picks the next word's first open square") { self.pickedTile()?.identifier.hasPrefix("tile-1-") == true }
     }
 
     // MARK: iPad (skipped on iPhone, which stays upright)
