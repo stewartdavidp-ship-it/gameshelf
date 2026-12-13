@@ -37,7 +37,9 @@ class GameModel(
     private val version: String,
 ) {
     enum class Flash { right, wrong, notAWord }
-    data class Toast(val text: String, val tone: Tone, val id: Long = System.nanoTime()) { enum class Tone { info, good, bad } }
+    /** A message. With [detail] it is a big card in the middle of the screen (a checked word that was wrong), so a
+     *  made-up word (free) and a wrong real word (+1) can't be confused. */
+    data class Toast(val text: String, val tone: Tone, val detail: String? = null, val id: Long = System.nanoTime()) { enum class Tone { info, good, bad } }
 
     /** The game itself is mutable; reassigning the same object (never-equal) tells the screen it changed. */
     var game by mutableStateOf(initialGame(), neverEqualPolicy()); private set
@@ -179,7 +181,7 @@ class GameModel(
                     game.penalize(row); changed()
                     flash[row] = Flash.wrong
                     haptics.wrong()
-                    say("Not this word · Word Cost +1", Toast.Tone.bad)
+                    say("Real word, wrong answer", Toast.Tone.bad, "Word Cost +1")
                     delay(800)
                     flash.remove(row)
                     if (game.over) { finish(); return }
@@ -190,7 +192,7 @@ class GameModel(
                 Game.Verdict.notAWord -> {
                     flash[row] = Flash.notAWord
                     haptics.notAWord()
-                    say("Not a word · no penalty", Toast.Tone.info)
+                    say("Not a real word", Toast.Tone.info, "No cost. Try another word.")
                     delay(800)
                     flash.remove(row)
                     game.clearGuesses(row); changed()
@@ -251,8 +253,8 @@ class GameModel(
 
     private fun persist() { if (!game.practice) store.saveInProgress(game) }
 
-    fun say(text: String, tone: Toast.Tone) {
-        toast = Toast(text, tone)
+    fun say(text: String, tone: Toast.Tone, detail: String? = null) {
+        toast = Toast(text, tone, detail)
         toastJob?.cancel()
         toastJob = scope.launch { delay(2400); toast = null }
     }

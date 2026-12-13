@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.0.32">
+    <meta name="version" content="1.0.34">
     <title>Slate - Daily Word Challenge</title>
     <meta name="description" content="Eight five-letter words a day, the same for everyone. The vowels are filled in; find the rest. Lowest score wins.">
     <meta property="og:type" content="website">
@@ -526,6 +526,27 @@
             background: rgba(90, 100, 125, 0.3);
             color: #c9d5e8;
         }
+
+        /* A checked word that was wrong: big enough that "free" and "+1" can't be missed */
+        .message.big {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 22px 30px;
+            margin: 0;
+            width: max-content;
+            max-width: min(340px, 88vw);
+            border-radius: 22px;
+            background: rgba(26, 31, 36, 0.96);
+            box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5);
+            color: #F4ECDC;
+        }
+        .message.big .big-title { font-size: 1.75rem; font-weight: 800; line-height: 1.15; }
+        .message.big .big-detail { font-size: 1.2rem; font-weight: 700; }
+        .message.big.cost { border: 3px solid #D6615C; }
+        .message.big.cost .big-detail { color: #FFA89E; }
+        .message.big.free { border: 3px solid #A87A4A; }
+        .message.big.free .big-detail { color: #F2D48A; }
 
         /* Persistent record of the last game event (toast fades; this stays) */
         .event-line {
@@ -2329,7 +2350,7 @@
             <!-- 7. GAME INFO -->
             <h3>ℹ️ Game Info</h3>
             <p><strong>Puzzle:</strong> <span id="puzzle-date">Daily</span></p>
-            <p><strong>Version:</strong> v1.0.32</p>
+            <p><strong>Version:</strong> v1.0.34</p>
             <p style="font-size: 0.85rem; color: #a8b896; margin-top: 8px;">A daily word puzzle game. New words every day at midnight!</p>
             
             <!-- 8. DATA -->
@@ -4299,7 +4320,7 @@
                     saveGameState();
                 }, 800);
                 
-                showMessage('❌ Not a valid word — no penalty!', 'error');
+                showBigMessage('Not a real word', 'No cost. Try another word.', 'free');
                 return;
             }
             
@@ -4346,7 +4367,7 @@
                     saveGameState(); // v1.0.9: Save after wrong word clears individual guesses
                 }, 800);
                 
-                showMessage(`✗ Wrong word! Word Cost +1`, 'error');
+                showBigMessage('Real word, wrong answer', 'Word Cost +1', 'cost');
                 updateDisplay();
             }
         }
@@ -4513,6 +4534,25 @@
             if (eventLine) {
                 eventLine.textContent = text;
                 eventLine.className = `event-line ${type}`;
+            }
+        }
+
+        // A checked word that was wrong: a big card in the middle, so a made-up word (free) and a wrong real word (+1)
+        // read differently at a glance. Same wording as the iPhone and Android apps.
+        let bigMessageTimer = null;
+        function showBigMessage(title, detail, kind) {
+            const msg = document.getElementById('message');
+            msg.textContent = '';
+            const t = document.createElement('span'); t.className = 'big-title'; t.textContent = title;
+            const d = document.createElement('span'); d.className = 'big-detail'; d.textContent = detail;
+            msg.append(t, d);
+            msg.className = `message big ${kind} show`;
+            clearTimeout(bigMessageTimer);
+            bigMessageTimer = setTimeout(() => msg.classList.remove('show'), 2400);
+            const eventLine = document.getElementById('event-line');
+            if (eventLine) {
+                eventLine.textContent = `${title} · ${detail}`;
+                eventLine.className = `event-line ${kind === 'cost' ? 'error' : 'info'}`;
             }
         }
 
@@ -5044,7 +5084,7 @@ Try it: https://gameshelf.co/slate/`;
             name: 'Slate',
             icon: '🪨',
             url: 'slate.game',
-            version: '1.0.32',
+            version: '1.0.34',
             type: 'daily'
         });
 
