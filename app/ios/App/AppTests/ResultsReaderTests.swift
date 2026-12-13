@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import GameShelf
 
@@ -161,6 +162,49 @@ final class ResultsReaderTests: XCTestCase {
             XCTAssertTrue(checked.contains(g), "\(g)'s ShelfStore.swift wasn't found in the repository at \(repo.path)")
         }
         print("Checked fixtures against the writers of: \(checked.joined(separator: ", "))")
+    }
+}
+
+/// Play opens one of our games in its own app when it's installed, else its App Store page; other games open their link.
+final class PlayTargetsTests: XCTestCase {
+    func testOurGamesTryTheirAppThenTheAppStore() {
+        for o in Original.all {
+            let targets = HubModel.playTargets(o.id, web: nil)
+            XCTAssertEqual(targets.first, URL(string: "gameshelf-\(o.id)://today"), "\(o.name) tries its own app first")
+            XCTAssertEqual(targets.count, 2)
+            XCTAssertEqual(targets.last?.host, "apps.apple.com", "\(o.name) isn't installed: its App Store page")
+        }
+    }
+
+    func testAGameWithNoListingFallsBackToItsWebsite() {
+        let o = Original(id: "newgame", name: "New", icon: "", color: .gray, web: URL(string: "https://gameshelf.co/newgame/")!,
+                         hasApp: false, appStore: nil)
+        XCTAssertEqual(HubModel.playTargets("newgame", web: nil, originals: [o]),
+                       [URL(string: "gameshelf-newgame://today")!, URL(string: "https://gameshelf.co/newgame/")!])
+    }
+
+    func testOtherGamesOpenTheirLink() {
+        let wordle = URL(string: "https://www.nytimes.com/games/wordle")!
+        XCTAssertEqual(HubModel.playTargets("wordle", web: wordle), [wordle])
+        XCTAssertEqual(HubModel.playTargets("nolink", web: nil), [])
+    }
+
+    /// Each game's app must declare the scheme Play opens, and the hub must list it for canOpenURL.
+    func testEveryGameAppDeclaresItsScheme() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent()  // AppTests
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        func plist(_ path: String) throws -> [String: Any] {
+            let data = try Data(contentsOf: repo.appendingPathComponent(path))
+            return try XCTUnwrap(PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any], path)
+        }
+        let queried = try plist("app/ios/App/App/Info.plist")["LSApplicationQueriesSchemes"] as? [String] ?? []
+        for o in Original.all {
+            let scheme = try XCTUnwrap(o.scheme.scheme)
+            let types = try plist("\(o.id)/ios/App/App/Info.plist")["CFBundleURLTypes"] as? [[String: Any]] ?? []
+            let declared = types.flatMap { $0["CFBundleURLSchemes"] as? [String] ?? [] }
+            XCTAssertTrue(declared.contains(scheme), "\(o.name)'s app doesn't declare \(scheme)")
+            XCTAssertTrue(queried.contains(scheme), "Game Shelf's LSApplicationQueriesSchemes lacks \(scheme)")
+        }
     }
 }
 
