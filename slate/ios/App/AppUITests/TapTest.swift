@@ -49,10 +49,84 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, "\(what): holding it changed nothing", file: file, line: line)
     }
 
-    /// Saves a screenshot when SLATE_SNAP_DIR is set (xcodebuild: TEST_RUNNER_SLATE_SNAP_DIR=/some/dir).
+    /// Saves a screenshot when TAP_SNAP_DIR (servicehouse's ios.py tap-test sets it) or SLATE_SNAP_DIR is set
+    /// (xcodebuild: TEST_RUNNER_SLATE_SNAP_DIR=/some/dir). On an iPad the names start with "ipad-".
     func snap(_ name: String) {
-        guard let dir = ProcessInfo.processInfo.environment["SLATE_SNAP_DIR"] else { return }
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["TAP_SNAP_DIR"] ?? env["SLATE_SNAP_DIR"] else { return }
+        let file = (isTablet ? "ipad-" : "") + name
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(file).png"))
+    }
+
+    /// An iPad run: `ios.py tap-test slate --tablet` sets TAP_TABLET=1.
+    var isTablet: Bool { ProcessInfo.processInfo.environment["TAP_TABLET"] == "1" || UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Holds letters for clues until the game ends (it's hard to win blind, so this is the losing path to the end).
+    func revealToTheEnd(_ how: String) {
+        var n = 0
+        for l in "TSRNLDCMPBGHKWYFVJXZQ" where !any("see-results").exists && n < 21 {
+            n += 1
+            let k = key(l)
+            if k.exists, k.isHittable, (k.value as? String) != "used" { hold(k, "hold \(l) \(how)") }
+            sleep(1)
+        }
+    }
+
+    // MARK: iPad (skipped on iPhone, which stays upright)
+
+    /// Turning the iPad mid-game keeps the guess and the picked square; the game plays on sideways to its end, and the
+    /// results sheet and the menu show sideways too.
+    func testTabletTurnsMidGame() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone stays upright")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        snap("1-portrait")
+        let tile = try XCTUnwrap(firstBlankTile(), "no blank square on a fresh board")
+        let id = tile.identifier
+        tap(tile, "a blank square")
+        tap(key("B"), "letter B")
+        let picked = try XCTUnwrap(pickedTile(), "placing a letter moves the pick on").identifier
+        snap("2-portrait-midgame")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        snap("3-landscape-midgame")
+        XCTAssertTrue(any(id).label.contains("B"), "the guess is kept through the turn")
+        XCTAssertEqual(pickedTile()?.identifier, picked, "the picked square is kept through the turn")
+        tap(any("menu"), "menu, sideways")
+        snap("4-landscape-menu")
+        tap(any("menu-done"), "done, sideways")
+        tap(any(picked), "the picked square, sideways (unpick)")
+        revealToTheEnd("sideways")
+        XCTAssertTrue(any("share").waitForExistence(timeout: 10), "the results sheet appears sideways")
+        sleep(1)
+        snap("5-landscape-results")
+        tap(any("close-finish"), "back to the board, sideways")
+        snap("6-landscape-finished")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        XCTAssertTrue(any("see-results").waitForExistence(timeout: 8), "the finished game is kept through the turn back")
+        snap("7-portrait-finished")
+        tap(any("see-results"), "see results, upright")
+        sleep(1)
+        snap("8-portrait-results")
+    }
+
+    /// Split screen at half a 13-inch iPad's width (507 points, from the debug switch -SlateNarrow: the simulator can't
+    /// split its screen from a test) gets the phone layout, and plays.
+    func testTabletNarrowWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+        app.launchArguments = ["-SlateDay", "2026-03-01", "-SlateReset", "-SlateNoGameCenter", "-SlateSkipTutorial", "-SlateNarrow", "507"]
+        app.launch()
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        snap("9-split-half")
+        let tile = try XCTUnwrap(firstBlankTile(), "no blank square on a fresh board")
+        tap(tile, "a blank square, in a narrow window")
+        tap(key("B"), "letter B, in a narrow window")
+        XCTAssertTrue(any(tile.identifier).label.contains("B"), "B is in the square")
     }
 
     func pickedTile() -> XCUIElement? {
@@ -167,14 +241,7 @@ final class TapTest: XCTestCase {
         tap(any("menu-done"), "done")
 
         // Hold to reveal, until the game ends (hard to win blind, so this plays the losing path to the end).
-        var guard_ = 0
-        for l in "TSRNLDCMPBGHKWYFVJXZQ" where !any("see-results").exists && guard_ < 21 {
-            guard_ += 1
-            let k = key(l)
-            if k.exists, k.isHittable, (k.value as? String) != "used" { hold(k, "hold \(l)") }
-            sleep(1)
-            if guard_ == 3 { snap("4-reveals") }
-        }
+        revealToTheEnd("")
         // The results sheet appears by itself at the end.
         let share = any("share")
         XCTAssertTrue(share.waitForExistence(timeout: 10), "the results sheet appears when the game ends")
