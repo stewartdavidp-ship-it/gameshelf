@@ -91,7 +91,12 @@ final class TapTest: XCTestCase {
 
     /// A hardware keyboard (an iPad's, mostly, but any phone can have one): a letter goes in the first open square,
     /// Delete takes it back out, Return moves to the next word.
+    ///
+    /// iPad only: on the iPhone simulator XCUITest's typeKey never reaches the app (measured 2026-12-12 with the
+    /// -SlateKeyProbe switch: the key catcher held first responder in the key window and heard nothing), while on the
+    /// iPad simulator the same keys arrive. The iPhone uses the same KeyCatcher, so the iPad run covers it.
     func testHardwareKeyboardTypes() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone simulator doesn't deliver typeKey to the app")
         app.terminate()
         app.launchArguments = ["-SlateDay", "2026-03-01", "-SlateReset", "-SlateNoGameCenter", "-SlateSkipTutorial", "-SlateKeyProbe"]
         app.launch()
