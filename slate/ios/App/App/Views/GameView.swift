@@ -8,8 +8,6 @@ struct GameView: View {
     @State private var showTutorial = false
     @Environment(\.scenePhase) private var phase
 
-    @FocusState private var keysFocused: Bool
-
     var body: some View {
         GeometryReader { geo in
             let layout = GameLayout(width: geo.size.width, height: geo.size.height)
@@ -51,11 +49,7 @@ struct GameView: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         // A hardware keyboard (an iPad's, mostly) types guesses: see keyPress.
-        .focusable()
-        .focused($keysFocused)
-        .focusEffectDisabled()
-        .onKeyPress(phases: .down) { keyPress($0) }
-        .onChange(of: sheetShown) { _, shown in if !shown { keysFocused = true } }
+        .background(KeyCatcher(active: !sheetShown) { keyPress($0) })
         .background(SlateBackground())
         .overlay(alignment: .top) { toast }
         .overlay { ChalkDust(trigger: model.celebrate).allowsHitTesting(false) }
@@ -68,7 +62,6 @@ struct GameView: View {
             if model.open(url) { showMenu = false; showStats = false; model.showFinish = false }
         }
         .onAppear {
-            keysFocused = true
             Haptics.shared.prepare()
             if !store.tutorialDone && !ProcessInfo.processInfo.arguments.contains("-SlateSkipTutorial") { showTutorial = true }
         }
@@ -85,21 +78,14 @@ struct GameView: View {
     /// Keys from a hardware keyboard: a letter fills the gold square (Shift and a letter shows it in every word, +1),
     /// Delete takes the last letter back out, Return moves to the next word (or opens the results once the game is
     /// over), and the arrow keys move the gold square. Words check themselves when full, as with taps.
-    private func keyPress(_ press: KeyPress) -> KeyPress.Result {
-        guard !sheetShown, !press.modifiers.contains(.command), !press.modifiers.contains(.control),
-              !press.modifiers.contains(.option) else { return .ignored }
-        switch press.key {
-        case .return: model.keyReturn(); return .handled
-        case .delete, .deleteForward: model.keyErase(); return .handled
-        case .leftArrow: model.keyMove(rows: 0, cols: -1); return .handled
-        case .rightArrow: model.keyMove(rows: 0, cols: 1); return .handled
-        case .upArrow: model.keyMove(rows: -1, cols: 0); return .handled
-        case .downArrow: model.keyMove(rows: 1, cols: 0); return .handled
-        default: break
+    private func keyPress(_ key: KeyCatcher.Key) {
+        guard !sheetShown else { return }
+        switch key {
+        case .enter: model.keyReturn()
+        case .erase: model.keyErase()
+        case let .move(rows, cols): model.keyMove(rows: rows, cols: cols)
+        case let .letter(ch, shift): model.keyLetter(ch, clue: shift)
         }
-        guard let ch = press.characters.uppercased().first, ch.isASCII, ch.isLetter else { return .ignored }
-        model.keyLetter(ch, clue: press.modifiers.contains(.shift))
-        return .handled
     }
 
     private func header(_ layout: GameLayout) -> some View {
