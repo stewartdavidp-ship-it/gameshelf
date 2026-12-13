@@ -140,12 +140,21 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(any(id).label.contains("B"), "the guess is kept through the turn")
         XCTAssertEqual(pickedTile()?.identifier, picked, "the picked square is kept through the turn")
         // A wrong guess sideways: finishing the word with a made-up one shows the big card in the middle of the screen.
-        tap(key("N"), "letter N, finishing a made-up word")
-        let card = any("toast")
-        XCTAssertTrue(card.waitForExistence(timeout: 6), "a wrong word shows the big card sideways")
+        // The card shows for 2.4 seconds, so look often (waitForExistence looks once a second).
+        key("N").tap()
+        taps += 1
+        let byText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "real word")).firstMatch
+        var card: XCUIElement?
+        for _ in 0..<40 where card == nil {
+            if any("toast").exists { card = any("toast") } else if byText.exists { card = byText }
+            if card == nil { usleep(150_000) }
+        }
         snap("3b-landscape-wrong-word")
+        if card == nil { print("SCREEN WITHOUT THE BIG CARD:\n\(app.debugDescription)") }
+        let found = try XCTUnwrap(card, "a wrong word shows the big card sideways")
         let window = app.windows.firstMatch.frame
-        XCTAssertLessThan(abs(card.frame.midX - window.midX), 40, "the big card sits in the middle of the screen sideways")
+        XCTAssertLessThan(abs(found.frame.midX - window.midX), 40, "the big card sits in the middle of the screen sideways")
+        XCTAssertLessThan(abs(found.frame.midY - window.midY), 120, "the big card sits in the middle of the screen sideways")
         sleep(3)
         tap(any("menu"), "menu, sideways")
         snap("4-landscape-menu")
