@@ -53,9 +53,7 @@
         "state": "has"
       },
       "android": {
-        "state": "behind",
-        "since": "2026-12-12",
-        "note": "A game that isn't installed opens its website, not its Play Store page"
+        "state": "has"
       }
     },
     {
@@ -70,7 +68,7 @@
       },
       "android": {
         "state": "not-here",
-        "why": "The phone opens the installed app itself, or the store when it isn't installed"
+        "why": "The phone opens the installed app itself, or the game's Play Store page when it isn't installed"
       }
     },
     {

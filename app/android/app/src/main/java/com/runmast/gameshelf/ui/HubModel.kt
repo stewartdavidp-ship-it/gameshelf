@@ -182,15 +182,22 @@ class HubModel(
 
     // Opening a game
 
-    /** Opens the game's own app when it's installed, otherwise its website. Other games open their link, which Android hands
-     *  to their app when it has one (the NYT and LinkedIn links do). */
+    /** Opens the first of the game's Play targets that opens (GameApps.playTargets): one of our games' own app when it's
+     *  installed, otherwise its Play Store page, or its website when it has no listing. Other games open their link, which
+     *  Android hands to their app when it has one (the NYT and LinkedIn links do). */
     fun open(id: String) {
         val g = game(id)
         if (BuildConfig.DEBUG && DebugSwitches.noOpen) { toast = "Would open ${g.name}"; return }
-        val intent = GameApps.launchIntent(context, id)
-            ?: (Original.find(id)?.web ?: g.url)?.let { Intent(Intent.ACTION_VIEW, Uri.parse(it)) }
-        if (intent == null) { toast = "No link for ${g.name} yet."; return }
-        runCatching { activity.startActivity(intent) }.onFailure { toast = "Couldn't open ${g.name}." }
+        val targets = GameApps.playTargets(id, g.url)
+        if (targets.isEmpty()) { toast = "No link for ${g.name} yet."; return }
+        val opened = targets.any { t ->
+            val intent = when (t) {
+                is GameApps.Target.App -> context.packageManager.getLaunchIntentForPackage(t.pkg)
+                is GameApps.Target.Link -> Intent(Intent.ACTION_VIEW, Uri.parse(t.url))
+            } ?: return@any false  // not installed
+            runCatching { activity.startActivity(intent) }.isSuccess  // market:// fails on a phone with no Play Store
+        }
+        if (!opened) toast = "Couldn't open ${g.name}."
     }
 
     fun openLink(url: String) { runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } }

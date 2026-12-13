@@ -6,18 +6,22 @@ import androidx.compose.ui.graphics.Color
 import kotlinx.serialization.json.Json
 import java.io.File
 
-/** The five Game Shelf Originals. Each has an Android app of its own that keeps its results for Game Shelf. */
-data class Original(val id: String, val name: String, val icon: String, val color: Color, val web: String) {
+/**
+ * The five Game Shelf Originals. Each has an Android app of its own that keeps its results for Game Shelf. onPlay: the app
+ * has a public Play Store page, so Play opens it when the app isn't installed; otherwise the game's website opens. Slate's
+ * page isn't public yet (play.google.com says Not Found, 2026-12-13): set it to true once it is.
+ */
+data class Original(val id: String, val name: String, val icon: String, val color: Color, val web: String, val onPlay: Boolean) {
     /** The game's Android app. */
     val packageName get() = "com.runmast.$id"
 
     companion object {
         val all = listOf(
-            Original("slate", "Slate", "🪨", Color(0.24f, 0.30f, 0.36f), "https://gameshelf.co/slate/"),
-            Original("parity", "Parity", "🔢", Color(0.15f, 0.22f, 0.45f), "https://gameshelf.co/parity/"),
-            Original("rungs", "Rungs", "🪜", Color(0.50f, 0.31f, 0.12f), "https://gameshelf.co/rungs/"),
-            Original("quotle", "Quotle", "💬", Color(0.36f, 0.20f, 0.43f), "https://gameshelf.co/quotle/"),
-            Original("wordboxing", "Word Boxing", "🥊", Color(0.48f, 0.13f, 0.17f), "https://gameshelf.co/wordboxing/"),
+            Original("slate", "Slate", "🪨", Color(0.24f, 0.30f, 0.36f), "https://gameshelf.co/slate/", onPlay = false),
+            Original("parity", "Parity", "🔢", Color(0.15f, 0.22f, 0.45f), "https://gameshelf.co/parity/", onPlay = true),
+            Original("rungs", "Rungs", "🪜", Color(0.50f, 0.31f, 0.12f), "https://gameshelf.co/rungs/", onPlay = true),
+            Original("quotle", "Quotle", "💬", Color(0.36f, 0.20f, 0.43f), "https://gameshelf.co/quotle/", onPlay = true),
+            Original("wordboxing", "Word Boxing", "🥊", Color(0.48f, 0.13f, 0.17f), "https://gameshelf.co/wordboxing/", onPlay = true),
         )
         fun find(id: String) = all.firstOrNull { it.id == id }
         fun byPackage(pkg: String) = all.firstOrNull { it.packageName == pkg }
