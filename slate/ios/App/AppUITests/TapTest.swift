@@ -55,7 +55,18 @@ final class TapTest: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         guard let dir = env["TAP_SNAP_DIR"] ?? env["SLATE_SNAP_DIR"] else { return }
         let file = (isTablet ? "ipad-" : "") + name
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(file).png"))
+        try? upright(XCUIScreen.main.screenshot().image).pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(file).png"))
+    }
+
+    /// The screen as it looks. Sideways, a screenshot comes back in the screen's own upright frame with the picture on
+    /// its side (and app.screenshot() also crops it), so turn it the way the device is turned.
+    func upright(_ shot: UIImage) -> UIImage {
+        let o = XCUIDevice.shared.orientation
+        guard o.isLandscape, shot.size.width < shot.size.height, let cg = shot.cgImage else { return shot }
+        let turned = UIImage(cgImage: cg, scale: shot.scale, orientation: o == .landscapeLeft ? .left : .right)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = shot.scale
+        return UIGraphicsImageRenderer(size: turned.size, format: format).image { _ in turned.draw(in: CGRect(origin: .zero, size: turned.size)) }
     }
 
     /// An iPad run: `ios.py tap-test slate --tablet` sets TAP_TABLET=1.
