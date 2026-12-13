@@ -92,11 +92,19 @@ final class TapTest: XCTestCase {
     /// A hardware keyboard (an iPad's, mostly, but any phone can have one): a letter goes in the first open square,
     /// Delete takes it back out, Return moves to the next word.
     func testHardwareKeyboardTypes() throws {
+        app.terminate()
+        app.launchArguments = ["-SlateDay", "2026-03-01", "-SlateReset", "-SlateNoGameCenter", "-SlateSkipTutorial", "-SlateKeyProbe"]
+        app.launch()
         XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
         let first = try XCTUnwrap(firstBlankTile(), "no blank square on a fresh board").identifier
+        let probe = any("key-catcher")
+        print("KEY PROBE before typing: \(probe.exists ? (probe.value as? String ?? "?") : "missing")")
         func until(_ what: String, _ ok: @escaping () -> Bool) {
             let exp = expectation(for: NSPredicate { _, _ in ok() }, evaluatedWith: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, what)
+            let got = XCTWaiter.wait(for: [exp], timeout: 8)
+            let seen = probe.exists ? (probe.value as? String ?? "?") : "missing"
+            XCTAssertEqual(got, .completed, "\(what) (key catcher: \(seen); square: \(self.any(first).label))")
         }
         app.typeKey("b", modifierFlags: [])
         until("typing b puts B in the first open square") { self.any(first).label.hasSuffix("your B") }

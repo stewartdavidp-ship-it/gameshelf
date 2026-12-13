@@ -29,6 +29,23 @@ struct KeyCatcher: UIViewRepresentable {
         var onKey: ((Key) -> Void)?
         var active = true
         private var mine = Set<ObjectIdentifier>()   // presses this view handled, so their key-up isn't passed on either
+        private var heard = ""
+
+        #if DEBUG
+        /// -SlateKeyProbe (UI tests only): shows whether this view holds first responder and what it last heard, as an
+        /// accessibility element "key-catcher", so a failing keyboard test can tell "no key arrived" from "no focus".
+        private let probe = ProcessInfo.processInfo.arguments.contains("-SlateKeyProbe")
+        private func report() {
+            guard probe else { return }
+            isAccessibilityElement = true
+            accessibilityIdentifier = "key-catcher"
+            accessibilityLabel = "key catcher"
+            let fr = isFirstResponder ? "yes" : "no", kw = window?.isKeyWindow == true ? "yes" : "no"
+            accessibilityValue = "first responder \(fr), key window \(kw), heard [\(heard)]"
+        }
+        #else
+        private func report() {}
+        #endif
 
         override var canBecomeFirstResponder: Bool { true }
 
@@ -39,6 +56,7 @@ struct KeyCatcher: UIViewRepresentable {
 
         /// First responder while the board is in front; none while a sheet is up.
         func claim() {
+            defer { report() }
             guard window != nil else { return }
             if active, !isFirstResponder { becomeFirstResponder() }
             if !active, isFirstResponder { resignFirstResponder() }
@@ -46,7 +64,9 @@ struct KeyCatcher: UIViewRepresentable {
 
         override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
             var others = Set<UIPress>()
+            defer { report() }
             for press in presses {
+                heard += press.key?.charactersIgnoringModifiers ?? "?"
                 if active, let key = Self.key(press) {
                     mine.insert(ObjectIdentifier(press))
                     onKey?(key)
