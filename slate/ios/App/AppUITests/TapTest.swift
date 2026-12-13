@@ -55,17 +55,23 @@ final class TapTest: XCTestCase {
         let env = ProcessInfo.processInfo.environment
         guard let dir = env["TAP_SNAP_DIR"] ?? env["SLATE_SNAP_DIR"] else { return }
         let file = (isTablet ? "ipad-" : "") + name
-        try? upright(XCUIScreen.main.screenshot().image).pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(file).png"))
+        guard let shot = UIImage(data: XCUIScreen.main.screenshot().pngRepresentation) else { return }
+        try? upright(shot).pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(file).png"))
     }
 
-    /// The screen as it looks. Sideways, a screenshot comes back in the screen's own upright frame with the picture on
-    /// its side (and app.screenshot() also crops it), so turn it the way the device is turned.
+    /// The screen as it looks. Sideways, XCUIScreen's screenshot keeps the screen's own upright pixels with the picture
+    /// on its side (measured on the iPad simulator: a 2048 x 2732 picture with the game lying on its side; app.screenshot()
+    /// also crops it), so turn the pixels the way the device is turned. The pixel size is read from the CGImage: the
+    /// UIImage's own size can already say "landscape" while the pixels underneath are still upright.
     func upright(_ shot: UIImage) -> UIImage {
         let o = XCUIDevice.shared.orientation
-        guard o.isLandscape, shot.size.width < shot.size.height, let cg = shot.cgImage else { return shot }
-        let turned = UIImage(cgImage: cg, scale: shot.scale, orientation: o == .landscapeLeft ? .left : .right)
+        guard let cg = shot.cgImage, cg.width < cg.height else { return shot }
+        let window = app.windows.firstMatch.frame
+        guard o.isLandscape || window.width > window.height else { return shot }
+        // .left draws the pixels a quarter turn counter-clockwise: right for the home edge on the right (landscapeLeft).
+        let turned = UIImage(cgImage: cg, scale: 1, orientation: o == .landscapeRight ? .right : .left)
         let format = UIGraphicsImageRendererFormat()
-        format.scale = shot.scale
+        format.scale = 1
         return UIGraphicsImageRenderer(size: turned.size, format: format).image { _ in turned.draw(in: CGRect(origin: .zero, size: turned.size)) }
     }
 
