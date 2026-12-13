@@ -72,6 +72,24 @@ final class TapTest: XCTestCase {
         }
     }
 
+    /// A hardware keyboard (an iPad's, mostly, but any phone can have one): a letter goes in the first open square,
+    /// Delete takes it back out, Return moves to the next word.
+    func testHardwareKeyboardTypes() throws {
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the board shows")
+        let first = try XCTUnwrap(firstBlankTile(), "no blank square on a fresh board").identifier
+        func until(_ what: String, _ ok: @escaping () -> Bool) {
+            let exp = expectation(for: NSPredicate { _, _ in ok() }, evaluatedWith: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, what)
+        }
+        app.typeKey("b", modifierFlags: [])
+        until("typing b puts B in the first open square") { self.any(first).label.hasSuffix("your B") }
+        snap("10-keyboard-typed")
+        app.typeKey(XCUIKeyboardKey.delete.rawValue, modifierFlags: [])
+        until("Delete takes the B back out and picks its square") { self.any(first).label.hasSuffix("blank") && self.any(first).isSelected }
+        app.typeKey(XCUIKeyboardKey.return.rawValue, modifierFlags: [])
+        until("Return picks the next word's first open square") { self.pickedTile()?.identifier.hasPrefix("tile-1-") == true }
+    }
+
     // MARK: iPad (skipped on iPhone, which stays upright)
 
     /// Turning the iPad mid-game keeps the guess and the picked square; the game plays on sideways to its end, and the

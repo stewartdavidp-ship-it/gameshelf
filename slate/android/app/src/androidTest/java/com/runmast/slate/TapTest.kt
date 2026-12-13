@@ -5,6 +5,7 @@ import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
 import android.graphics.Bitmap
+import android.view.KeyEvent
 import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -233,6 +234,21 @@ class TapTest {
         } finally {
             InstrumentationRegistry.getInstrumentation().uiAutomation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
         }
+    }
+
+    /** A hardware keyboard (a tablet's, mostly, but any phone can have one): a letter goes in the first open square,
+     *  Delete takes it back out, Enter moves to the next word. */
+    @Test fun hardwareKeyboardTypes() {
+        launch()
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val c = (0 until Slate.WORD_LENGTH).first { desc("tile-0-$it").endsWith("blank") }
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_B)
+        waitFor("typing B to fill the first open square") { desc("tile-0-$c").endsWith("your B") }
+        snap("10-keyboard-typed")
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DEL)
+        waitFor("Delete to take the B back out and pick its square") { desc("tile-0-$c").endsWith("blank") && isSelected("tile-0-$c") }
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+        waitFor("Enter to pick the next word's first open square") { selectedTile()?.startsWith("tile-1-") == true }
     }
 
     /** Split screen at half a tablet's width (507dp, from the debug switch slateNarrow) gets the phone layout, and plays. */

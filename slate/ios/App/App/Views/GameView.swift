@@ -8,27 +8,54 @@ struct GameView: View {
     @State private var showTutorial = false
     @Environment(\.scenePhase) private var phase
 
+    @FocusState private var keysFocused: Bool
+
     var body: some View {
         GeometryReader { geo in
-            let width = geo.size.width
-            // Tiles as big as fit: 5 tiles + the score column across, and the board's share of the height.
-            let byWidth = (width - 48) / 5.9 - 6
-            let byHeight = (geo.size.height - 360) / 8.9
-            let tile = max(34, min(58, byWidth, byHeight))
-            VStack(spacing: 0) {
-                header
-                pills.padding(.top, 10)
-                if model.isPractice { practiceBar.padding(.top, 8) }
-                Spacer(minLength: 8)
-                BoardView(model: model, tileSize: tile)
-                    .padding(.leading, tile * 0.9 + tile * 0.13)   // balance the score column on the right
-                Spacer(minLength: 8)
-                footer(width: width)
+            let layout = GameLayout(width: geo.size.width, height: geo.size.height)
+            Group {
+                if layout.sideBySide {
+                    // Sideways on a tablet: the board on the left, the scores and the keyboard on the right.
+                    VStack(spacing: 0) {
+                        header(layout)
+                        HStack(alignment: .center, spacing: 40) {
+                            board(layout).frame(maxWidth: .infinity, maxHeight: .infinity)
+                            VStack(spacing: 14) {
+                                Spacer(minLength: 0)
+                                pills(layout)
+                                if model.isPractice { practiceBar }
+                                footer(layout).padding(.top, 10)
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: 560)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                } else {
+                    // One column: the phone layout, or on a tablet held upright the same column grown to a top size.
+                    VStack(spacing: 0) {
+                        header(layout)
+                        pills(layout).padding(.top, 10)
+                        if model.isPractice { practiceBar.padding(.top, 8) }
+                        Spacer(minLength: 8)
+                        board(layout)
+                        Spacer(minLength: 8)
+                        footer(layout)
+                    }
+                    .frame(maxWidth: layout.wide ? layout.columnWidth : .infinity)
+                    .padding(.horizontal, 16)
+                }
             }
-            .padding(.horizontal, 16)
             .padding(.bottom, 6)
-            .frame(width: width, height: geo.size.height)
+            .frame(width: geo.size.width, height: geo.size.height)
         }
+        // A hardware keyboard (an iPad's, mostly) types guesses: see keyPress.
+        .focusable()
+        .focused($keysFocused)
+        .focusEffectDisabled()
+        .onKeyPress(phases: .down) { keyPress($0) }
+        .onChange(of: sheetShown) { _, shown in if !shown { keysFocused = true } }
         .background(SlateBackground())
         .overlay(alignment: .top) { toast }
         .overlay { ChalkDust(trigger: model.celebrate).allowsHitTesting(false) }
@@ -41,22 +68,50 @@ struct GameView: View {
             if model.open(url) { showMenu = false; showStats = false; model.showFinish = false }
         }
         .onAppear {
+            keysFocused = true
             Haptics.shared.prepare()
             if !store.tutorialDone && !ProcessInfo.processInfo.arguments.contains("-SlateSkipTutorial") { showTutorial = true }
         }
         .onChange(of: phase) { _, p in if p == .active { model.refreshDay() } }
     }
 
-    private var header: some View {
+    private func board(_ layout: GameLayout) -> some View {
+        BoardView(model: model, tileSize: layout.tile)
+            .padding(.leading, layout.tile * 0.9 + layout.tile * 0.13)   // balance the score column on the right
+    }
+
+    private var sheetShown: Bool { showMenu || showStats || showTutorial || model.showFinish }
+
+    /// Keys from a hardware keyboard: a letter fills the gold square (Shift and a letter shows it in every word, +1),
+    /// Delete takes the last letter back out, Return moves to the next word (or opens the results once the game is
+    /// over), and the arrow keys move the gold square. Words check themselves when full, as with taps.
+    private func keyPress(_ press: KeyPress) -> KeyPress.Result {
+        guard !sheetShown, !press.modifiers.contains(.command), !press.modifiers.contains(.control),
+              !press.modifiers.contains(.option) else { return .ignored }
+        switch press.key {
+        case .return: model.keyReturn(); return .handled
+        case .delete, .deleteForward: model.keyErase(); return .handled
+        case .leftArrow: model.keyMove(rows: 0, cols: -1); return .handled
+        case .rightArrow: model.keyMove(rows: 0, cols: 1); return .handled
+        case .upArrow: model.keyMove(rows: -1, cols: 0); return .handled
+        case .downArrow: model.keyMove(rows: 1, cols: 0); return .handled
+        default: break
+        }
+        guard let ch = press.characters.uppercased().first, ch.isASCII, ch.isLetter else { return .ignored }
+        model.keyLetter(ch, clue: press.modifiers.contains(.shift))
+        return .handled
+    }
+
+    private func header(_ layout: GameLayout) -> some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("SLATE")
-                    .font(.system(size: 30, weight: .black, design: .rounded))
+                    .font(.system(size: 30 * layout.textScale, weight: .black, design: .rounded))
                     .tracking(4)
                     .foregroundStyle(Theme.chalk)
                     .shadow(color: Theme.chalk.opacity(0.18), radius: 9)
                 Text(subtitle)
-                    .font(.system(size: 12, weight: .semibold, design: .rounded)).tracking(1.5)
+                    .font(.system(size: 12 * layout.textScale, weight: .semibold, design: .rounded)).tracking(1.5)
                     .foregroundStyle(Theme.muted)
             }
             .accessibilityElement(children: .combine)
@@ -65,6 +120,7 @@ struct GameView: View {
                 circleButton(model.streak > 0 ? "flame.fill" : "chart.bar.fill", label: "Statistics", id: "stats") { showStats = true }
                 circleButton("trophy.fill", label: "Leaderboards", id: "leaderboards") { GameCenter.shared.showLeaderboards() }
                 circleButton("ellipsis", label: "Menu", id: "menu") { showMenu = true }
+                    .keyboardShortcut(",", modifiers: .command)
             }
         }
         .padding(.top, 6)
@@ -87,18 +143,18 @@ struct GameView: View {
         .accessibilityIdentifier(id)
     }
 
-    private var pills: some View {
+    private func pills(_ layout: GameLayout) -> some View {
         HStack(spacing: 8) {
-            pill("SCORE", "\(model.game.score)", Theme.chalk)
-            pill("WORDS", "\(model.game.wordsCompleted)/8", Theme.chalk)
-            pill("WORD COST", "\(model.game.consonantCount)", Theme.gold)
+            pill("SCORE", "\(model.game.score)", Theme.chalk, layout)
+            pill("WORDS", "\(model.game.wordsCompleted)/8", Theme.chalk, layout)
+            pill("WORD COST", "\(model.game.consonantCount)", Theme.gold, layout)
         }
     }
 
-    private func pill(_ title: String, _ value: String, _ color: Color) -> some View {
+    private func pill(_ title: String, _ value: String, _ color: Color, _ layout: GameLayout) -> some View {
         VStack(spacing: 1) {
-            Text(title).font(.system(size: 10.5, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Theme.muted)
-            Text(value).font(.system(size: 21, weight: .heavy, design: .rounded)).foregroundStyle(color)
+            Text(title).font(.system(size: 10.5 * layout.textScale, weight: .bold, design: .rounded)).tracking(1).foregroundStyle(Theme.muted)
+            Text(value).font(.system(size: 21 * layout.textScale, weight: .heavy, design: .rounded)).foregroundStyle(color)
                 .contentTransition(.numericText())
                 .animation(.spring, value: value)
         }
@@ -122,15 +178,15 @@ struct GameView: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("practice-bar")
     }
 
-    @ViewBuilder private func footer(width: CGFloat) -> some View {
+    @ViewBuilder private func footer(_ layout: GameLayout) -> some View {
         if model.game.over {
             VStack(spacing: 12) {
                 Text(model.game.won ? "Solved · score \(model.game.score)" : "Not this time")
-                    .font(.system(size: 18, weight: .bold, design: .rounded)).foregroundStyle(Theme.chalk)
+                    .font(.system(size: 18 * layout.textScale, weight: .bold, design: .rounded)).foregroundStyle(Theme.chalk)
                 if !model.isPractice { NextPuzzleCountdown() }
                 Button { model.showFinish = true } label: {
                     Text("See results").font(.system(size: 18, weight: .heavy, design: .rounded))
-                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .frame(maxWidth: layout.wide ? 420 : .infinity, minHeight: 52)
                         .foregroundStyle(Color(red: 0.14, green: 0.11, blue: 0.04))
                         .background(LinearGradient(colors: [Theme.gold, Theme.goldDeep], startPoint: .top, endPoint: .bottom),
                                     in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -142,8 +198,8 @@ struct GameView: View {
             VStack(spacing: 8) {
                 Text(model.selected == nil ? "Tap a square, then a letter. Guessing is free.\nHold a letter for a clue: it shows in every word."
                                            : "Tap a letter to fill the gold square. Guessing is free.\nHold a letter for a clue: it shows in every word.")
-                    .font(.system(size: 13, design: .rounded)).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
-                KeyboardView(model: model, width: width - 16)
+                    .font(.system(size: 13 * layout.textScale, design: .rounded)).multilineTextAlignment(.center).foregroundStyle(Theme.muted)
+                KeyboardView(model: model, key: layout.key, gap: layout.keyGap)
             }
         }
     }

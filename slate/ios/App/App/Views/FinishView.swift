@@ -74,6 +74,7 @@ struct FinishView: View {
                 .padding(.top, 16)
 
                 Button("Back to the board") { dismiss() }
+                    .keyboardShortcut(.cancelAction)   // Escape, on an iPad's keyboard
                     .font(.system(size: 16, weight: .semibold, design: .rounded)).foregroundStyle(Theme.muted)
                     .padding(.vertical, 14)
                     .accessibilityIdentifier("close-finish")
