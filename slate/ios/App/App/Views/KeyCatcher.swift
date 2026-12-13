@@ -66,7 +66,7 @@ struct KeyCatcher: UIViewRepresentable {
             var others = Set<UIPress>()
             defer { report() }
             for press in presses {
-                heard += press.key?.charactersIgnoringModifiers ?? "?"
+                heard += press.key.map { "\($0.keyCode.rawValue) " } ?? "? "
                 if active, let key = Self.key(press) {
                     mine.insert(ObjectIdentifier(press))
                     onKey?(key)
@@ -102,6 +102,8 @@ struct KeyCatcher: UIViewRepresentable {
             case .keyboardUpArrow: return .move(rows: -1, cols: 0)
             case .keyboardDownArrow: return .move(rows: 1, cols: 0)
             default:
+                if ["\u{8}", "\u{7F}"].contains(key.charactersIgnoringModifiers) { return .erase }
+                if ["\r", "\n"].contains(key.charactersIgnoringModifiers) { return .enter }
                 let text = key.charactersIgnoringModifiers.uppercased()
                 guard text.count == 1, let ch = text.first, ch.isASCII, ch.isLetter else { return nil }
                 return .letter(ch, shift: key.modifierFlags.contains(.shift))
