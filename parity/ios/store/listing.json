@@ -1,0 +1,31 @@
+{
+  "name": "Parity by GameShelf",
+  "subtitle": "A daily nine-tile logic puzzle",
+  "promotionalText": "A new board every day. Odd tiles move sideways, even tiles move up and down, and pairs that make 10 trade from anywhere. Get all nine home in par.",
+  "keywords": "number puzzle,logic,brain teaser,daily puzzle,tiles,math,swap,par,streak,mind game,game shelf",
+  "description": "Parity is a daily number puzzle from Game Shelf.\n\nEvery day there's a new board of nine numbered tiles, the same for everyone. Put them back in order, 1 2 3 / 4 5 6 / 7 8 9, in as few moves as you can. Par is the fewest possible.\n\nHow it works\n• Odd tiles move sideways and even tiles move up and down, swapping with a neighbor that differs by exactly 1.\n• Partners that add up to 10 (1 and 9, 2 and 8, 3 and 7, 4 and 6) trade from anywhere on the board.\n• On Easy, the 5 can jump to the center from anywhere. Hard takes that away.\n• The big number shows how many moves you are from home after every move. Your path shows each step; drag back along it to undo.\n• Stuck? Ask for a hint, or hold Show me to watch the answer.\n\nAlso in Parity\n• Short lessons and practice boards to learn the moves, then Easy and Hard daily boards\n• Free boards at any length you choose\n• Stats, streaks, and daily leaderboards and achievements in Game Center\n• An optional daily reminder, only if you haven't played yet\n• Share your result without giving away the board\n• Haptics you can feel as you play, and a dark design that's easy on the eyes\n• No ads, no sign-up, nothing to buy\n\nParity is one of the daily games at Game Shelf (gameshelf.co).",
+  "supportUrl": "https://gameshelf.co/",
+  "marketingUrl": "https://gameshelf.co/parity/",
+  "privacyPolicyUrl": "https://gameshelf.co/privacy/",
+  "copyright": "2026 runMast LLC",
+  "categories": {
+    "primary": "GAMES",
+    "secondary": [
+      "GAMES_PUZZLE",
+      "GAMES_BOARD"
+    ]
+  },
+  "build": "4",
+  "privacy": "Parity collects nothing. Games, stats and settings stay on the phone. The day's result is shared with the Game Shelf app on the same phone through an App Group, and never leaves the phone that way. If the player signs in to Game Center (optional), Apple receives their scores and achievements under their Game Center account; runMast receives nothing. The daily reminder is a notification scheduled on the phone. No analytics, ads, tracking or accounts. App Privacy answer: Data Not Collected.",
+  "reviewNotes": "No sign-in is needed. On first launch, short lessons teach the moves (a Skip button ends them). Then the game opens on a practice board; the bar under the board, \"Play today's puzzle\", opens today's board. Drag a tile onto a lit square to swap, or tap one tile and then another. Odd tiles move sideways, even tiles up and down, between neighbors that differ by 1; pairs that add to 10 swap from anywhere. The goal is 1 2 3 / 4 5 6 / 7 8 9. Hint shows a good move; holding Show me plays the answer. Game Center is optional: Apple's sign-in appears only after the first finished game or when Leaderboards is tapped. The daily reminder asks for notification permission only when turned on in the menu. Levels (Starter, Easy, Hard) are in the menu.",
+  "ageRatingNotes": "",
+  "ageRating": "Every question answered None / No",
+  "price": "Free",
+  "screenshots": [
+    "appstore-1-board.png",
+    "appstore-2-move.png",
+    "appstore-3-results.png",
+    "appstore-4-stats.png",
+    "appstore-5-howto.png"
+  ]
+}
