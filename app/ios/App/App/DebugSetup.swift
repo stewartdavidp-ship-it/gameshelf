@@ -7,6 +7,7 @@ import Foundation
 ///   -GSDay yyyy-MM-dd  pretend today is that day
 ///   -GSNoGameCenter, -GSNoOpen, -GSOffline
 ///   -GSNameCard <name> show the one-time Game Center name card with a made-up name
+///   -GSShots           (with -GSFixtures) App Store screenshots: only Game Shelf's own games on the shelf, Rungs played today
 enum DebugSetup {
     static func apply() {
         let args = ProcessInfo.processInfo.arguments
@@ -17,12 +18,13 @@ enum DebugSetup {
             if let hub = SharedFolder.hub { try? FileManager.default.removeItem(at: hub) }
         }
         #if targetEnvironment(simulator)
-        if args.contains("-GSFixtures") { writeFixtures(today: .today) }
+        if args.contains("-GSFixtures") { writeFixtures(today: .today, rungsToday: args.contains("-GSShots")) }
+        if args.contains("-GSShots") { ShelfSettings.shelf = Original.all.map(\.id) }
         #endif
     }
 
     /// Made-up results for the last few weeks: every game most days, a gap 9 days ago, nothing yet today for Rungs.
-    static func writeFixtures(today: DayKey) {
+    static func writeFixtures(today: DayKey, rungsToday: Bool = false) {
         guard let folder = SharedFolder.results else { return }
         try? FileManager.default.removeItem(at: folder)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -51,7 +53,7 @@ enum DebugSetup {
                     "shareText": "Parity \(d) \(level)"]
             }
         })
-        write("rungs", days.dropFirst().enumerated().map { i, d in
+        write("rungs", (rungsToday ? Array(days) : Array(days.dropFirst())).enumerated().map { i, d in
             base("rungs", "Rungs", "🪜", d, number: 300 - i) + [
                 "puzzleId": d.adding(days: 1).description,   // the UTC date, as Rungs writes it in the evening
                 "gameUrl": "rungs.game",

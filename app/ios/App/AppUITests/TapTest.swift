@@ -121,6 +121,98 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(any("name-keep").waitForNonExistence(timeout: 4), "and it closes")
     }
 
+    /// App Store screenshots, only when GS_APPSTORE_SHOTS is set (an iPhone 17 Pro Max simulator, dark, not the Duo).
+    /// Real today, so the dates on screen are current; three weeks of made-up results from the four game apps, and only
+    /// Game Shelf's own games on the shelf (-GSShots): other companies' game names stay out of the store pictures.
+    func testAppStoreShots() throws {
+        guard ProcessInfo.processInfo.environment["GS_APPSTORE_SHOTS"] != nil else { throw XCTSkip("App Store shots not asked for") }
+        func shot(_ name: String) {
+            settle()
+            guard let dir = ProcessInfo.processInfo.environment["GS_SNAP_DIR"] else { return }
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        }
+        app.terminate()
+        app.launchArguments = ["-GSReset", "-GSFixtures", "-GSShots", "-GSNoGameCenter", "-GSNoOpen", "-GSOffline"]
+        app.launch()
+        XCTAssertTrue(any("card-slate").waitForExistence(timeout: 12), "Today shows the shelf")
+        if any("reminder-no").exists { tap(any("reminder-no"), "Not now on the reminder question") }
+        // 1. Today: the game apps' results arrived on their own; one game still to play.
+        shot("appstore-1-today")
+        // 4. One game's page: its results and streak.
+        tap(any("spine-slate"), "Slate's spine")
+        XCTAssertTrue(any("detail-slate").waitForExistence(timeout: 3))
+        shot("appstore-4-game")
+        back("Slate")
+        // 3. History: the calendar and streaks.
+        tap(tab("History"), "History tab")
+        shot("appstore-3-history")
+        // 5. Yesterday, every game on one day.
+        let fmt = DateFormatter(); fmt.dateFormat = "yyyy-MM-dd"; fmt.locale = Locale(identifier: "en_US_POSIX")
+        let yesterday = fmt.string(from: Calendar(identifier: .gregorian).date(byAdding: .day, value: -1, to: Date())!)
+        tap(any("day-\(yesterday)"), "yesterday on the calendar")
+        XCTAssertTrue(any("day-view").waitForExistence(timeout: 3))
+        shot("appstore-5-day")
+        tap(any("day-done"), "Done on the day")
+        // A spare: More, with the daily goal, the evening reminder and Game Center.
+        tap(tab("More"), "More tab")
+        shot("appstore-more")
+        // 2. The widget on the Home Screen, if the springboard lets the test add it.
+        if addWidget() { shot("appstore-2-widget") }
+    }
+
+    /// Adds Game Shelf's medium widget to the Home Screen through the springboard. Returns false, printing the
+    /// springboard's screen, at the first step that isn't there: the shots before it still count.
+    func addWidget() -> Bool {
+        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        func step(_ e: XCUIElement, _ what: String, timeout: TimeInterval = 4) -> Bool {
+            if e.waitForExistence(timeout: timeout) { return true }
+            print("WIDGET STEP MISSING \(what):\n\(sb.debugDescription)")
+            return false
+        }
+        /// The first element labelled `text` that's on screen and isn't a Home Screen icon.
+        func visible(_ text: String) -> XCUIElement? {
+            let all = sb.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text))
+            for i in 0..<min(all.count, 30) {
+                let e = all.element(boundBy: i)
+                if e.elementType != .icon, e.frame.width > 0, e.isHittable { return e }
+            }
+            print("WIDGET STEP MISSING \(text):\n\(sb.debugDescription)")
+            return nil
+        }
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        // The first page (Home again on the Home Screen goes there; a swipe past it opens the Today View): newly installed
+        // apps, the test runner among them, go on the last page, so it stays out of the picture.
+        XCUIDevice.shared.press(.home)
+        sleep(2)
+        sb.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62)).press(forDuration: 1.5)
+        let edit = sb.buttons["Edit"].firstMatch
+        guard step(edit, "Edit") else { return false }
+        edit.tap()
+        sleep(1)
+        guard let addMenu = visible("Add Widget") else { return false }
+        addMenu.tap()
+        let search = sb.searchFields.firstMatch
+        guard step(search, "the widget search field") else { return false }
+        search.tap()
+        search.typeText("Game Shelf")
+        sleep(2)
+        print("WIDGET GALLERY:\n\(sb.debugDescription)")
+        guard let entry = visible("Game Shelf") else { return false }
+        entry.tap()
+        sleep(2)
+        print("WIDGET SIZES:\n\(sb.debugDescription)")
+        sb.swipeLeft()   // the medium size: it shows the whole shelf
+        sleep(1)
+        guard let add = visible("Add Widget") else { return false }
+        add.tap()
+        sleep(2)
+        let done = sb.buttons["Done"].firstMatch
+        if done.waitForExistence(timeout: 3) { done.tap() }
+        sleep(3)
+        return true
+    }
+
     func testEveryControlResponds() throws {
         if !any("card-slate").waitForExistence(timeout: 12) {
             snap("start")
