@@ -5,13 +5,14 @@
 #   xcrun simctl create gameshelf-shots com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro-Max com.apple.CoreSimulator.SimRuntime.iOS-27-2
 # Signed ad hoc (not CODE_SIGNING_ALLOWED=NO) so the simulator honors the App Group and the widget sees the results.
 # The test (AppUITests/TapTest.testAppStoreShots) takes every picture, the widget's on the first Home Screen page
-# (the test runner's icon lands on the last). Takes the shared simulator lock; shuts down only its own simulator.
+# (the test runner's icon lands on the last). Waits in line for one of mini2's test slots (ServiceHouse's test-slot.py),
+# which stops it after 30 minutes; shuts down only its own simulator.
 set -u
 U="$1"; OUT="$2"
 APP="$(cd "$(dirname "$0")/../App" && pwd)"
-LOCK="$HOME/Library/Application Support/servicehouse/sim-test.lock"
-mkdir -p "$OUT"
-/usr/bin/lockf -t 7200 "$LOCK" /bin/bash -s "$U" "$OUT" "$APP" <<'INNER'
+SLOT="$HOME/Library/Application Support/servicehouse/phone/test-slot.py"
+mkdir -p "$OUT" || exit 1   # an out folder on a drive that isn't mounted
+/usr/bin/python3 "$SLOT" --kind simulator --cap 1800 --who "gameshelf shots" -- /bin/bash -s "$U" "$OUT" "$APP" <<'INNER'
 U="$1"; OUT="$2"; APP="$3"
 xcrun simctl boot "$U" 2>/dev/null; xcrun simctl bootstatus "$U" -b >/dev/null
 xcrun simctl ui "$U" appearance dark
@@ -23,5 +24,8 @@ TEST_RUNNER_GS_SNAP_DIR="$OUT" TEST_RUNNER_GS_APPSTORE_SHOTS=1 xcodebuild test -
 echo "xcodebuild exit $?"
 xcrun simctl shutdown "$U"
 INNER
+RC=$?
+[ $RC = 124 ] && xcrun simctl shutdown "$U"   # stopped at the cap, before its own shutdown
+[ $RC = 75 ] && exit 75                       # no slot came free, so nothing ran
 grep -E "WIDGET STEP MISSING|Test Case.*(passed|failed)" "$OUT/xcodebuild.log"
 ls "$OUT"/*.png
