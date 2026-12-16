@@ -85,18 +85,36 @@ enum class MenuItem { HowTo, Practice, Mode, Reminder, Haptics, About }
 fun GameScreen(model: GameModel, onStats: () -> Unit, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
     SlateBackground {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
-            val width = maxWidth
-            val byWidth = (width - 48.dp) / 5.9f - 6.dp
-            val byHeight = (maxHeight - 360.dp) / 8.9f
-            val tile = max(34f, min(58f, min(byWidth.value, byHeight.value))).dp
-            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 6.dp)) {
-                Header(model, onStats, onTrophy, onMenu)
-                Pills(model, Modifier.padding(top = 10.dp))
-                if (model.isPractice) PracticeBar(model, Modifier.padding(top = 8.dp))
-                Spacer(Modifier.weight(1f).heightIn(min = 8.dp))
-                Board(model, tile, Modifier.align(Alignment.CenterHorizontally).padding(start = tile * 0.9f + tile * 0.13f))
-                Spacer(Modifier.weight(1f).heightIn(min = 8.dp))
-                Footer(model, width - 32.dp)
+            val layout = GameLayout(maxWidth, maxHeight)
+            if (layout.sideBySide) {
+                // Sideways on a tablet: the board on the left, the scores and the keyboard on the right.
+                Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(bottom = 6.dp)) {
+                    Header(model, layout, onStats, onTrophy, onMenu)
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(40.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                            Board(model, layout.tile, Modifier.padding(start = layout.tile * 0.9f + layout.tile * 0.13f))
+                        }
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                            Column(Modifier.widthIn(max = 560.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                                Pills(model, layout, Modifier)
+                                if (model.isPractice) PracticeBar(model, Modifier.padding(top = 8.dp))
+                                Footer(model, layout, Modifier.padding(top = 24.dp))
+                            }
+                        }
+                    }
+                }
+            } else {
+                // One column: the phone layout, or on a tablet held upright the same column grown to a top size.
+                Column(Modifier.fillMaxHeight().then(if (layout.wide) Modifier.width(layout.columnWidth) else Modifier.fillMaxWidth())
+                    .align(Alignment.TopCenter).padding(horizontal = 16.dp).padding(bottom = 6.dp)) {
+                    Header(model, layout, onStats, onTrophy, onMenu)
+                    Pills(model, layout, Modifier.padding(top = 10.dp))
+                    if (model.isPractice) PracticeBar(model, Modifier.padding(top = 8.dp))
+                    Spacer(Modifier.weight(1f).heightIn(min = 8.dp))
+                    Board(model, layout.tile, Modifier.align(Alignment.CenterHorizontally).padding(start = layout.tile * 0.9f + layout.tile * 0.13f))
+                    Spacer(Modifier.weight(1f).heightIn(min = 8.dp))
+                    Footer(model, layout, Modifier)
+                }
             }
             ToastView(model.toast?.takeIf { it.detail == null }, Modifier.align(Alignment.TopCenter).padding(top = 4.dp))
             BigMessage(model.toast?.takeIf { it.detail != null }, Modifier.align(Alignment.Center))
@@ -106,12 +124,12 @@ fun GameScreen(model: GameModel, onStats: () -> Unit, onTrophy: () -> Unit, onMe
 }
 
 @Composable
-private fun Header(model: GameModel, onStats: () -> Unit, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
+private fun Header(model: GameModel, layout: GameLayout, onStats: () -> Unit, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
-            Text("SLATE", style = letterStyle(30.sp), color = SlateColors.chalk, letterSpacing = 4.sp)
+            Text("SLATE", style = letterStyle((30 * layout.textScale).sp), color = SlateColors.chalk, letterSpacing = 4.sp)
             val day = model.game.day.date.format(DateTimeFormatter.ofPattern("MMM d", Locale.US)).uppercase()
-            Text("$day · #${model.game.puzzleNumber}", fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+            Text("$day · #${model.game.puzzleNumber}", fontSize = (12 * layout.textScale).sp, fontWeight = FontWeight.SemiBold,
                 color = SlateColors.muted, letterSpacing = 1.5.sp)
         }
         Spacer(Modifier.weight(1f))
@@ -150,20 +168,20 @@ private fun CircleButton(glyph: String, label: String, tag: String, onClick: () 
 }
 
 @Composable
-private fun Pills(model: GameModel, modifier: Modifier) {
+private fun Pills(model: GameModel, layout: GameLayout, modifier: Modifier) {
     Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pill("SCORE", "${model.game.score}", SlateColors.chalk, Modifier.weight(1f))
-        Pill("WORDS", "${model.game.wordsCompleted}/8", SlateColors.chalk, Modifier.weight(1f))
-        Pill("WORD COST", "${model.game.consonantCount}", SlateColors.gold, Modifier.weight(1f))
+        Pill("SCORE", "${model.game.score}", SlateColors.chalk, layout, Modifier.weight(1f))
+        Pill("WORDS", "${model.game.wordsCompleted}/8", SlateColors.chalk, layout, Modifier.weight(1f))
+        Pill("WORD COST", "${model.game.consonantCount}", SlateColors.gold, layout, Modifier.weight(1f))
     }
 }
 
 @Composable
-private fun Pill(title: String, value: String, color: Color, modifier: Modifier) {
+private fun Pill(title: String, value: String, color: Color, layout: GameLayout, modifier: Modifier) {
     Column(modifier.clip(RoundedCornerShape(14.dp)).background(SlateColors.card).padding(vertical = 6.dp)
         .semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(title, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = SlateColors.muted)
-        Text(value, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, color = color)
+        Text(title, fontSize = (10.5f * layout.textScale).sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp, color = SlateColors.muted)
+        Text(value, fontSize = (21 * layout.textScale).sp, fontWeight = FontWeight.ExtraBold, color = color)
     }
 }
 
@@ -278,21 +296,21 @@ fun Tile(cell: Cell, size: Dp, selected: Boolean = false, flash: GameModel.Flash
 // The footer: the keyboard, or the finished game's summary
 
 @Composable
-private fun Footer(model: GameModel, width: Dp) {
+private fun Footer(model: GameModel, layout: GameLayout, modifier: Modifier) {
     if (model.game.over) {
-        Column(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        Column(modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (model.game.won) "Solved · score ${model.game.score}" else "Not this time", fontSize = 18.sp,
+            Text(if (model.game.won) "Solved · score ${model.game.score}" else "Not this time", fontSize = (18 * layout.textScale).sp,
                 fontWeight = FontWeight.Bold, color = SlateColors.chalk)
             if (!model.isPractice) Countdown()
-            GoldButton("See results", Modifier.testTag("see-results")) { model.showFinish = true }
+            GoldButton("See results", Modifier.then(if (layout.wide) Modifier.widthIn(max = 420.dp) else Modifier).testTag("see-results")) { model.showFinish = true }
         }
     } else {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (model.selected == null) "Tap a square, then a letter. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word."
                  else "Tap a letter to fill the gold square. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word.",
-                fontSize = 13.sp, color = SlateColors.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-            Keyboard(model, width)
+                fontSize = (13 * layout.textScale).sp, color = SlateColors.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Keyboard(model, layout.key, layout.keyGap)
         }
     }
 }
@@ -317,10 +335,8 @@ fun Countdown() {
 private val keyRows = listOf("BCDFGHJ", "KLMNPQR", "STVWXYZ")
 
 @Composable
-private fun Keyboard(model: GameModel, width: Dp) {
-    val gap = 6.dp
-    val key = min(52f, ((width - gap * 6) / 7).value).dp
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+private fun Keyboard(model: GameModel, key: Dp, gap: Dp) {
+    Column(verticalArrangement = Arrangement.spacedBy(gap + 1.dp)) {
         for (row in keyRows) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             for (l in row) Key(l, key, used = !model.game.canPlace(l), model)
         }
@@ -370,8 +386,8 @@ private fun Key(letter: Char, size: Dp, used: Boolean, model: GameModel) {
         contentAlignment = Alignment.Center,
     ) {
         Box(Modifier.fillMaxSize()
-            .drawBehind { if (!pressing) drawRoundRect(Color.Black.copy(alpha = 0.5f), topLeft = Offset(0f, 2.dp.toPx()), cornerRadius = CornerRadius(10.dp.toPx())) }
-            .clip(RoundedCornerShape(10.dp))
+            .drawBehind { if (!pressing) drawRoundRect(Color.Black.copy(alpha = 0.5f), topLeft = Offset(0f, 2.dp.toPx()), cornerRadius = CornerRadius((size * 0.19f).toPx())) }
+            .clip(RoundedCornerShape(size * 0.19f))
             .background(Brush.verticalGradient(if (pressing) listOf(SlateColors.gold, SlateColors.goldDeep) else listOf(Color(0xFF3A444D), Color(0xFF30383F)))))
         Canvas(Modifier.fillMaxSize()) {
             // The ring sits just outside the key (a negative padding would crash Compose).

@@ -15,10 +15,11 @@
         android:allowBackup="true"
         android:supportsRtl="true">
 
+        <!-- No screenOrientation here: MainActivity keeps phones upright and lets tablets (600dp and up across) turn,
+             at runtime, by the screen's smallest width (docs/tablet-pattern.md). appCategory="game" stays. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustNothing"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
             <intent-filter>

@@ -17,6 +17,7 @@ struct SlateApp: App {
     var body: some Scene {
         WindowGroup {
             GameView(model: model, store: store)
+                .modifier(DebugNarrow())
                 .preferredColorScheme(.dark)
                 .tint(Theme.gold)
                 .onAppear {
@@ -35,6 +36,25 @@ struct SlateApp: App {
                                                   streak: store.stats.liveStreak())
             }
         }
+    }
+}
+
+/// Debug builds only: `-SlateNarrow 507` shows the game in a column that many points wide, the width iPad split screen
+/// gives at half a 13-inch screen. The simulator can't split its screen from a test, so the tap test uses this to
+/// check the narrow-window layout. Release builds ignore it.
+struct DebugNarrow: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-SlateNarrow"), i + 1 < args.count, let w = Double(args[i + 1]) {
+            content.frame(width: w).environment(\.horizontalSizeClass, .compact)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black.ignoresSafeArea())
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
 

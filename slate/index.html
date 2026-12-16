@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.0.34">
+    <meta name="version" content="1.0.35">
     <title>Slate - Daily Word Challenge</title>
     <meta name="description" content="Eight five-letter words a day, the same for everyone. The vowels are filled in; find the rest. Lowest score wins.">
     <meta property="og:type" content="website">
@@ -916,8 +916,8 @@
             }
         }
 
-        @media (min-width: 601px) and (max-width: 900px) {
-            /* Tablet styles */
+        @media (min-width: 601px) and (max-width: 767px) {
+            /* Between a phone and a tablet */
             .container {
                 padding: 30px;
                 max-width: 600px;
@@ -941,6 +941,77 @@
             }
         }
 
+        /* Tablets (docs/tablet-pattern.md): the same width rules as the iPhone and Android apps, from 768px across.
+           The board and keyboard grow to a top size (squares about 84px) instead of stretching; sideways, the board
+           sits on the left and the scores and keyboard on the right. Narrower than 768 (split screen) is the phone layout. */
+        @media (min-width: 768px) {
+            .container {
+                max-width: 760px;
+                padding: 32px 40px;
+            }
+            .grid {
+                /* Squares top out near 84px; on a shorter screen the board shrinks to leave room for the keyboard. */
+                max-width: clamp(440px, calc(0.625 * (100vh - 560px) + 80px), 540px);
+                margin-left: auto;
+                margin-right: auto;
+                gap: 8px;
+                padding: 16px;
+            }
+            .cell {
+                font-size: 2.2rem;
+            }
+            .word-score {
+                font-size: 1.3rem;
+            }
+            .controls, .score-display, .event-line {
+                max-width: 560px;
+                margin-left: auto;
+                margin-right: auto;
+            }
+            .consonants {
+                grid-template-columns: repeat(7, 1fr);
+                gap: 8px;
+            }
+            .consonant-btn {
+                min-height: 56px;
+                font-size: 1.15rem;
+            }
+        }
+        @media (min-width: 1024px) and (orientation: landscape) {
+            .container {
+                max-width: 1180px;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                grid-template-rows: auto auto auto 1fr;
+                grid-template-areas:
+                    "header header"
+                    "grid score"
+                    "grid event"
+                    "grid controls"
+                    "over over";
+                column-gap: 40px;
+                align-items: start;
+            }
+            .header { grid-area: header; margin-bottom: 14px; padding-bottom: 12px; }
+            .controls, .score-display, .event-line {
+                width: 100%;
+                margin-left: 0;
+                margin-right: 0;
+            }
+            .score-display { grid-area: score; margin-top: 30px; }
+            .event-line { grid-area: event; }
+            .grid {
+                grid-area: grid;
+                margin-top: 0;
+                margin-bottom: 0;
+                /* The board fits the height too: 8 rows of squares, their gaps and padding, in what the header leaves. */
+                width: 100%;
+                max-width: min(560px, calc(0.625 * (100vh - 230px) + 80px));
+            }
+            /* .message is a fixed overlay centered on the screen (toasts and the big wrong-word card): not part of the grid. */
+            .controls { grid-area: controls; align-self: start; }
+            #game-over { grid-area: over; }
+        }
         /* Landscape phone orientation */
         @media (max-height: 600px) and (orientation: landscape) {
             .container {
@@ -2350,7 +2421,7 @@
             <!-- 7. GAME INFO -->
             <h3>ℹ️ Game Info</h3>
             <p><strong>Puzzle:</strong> <span id="puzzle-date">Daily</span></p>
-            <p><strong>Version:</strong> v1.0.34</p>
+            <p><strong>Version:</strong> v1.0.35</p>
             <p style="font-size: 0.85rem; color: #a8b896; margin-top: 8px;">A daily word puzzle game. New words every day at midnight!</p>
             
             <!-- 8. DATA -->
@@ -5084,7 +5155,7 @@ Try it: https://gameshelf.co/slate/`;
             name: 'Slate',
             icon: '🪨',
             url: 'slate.game',
-            version: '1.0.34',
+            version: '1.0.35',
             type: 'daily'
         });
 

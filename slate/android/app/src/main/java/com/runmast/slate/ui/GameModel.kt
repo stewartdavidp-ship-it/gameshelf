@@ -127,6 +127,7 @@ class GameModel(
         if (!game.canPlace(letter)) { say("$letter is already showing.", Toast.Tone.info); haptics.nudge(); return }
         val s = selected ?: run { say("Pick a square first, or hold $letter to show it everywhere.", Toast.Tone.info); haptics.nudge(); return }
         val full = game.place(letter, s); changed()
+        lastTyped = s
         appearDelay[s] = 0
         haptics.place()
         selected = nextSquare(s)
@@ -147,6 +148,64 @@ class GameModel(
             delay(300L + 60 * filled.size)
             for (r in game.fullRows) settle(r)
         }
+    }
+
+    // A hardware keyboard (MainActivity.dispatchKeyEvent), as GameModel.swift
+
+    /** The last square a letter went into, for Delete when nothing is picked. */
+    private var lastTyped: Spot? = null
+
+    /** A typed letter fills the gold square, picking the first open square when none is picked. With [clue] (Shift),
+     *  it shows in every word, as holding its key does. */
+    fun keyLetter(letter: Char, clue: Boolean) {
+        if (busy || game.over) return
+        if (Slate.isVowel(letter)) { say("The vowels are already on the board.", Toast.Tone.info); return }
+        if (clue) { holdKey(letter); return }
+        if (selected == null) selected = firstOpen(0)
+        tapKey(letter)
+    }
+
+    /** Delete: takes the last letter typed in this word back out, and picks its square. */
+    fun keyErase() {
+        if (busy || game.over) return
+        val row = selected?.row ?: lastTyped?.row ?: return
+        val before = (if (selected?.row == row) selected!!.col else Slate.WORD_LENGTH) - 1
+        val cols = (before downTo 0) + ((Slate.WORD_LENGTH - 1) downTo (before + 1))
+        val c = cols.firstOrNull { game.cells[row][it].kind == com.runmast.slate.engine.Cell.Kind.guess } ?: return
+        val s = Spot(row, c)
+        game.erase(s); changed()
+        selected = s
+        haptics.select()
+        persist()
+    }
+
+    /** Return: the first open square of the next word that isn't solved. Once the game is over, the results. */
+    fun keyReturn() {
+        if (busy) return
+        if (game.over) { showFinish = true; return }
+        selected = firstOpen((selected?.row ?: -1) + 1) ?: selected
+    }
+
+    /** The arrow keys: move the gold square to the next square that can take a letter, that way. */
+    fun keyMove(rows: Int, cols: Int) {
+        if (busy || game.over) return
+        var s = selected ?: run { selected = firstOpen(0); return }
+        repeat(Slate.WORD_COUNT * Slate.WORD_LENGTH) {
+            s = Spot((s.row + rows + Slate.WORD_COUNT) % Slate.WORD_COUNT, (s.col + cols + Slate.WORD_LENGTH) % Slate.WORD_LENGTH)
+            if (game.canSelect(s)) { selected = s; haptics.select(); return }
+        }
+    }
+
+    /** The first empty square of the first unsolved word from [row] on, wrapping round. */
+    private fun firstOpen(row: Int): Spot? {
+        for (i in 0 until Slate.WORD_COUNT) {
+            val r = (row + i) % Slate.WORD_COUNT
+            for (c in 0 until Slate.WORD_LENGTH) {
+                val s = Spot(r, c)
+                if (game.canSelect(s) && game.cells[r][c].kind == com.runmast.slate.engine.Cell.Kind.empty) return s
+            }
+        }
+        return null
     }
 
     /** The next square to fill in the same word, so letters can be typed one after another. */
