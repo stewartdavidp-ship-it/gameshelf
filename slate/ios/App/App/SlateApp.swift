@@ -22,6 +22,10 @@ struct SlateApp: App {
                 .onAppear {
                     #if DEBUG
                     let args = ProcessInfo.processInfo.arguments
+                    if let i = args.firstIndex(of: "-SlateDemo"), i + 3 < args.count,
+                       let before = Int(args[i + 1]), let clues = Int(args[i + 2]), let after = Int(args[i + 3]) {
+                        model.playDemo(before: before, clues: clues, after: after)
+                    }
                     if let i = args.firstIndex(of: "-SlateNameCard"), i + 1 < args.count {
                         GameCenter.shared.showNameCardForTesting(args[i + 1])
                     }
