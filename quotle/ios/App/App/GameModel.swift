@@ -201,7 +201,7 @@ final class GameModel: ObservableObject {
             store.saveFinished(game)
             quillsEarned = Quills.reward(for: game, streak: store.stats.currentStreak)
             store.quills += quillsEarned
-            savedForShelf = ShelfStore.save(ShelfStore.payload(for: game, stats: store.stats, version: AppInfo.version))
+            savedForShelf = ShelfStore.save(ShelfStore.payload(for: game, stats: store.stats, version: AppInfo.version)) || Self.demoShelf
             Task { await Reminders.shared.reschedule(playedToday: true, streak: store.stats.currentStreak) }
             let mode = game.mode
             // Game Center signs in after the first finished game, not at launch (David, 2026-12-09), and only once the
@@ -222,6 +222,29 @@ final class GameModel: ObservableObject {
             Task { try? await Task.sleep(for: .milliseconds(1200)); showFinish = true }
         }
     }
+
+    #if DEBUG
+    /// Debug-only, for App Store screenshots: a signed build saves for Game Shelf; the unsigned screenshot build can't
+    /// reach the shared folder, so `-QuotleShelfSaved` shows the signed build's state.
+    static var demoShelf: Bool { ProcessInfo.processInfo.arguments.contains("-QuotleShelfSaved") }
+
+    /// Debug-only, for App Store screenshots: `wrong` wrong guesses (people still on the list, never a mix-up), then
+    /// the right one, as a player would, so stats and streaks are real.
+    func playDemo(wrong: Int) {
+        guard wrong >= 0 else { return }
+        let mixups = source.mixups(for: game.quote)
+        for _ in 0..<wrong where !game.over {
+            let left = game.candidates(library).filter { $0 != game.quote.name && !mixups.contains($0) && !game.alreadyGuessed($0) }
+            let mix = { (s: String) in s.unicodeScalars.reduce(7) { $0 &* 31 &+ Int($1.value) } }  // the same picks every run
+            guard let pick = left.min(by: { mix($0) < mix($1) }), game.triesLeft > 1 else { break }
+            _ = game.guess(pick, library: library, mixups: mixups)
+        }
+        _ = game.guess(game.quote.name, library: library, mixups: mixups)
+        finish()
+    }
+    #else
+    static let demoShelf = false
+    #endif
 
     private func persist() { if !game.practice { store.saveInProgress(game) } }
 
