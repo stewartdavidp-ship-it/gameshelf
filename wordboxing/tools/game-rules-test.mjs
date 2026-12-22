@@ -6,7 +6,8 @@
 //   cd <a folder whose firebase.json points database.rules at wordboxing/database.rules.json>
 //   npx firebase-tools emulators:exec --only database --project demo-wordboxing "node <path>/game-rules-test.mjs"
 //
-// The emulator needs Java. Exits 1 if any write is let through or refused against what is expected. Run it on the
+// Run it in an emulators:exec of its own: it clears the database first and leaves games behind, and
+// word-rule-test.mjs uses the same game code. The emulator needs Java (on mini2: /opt/homebrew/opt/openjdk@21/bin). Exits 1 if any write is let through or refused against what is expected. Run it on the
 // old rules too: the wipe must show up there as "let through", or this test can't see the hole it is for.
 const host = process.env.FIREBASE_DATABASE_EMULATOR_HOST || '127.0.0.1:9000';
 const ns = 'demo-wordboxing-default-rtdb';
