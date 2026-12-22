@@ -4,6 +4,9 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.graphics.Bitmap
+import android.view.KeyEvent
+import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -33,10 +36,12 @@ import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * The tap test (decision 5, David 2026-12-09): taps every control in Slate and fails on any tap that changes nothing,
@@ -145,6 +150,123 @@ class TapTest {
     private fun desc(tag: String) = node(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() ?: ""
     private fun isSelected(tag: String) = node(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true
 
+    // Tablets: `android.py tap-test slate --tablet` passes tablet=1
+
+    private val isTablet get() = InstrumentationRegistry.getArguments().getString("tablet") == "1"
+
+    /**
+     * Saves a screenshot to the app's files/snaps folder; ServiceHouse's tap test brings them back with the log. On a
+     * tablet the names start with "tablet-".
+     */
+    private fun snap(name: String) {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        compose.waitForIdle()
+        val bmp = inst.uiAutomation.takeScreenshot() ?: return
+        val dir = inst.targetContext.getExternalFilesDir("snaps") ?: return
+        dir.mkdirs()
+        File(dir, (if (isTablet) "tablet-" else "") + "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Turns the device until the app's window is upright (portrait) or sideways, whichever way round the screen is. */
+    private fun turn(portrait: Boolean) {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        for (r in listOf(Surface.ROTATION_0, Surface.ROTATION_90, Surface.ROTATION_270)) {
+            ui.setRotation(r)
+            Thread.sleep(1500); compose.waitForIdle()
+            var upright = false
+            scenario.onActivity { upright = it.window.decorView.height > it.window.decorView.width }
+            if (upright == portrait) return
+        }
+        fail("Couldn't turn the tablet ${if (portrait) "upright" else "sideways"}")
+    }
+
+    private fun selectedTile(): String? {
+        for (r in 0 until Slate.WORD_COUNT) for (c in 0 until Slate.WORD_LENGTH) if (isSelected("tile-$r-$c")) return "tile-$r-$c"
+        return null
+    }
+
+    /** Fills every blank square with the right letter, word by word, so the game ends in a win. */
+    private fun solveAll(words: List<String>) {
+        for (r in 0 until Slate.WORD_COUNT) {
+            for (c in 0 until Slate.WORD_LENGTH) {
+                val tile = "tile-$r-$c"
+                if (!desc(tile).endsWith("blank")) continue
+                if (!isSelected(tile)) tap(tile)
+                tap("key-${words[r][c]}")
+            }
+            settle()
+        }
+    }
+
+    /**
+     * A tablet turns mid-game: the guess and the picked square are kept, the game plays on sideways to its end, and the
+     * results show sideways and upright. Skipped on phones, which stay upright.
+     */
+    @Test fun tabletTurnsMidGame() {
+        assumeTrue("tablet only: phones stay upright", isTablet)
+        launch()
+        try {
+            turn(portrait = true)
+            snap("1-portrait")
+            val words = Game.daily(day, Mode.easy).words
+            val c = words[0].indexOfFirst { !Slate.isVowel(it) }
+            tap("tile-0-$c"); tap("key-${words[0][c]}")
+            val picked = selectedTile()
+            snap("2-portrait-midgame")
+            turn(portrait = false)
+            snap("3-landscape-midgame")
+            assertTrue("the guess is kept through the turn", desc("tile-0-$c").endsWith("your ${words[0][c]}"))
+            assertTrue("the picked square is kept through the turn", selectedTile() == picked)
+            tap("menu"); snap("4-landscape-menu"); back()
+            solveAll(words)
+            waitFor("the results sheet, sideways") { exists("finish") }
+            Thread.sleep(800)
+            snap("5-landscape-results")
+            tap("close-finish") { it.performScrollTo().performClick() }
+            tap("ask-reminder-no")
+            snap("6-landscape-finished")
+            turn(portrait = true)
+            waitFor("the finished game, upright") { exists("see-results") }
+            snap("7-portrait-finished")
+            tap("see-results")
+            Thread.sleep(800)
+            snap("8-portrait-results")
+        } finally {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
+        }
+    }
+
+    /** A hardware keyboard (a tablet's, mostly, but any phone can have one): a letter goes in the first open square,
+     *  Delete takes it back out, Enter moves to the next word. */
+    @Test fun hardwareKeyboardTypes() {
+        launch()
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val c = (0 until Slate.WORD_LENGTH).first { desc("tile-0-$it").endsWith("blank") }
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_B)
+        waitFor("typing B to fill the first open square") { desc("tile-0-$c").endsWith("your B") }
+        snap("10-keyboard-typed")
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DEL)
+        waitFor("Delete to take the B back out and pick its square") { desc("tile-0-$c").endsWith("blank") && isSelected("tile-0-$c") }
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+        waitFor("Enter to pick the next word's first open square") { selectedTile()?.startsWith("tile-1-") == true }
+    }
+
+    /** Split screen at half a tablet's width (507dp, from the debug switch slateNarrow) gets the phone layout, and plays. */
+    @Test fun tabletNarrowWindow() {
+        assumeTrue("tablet only", isTablet)
+        launch("slateNarrow" to "507")
+        try {
+            turn(portrait = true)
+            snap("9-split-half")
+            val words = Game.daily(day, Mode.easy).words
+            val c = words[0].indexOfFirst { !Slate.isVowel(it) }
+            tap("tile-0-$c"); tap("key-${words[0][c]}")
+            assertTrue("the letter is in the square", desc("tile-0-$c").endsWith("your ${words[0][c]}"))
+        } finally {
+            InstrumentationRegistry.getInstrumentation().uiAutomation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
+        }
+    }
+
     // The tests
 
     @Test fun everyControlDoesSomething() {
@@ -161,16 +283,9 @@ class TapTest {
         settle()
 
         // Solve all eight words by tapping squares and letters.
-        for (r in 0 until Slate.WORD_COUNT) {
-            for (c in 0 until Slate.WORD_LENGTH) {
-                val tile = "tile-$r-$c"
-                if (!desc(tile).endsWith("blank")) continue
-                if (!isSelected(tile)) tap(tile)
-                tap("key-${words[r][c]}")
-            }
-            settle()
-        }
+        solveAll(words)
         waitFor("the results sheet") { exists("finish") }
+        snap("results")
 
         // The results sheet. Putting it away asks about the reminder, once, after the first win.
         // The sheet scrolls: on a tablet, where the game keeps a phone-shaped window, its lower controls start off screen.

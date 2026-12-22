@@ -1,8 +1,8 @@
 /**
  * Slate PWA Service Worker
- * Version: 1.0.34
+ * Version: 1.0.35
  */
-const CACHE_VERSION = 'v1.0.34';
+const CACHE_VERSION = 'v1.0.35';
 const CACHE_NAME = `slate-pwa-${CACHE_VERSION}`;
 
 const CACHE_FILES = [

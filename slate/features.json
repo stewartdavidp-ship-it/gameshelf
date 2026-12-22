@@ -570,13 +570,29 @@
         "state": "has"
       },
       "ios": {
-        "state": "not-here",
-        "why": "Phones have no hardware keyboard to drive the game"
+        "state": "has",
+        "note": "For an iPad's (or any) hardware keyboard: a letter fills the gold square, Shift and a letter shows it everywhere (+1), Delete clears, Return goes to the next word (words check themselves when full), arrows move, Esc closes the results"
       },
       "android": {
-        "state": "not-here",
-        "why": "Phones have no hardware keyboard to drive the game"
+        "state": "has",
+        "note": "As on the iPad: a letter fills the gold square, Shift and a letter shows it everywhere (+1), Delete clears, Enter goes to the next word, arrows move"
       }
+    },
+    {
+      "id": "tablet-layouts",
+      "what": "Made for tablets: one layout by width. Under 600 points/dp (768px on the web) the phone layout; from there the board and keyboard grow to a top size (tiles 84, keys 72) in a centered column, and sideways the board sits left and the keyboard right. Results show as a centered card; turning mid-game keeps the place; split screen falls back to the phone layout (docs/tablet-pattern.md)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has",
+        "note": "iPhone and iPad app (TARGETED_DEVICE_FAMILY 1,2); the iPhone stays upright, the iPad turns every way"
+      },
+      "android": {
+        "state": "has",
+        "note": "Phones stay upright; tablets (smallest width 600dp and up) turn and fill the screen, set at runtime; appCategory=game kept"
+      },
+      "service": "tablets"
     },
     {
       "id": "menu",

@@ -3,14 +3,14 @@ import SwiftUI
 /// One keyboard for both moves: tap a letter to put it in the gold square (free), or hold it to show it in every word (+1).
 struct KeyboardView: View {
     @ObservedObject var model: GameModel
-    let width: CGFloat
+    /// A key's width (GameLayout: up to 52 on a phone, 72 on a tablet) and the space between keys.
+    let key: CGFloat
+    var gap: CGFloat = 6
 
     private let rows: [[Character]] = [Array("BCDFGHJ"), Array("KLMNPQR"), Array("STVWXYZ")]
 
     var body: some View {
-        let gap: CGFloat = 6
-        let key = min(52, (width - gap * 6) / 7)
-        VStack(spacing: 7) {
+        VStack(spacing: gap + 1) {
             ForEach(rows, id: \.self) { row in
                 HStack(spacing: gap) {
                     ForEach(row, id: \.self) { l in
@@ -38,7 +38,7 @@ private struct KeyView: View {
 
     var body: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: size.width * 0.19, style: .continuous)
                 .fill(LinearGradient(colors: pressing ? [Theme.gold, Theme.goldDeep] : [Color(red: 0.23, green: 0.27, blue: 0.30), Color(red: 0.19, green: 0.22, blue: 0.25)],
                                      startPoint: .top, endPoint: .bottom))
                 .shadow(color: .black.opacity(0.5), radius: 0, x: 0, y: pressing ? 0 : 2)
