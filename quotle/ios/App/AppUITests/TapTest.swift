@@ -186,6 +186,60 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 8), .completed, "Keep it closes the card")
     }
 
+    /// App Store screenshots, only when QUOTLE_APPSTORE_SHOTS is set (run on an iPhone 17 Pro Max simulator, not the Duo).
+    /// Online, so the mix-up and the story are quotle.info's real records; every name shown as the author is the real one.
+    func testAppStoreShots() throws {
+        guard ProcessInfo.processInfo.environment["QUOTLE_APPSTORE_SHOTS"] != nil else { throw XCTSkip("App Store shots not asked for") }
+        func relaunch(_ day: String, _ extra: [String] = [], reset: Bool = false) {
+            app.terminate()
+            app.launchEnvironment = [:]
+            app.launchArguments = (reset ? ["-QuotleReset"] : []) + ["-QuotleDay", day, "-QuotleNoGameCenter", "-QuotleSkipTutorial",
+                                                                    "-QuotleSilent", "-QuotleShelfSaved"] + extra
+            app.launch()
+            XCTAssertTrue(any("quote").waitForExistence(timeout: 10), "the quote shows on \(day)")
+        }
+        func guess(_ name: String) {
+            tap(any("who-said-it"), "Who said it?")
+            tap(any("search"), "search box")
+            any("search").typeText(name)
+            tap(any("person-\(name)"), "pick \(name)")
+            tap(any("guess-button"), "guess \(name)")
+        }
+        // 2. A popular mix-up: 18 Nov 2026 is Marcus Aurelius (Meditations); quotle.info's fact-check lists Socrates as a false credit.
+        relaunch("2026-11-18", reset: true)
+        sleep(4)   // the quote inks in and quotle.info's record arrives
+        guess("Socrates")
+        XCTAssertTrue(any("mixup").waitForExistence(timeout: 5), "Popular mix-up! shows for Socrates")
+        sleep(2); snap("appstore-2-mixup")
+        // A week of wins before today, so the streak and stats are real: 2, 3, 1, 2, 4, 2 and 3 guesses.
+        let wrong = ["1", "2", "0", "1", "3", "1", "2"]
+        for (i, day) in (3...9).map({ String(format: "2026-12-%02d", $0) }).enumerated() {
+            relaunch(day, ["-QuotleDemo", wrong[i]], reset: i == 0)
+            sleep(1)
+        }
+        // 1. Today (10 Dec 2026, Lewis Carroll): a first guess, and what it tells you.
+        relaunch("2026-12-10")
+        if any("close-finish").waitForExistence(timeout: 2) { any("close-finish").tap(); sleep(1) }
+        sleep(3)
+        guess("Charles Darwin")
+        XCTAssertTrue(any("know-card").waitForExistence(timeout: 5), "What you know shows after a guess")
+        sleep(3); snap("appstore-1-guess")
+        // 4. The list of people, by era (Easy mode has already taken out who the first guess ruled out).
+        tap(any("who-said-it"), "Who said it?")
+        sleep(2); snap("appstore-4-picker")
+        tap(any("picker-close"), "close the list")
+        // 3. The win, with the story behind the quote from quotle.info.
+        guess("Lewis Carroll")
+        XCTAssertTrue(any("share").waitForExistence(timeout: 12), "the results show")
+        XCTAssertTrue(any("answer").label.contains("Lewis Carroll"))
+        sleep(4); snap("appstore-3-results")
+        // 5. Statistics.
+        relaunch("2026-12-10")
+        if any("close-finish").waitForExistence(timeout: 3) { any("close-finish").tap(); sleep(1) }
+        tap(any("stats"), "statistics")
+        sleep(2); snap("appstore-5-stats")
+    }
+
     /// The Game Shelf app opens Quotle at gameshelf-quotle://today: from the background, it comes up on today's quote.
     func testGameShelfLinkOpensToday() throws {
         XCTAssertTrue(any("quote").waitForExistence(timeout: 10), "today's quote shows at launch")
