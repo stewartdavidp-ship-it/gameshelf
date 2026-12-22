@@ -38,8 +38,10 @@ async function expect(ok, what, method, at, body, signedIn) {
   if (got !== ok) problems.push(`${what}: ${ok ? 'refused' : 'let through'}`);
 }
 
-const fresh = { word: '', score: 0, wins: 0, revealed: [false, false, false, false, false], guessedLetters: [],
+// Only a game's players may write it (games/$gameId/.write), so player1 holds both corners of one game, made first.
+const fresh = { odid: 'player1', word: '', score: 0, wins: 0, revealed: [false, false, false, false, false], guessedLetters: [],
   ready: false, plannedWords: ['', '', ''], displayName: 'Swift Fox 42' };
+await expect(true, 'a new game', 'PUT', 'games/ABCDE', { status: 'waiting', round: 1, red: fresh, blue: fresh });
 
 for (const side of ['red', 'blue']) {
   const at = `games/ABCDE/${side}`;

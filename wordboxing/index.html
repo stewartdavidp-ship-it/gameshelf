@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.0.35">
+    <meta name="version" content="1.0.36">
     <title>Word Boxing 🥊</title>
     <meta name="description" content="Guess their five-letter word before they guess yours. Best of three rounds, against the computer or a friend.">
     <meta property="og:type" content="website">
@@ -3773,7 +3773,7 @@
 
             <!-- 6. GAME INFO -->
             <div class="settings-version">
-                Word Boxing v1.0.35<br>
+                Word Boxing v1.0.36<br>
                 <span style="font-size: 0.7rem;">© 2026 RB Games</span>
             </div>
         </div>
@@ -3876,7 +3876,7 @@
         </div>
     </div>
 
-    <div class="version">v1.0.35 &bull; Word Boxing</div>
+    <div class="version">v1.0.36 &bull; Word Boxing</div>
 
     <script>
         // ============ GAME SHELF INTEGRATION MODULE v1.0.13 ============
@@ -4438,15 +4438,20 @@
             if (userProfile.matchHistory.length === 0) {
                 historyEl.innerHTML = '<p style="color: #666; text-align: center; padding: 20px;">No matches yet</p>';
             } else {
-                historyEl.innerHTML = userProfile.matchHistory.slice(0, 10).map(match => `
+                // A match's score was taken from the game record, which the other player can write: escape it all.
+                historyEl.innerHTML = userProfile.matchHistory.slice(0, 10).map(match => {
+                    const result = ['win', 'loss', 'forfeit'].includes(match.result) ? match.result : '';
+                    const change = safeNumber(match.ratingChange, 0);
+                    return `
                     <div class="match-item">
                         <span class="match-opponent">${escapeHtml(shownName(match.opponentName, match.odponentId))}</span>
-                        <span class="match-result ${match.result}">${match.result.toUpperCase()} ${match.score}</span>
-                        <span class="match-rating-change ${match.ratingChange >= 0 ? 'positive' : 'negative'}">
-                            ${match.ratingChange >= 0 ? '+' : ''}${match.ratingChange}
+                        <span class="match-result ${result}">${result.toUpperCase()} ${escapeHtml(String(match.score ?? ''))}</span>
+                        <span class="match-rating-change ${change >= 0 ? 'positive' : 'negative'}">
+                            ${change >= 0 ? '+' : ''}${change}
                         </span>
                     </div>
-                `).join('');
+                `;
+                }).join('');
             }
             
             // Reset to matches tab and load friends
@@ -4493,10 +4498,10 @@
                             // Try to get current rating from leaderboard
                             try {
                                 const ratingSnap = await db.ref('leaderboard/' + odid + '/rating').once('value');
-                                const currentRating = ratingSnap.val() || data.rating || 1200;
+                                const currentRating = safeNumber(ratingSnap.val(), safeNumber(data.rating, 1200));
                                 return { odid, ...data, rating: currentRating };
                             } catch {
-                                return { odid, ...data };
+                                return { odid, ...data, rating: safeNumber(data.rating, 1200) };
                             }
                         })
                     );
@@ -4504,15 +4509,27 @@
                     // Sort by rating descending
                     friendEntries.sort((a, b) => (b.rating || 1200) - (a.rating || 1200));
                     
-                    friendsListEl.innerHTML = friendEntries.map(friend => `
-                        <div class="friend-item">
-                            <div class="friend-info">
-                                <span class="friend-name">${escapeHtml(shownName(friend.displayName, friend.odid))}</span>
-                                <span class="friend-rating">${friend.rating || 1200}</span>
-                            </div>
-                            <button class="friend-remove" onclick="removeFriend('${friend.odid}')" title="Remove friend">×</button>
-                        </div>
-                    `).join('');
+                    // A friend's id came from a game record the other player wrote, so it is never put into HTML.
+                    friendsListEl.replaceChildren(...friendEntries.map(friend => {
+                        const item = document.createElement('div');
+                        item.className = 'friend-item';
+                        const info = document.createElement('div');
+                        info.className = 'friend-info';
+                        const name = document.createElement('span');
+                        name.className = 'friend-name';
+                        name.textContent = shownName(friend.displayName, friend.odid);
+                        const rating = document.createElement('span');
+                        rating.className = 'friend-rating';
+                        rating.textContent = String(safeNumber(friend.rating, 1200));
+                        info.append(name, rating);
+                        const remove = document.createElement('button');
+                        remove.className = 'friend-remove';
+                        remove.title = 'Remove friend';
+                        remove.textContent = '×';
+                        remove.addEventListener('click', () => removeFriend(friend.odid));
+                        item.append(info, remove);
+                        return item;
+                    }));
                 }
             } catch (error) {
                 console.error('Error loading friends:', error);
@@ -4691,12 +4708,12 @@
                 snapshot.forEach((child) => {
                     const data = child.val();
                     // Handle both old format (just rating number) and new format (full object)
-                    if (typeof data === 'number') {
+                    if (data === null || typeof data !== 'object') {
                         leaderboardData.push({
                             odid: child.key,
                             displayName: ringNameFor(child.key),
                             photoURL: '',
-                            rating: data,
+                            rating: safeNumber(data, 1200),
                             wins: 0,
                             losses: 0
                         });
@@ -4705,9 +4722,9 @@
                             odid: child.key,
                             displayName: shownName(data.displayName, child.key),
                             photoURL: '',
-                            rating: data.rating || 1200,
-                            wins: data.wins || 0,
-                            losses: data.losses || 0
+                            rating: safeNumber(data.rating, 1200),
+                            wins: safeNumber(data.wins, 0),
+                            losses: safeNumber(data.losses, 0)
                         });
                     }
                 });
@@ -4780,7 +4797,7 @@
                     const allPlayers = [];
                     allSnapshot.forEach((child) => {
                         const data = child.val();
-                        const rating = typeof data === 'number' ? data : (data.rating || 1200);
+                        const rating = (data !== null && typeof data === 'object') ? safeNumber(data.rating, 1200) : safeNumber(data, 1200);
                         allPlayers.push({ odid: child.key, rating });
                     });
                     
@@ -5757,13 +5774,13 @@
                 setTimeout(() => {
                     renderPublicGames([
                         {
-                            gameCode: 'DEMO1',
+                            gameCode: 'DEMAB',
                             hostName: 'DemoPlayer',
                             hostRating: 1350,
                             createdAt: Date.now() - 30000
                         },
                         {
-                            gameCode: 'DEMO2',
+                            gameCode: 'TESTX',
                             hostName: 'TestUser',
                             hostRating: 1200,
                             createdAt: Date.now() - 90000
@@ -5849,32 +5866,41 @@
             }
             
             noGamesEl.style.display = 'none';
-            
-            listEl.innerHTML = games.map(game => {
+
+            // Lobby entries are written by other players, so every card is built from elements and text, never
+            // from an HTML string, and only a real game code gets a Join button.
+            const el = (tag, cls, text) => {
+                const e = document.createElement(tag);
+                if (cls) e.className = cls;
+                if (text !== undefined) e.textContent = text;
+                return e;
+            };
+            listEl.replaceChildren(...games.filter(game => isGameCode(game.gameCode)).map(game => {
                 // Only a name the game gave is shown; anything else (missing, older or typed) shows as the name
                 // the game gives the host's id.
                 const hostName = shownName(game.hostName, game.hostId || game.gameCode);
-                return `
-                <div class="game-card" data-code="${game.gameCode}">
-                    <div class="game-card-info">
-                        <div class="game-card-avatar">
-                            ${hostName.charAt(0).toUpperCase()}
-                        </div>
-                        <div class="game-card-details">
-                            <div class="game-card-host">${escapeHtml(hostName)}</div>
-                            <div class="game-card-meta">
-                                <span class="game-card-rating">⭐ ${game.hostRating || 1200}</span>
-                                <span class="game-card-time">${formatTimeAgo(game.createdAt)}</span>
-                            </div>
-                        </div>
-                    </div>
-                    <button class="game-card-join" onclick="joinPublicGame('${game.gameCode}')">Join</button>
-                </div>
-            `;
-            }).join('');
+                const card = el('div', 'game-card');
+                card.dataset.code = game.gameCode;
+                const info = el('div', 'game-card-info');
+                info.append(el('div', 'game-card-avatar', hostName.charAt(0).toUpperCase()));
+                const details = el('div', 'game-card-details');
+                details.append(el('div', 'game-card-host', hostName));
+                const meta = el('div', 'game-card-meta');
+                meta.append(
+                    el('span', 'game-card-rating', `⭐ ${safeNumber(game.hostRating, 1200)}`),
+                    el('span', 'game-card-time', formatTimeAgo(safeNumber(game.createdAt, Date.now())))
+                );
+                details.append(meta);
+                info.append(details);
+                const join = el('button', 'game-card-join', 'Join');
+                join.addEventListener('click', () => joinPublicGame(game.gameCode));
+                card.append(info, join);
+                return card;
+            }));
         }
         
         function joinPublicGame(gameCode) {
+            if (!isGameCode(gameCode)) return;
             // Stop listening to lobby
             if (lobbyListener) {
                 const lRef = db.ref('lobby');
@@ -5931,7 +5957,7 @@
                     // Get opponent info
                     gameState.opponentUserId = game.red.odid;
                     gameState.opponentDisplayName = shownName(game.red.displayName, game.red.odid || game.red.deviceId);
-                    gameState.opponentUserRating = game.red.rating || 1200;
+                    gameState.opponentUserRating = safeNumber(game.red.rating, 1200);
                     
                     // Listen for game updates
                     gameRef.on('value', handleGameUpdate);
@@ -5970,6 +5996,17 @@
             // textContent -> innerHTML leaves quotes alone, and this is also used inside
             // attribute values (src="...", alt="..."), so escape them here too.
             return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        // A number read from the database, or the fallback when it is anything else. Other players write games,
+        // the lobby and the leaderboard, so a "rating" there can be any text until it is checked.
+        function safeNumber(value, fallback) {
+            return (typeof value === 'number' && isFinite(value)) ? value : fallback;
+        }
+
+        // Five capital letters without I or O, as generateGameCode makes them (the database rules check the same).
+        function isGameCode(code) {
+            return typeof code === 'string' && /^[A-HJ-NP-Z]{5}$/.test(code);
         }
         
         // Clean up lobby listener when leaving find game phase
@@ -6049,7 +6086,7 @@
                             // Store opponent info
                             gameState.opponentUserId = game.red.odid;
                             gameState.opponentDisplayName = shownName(game.red.displayName, game.red.odid || game.red.deviceId);
-                            gameState.opponentUserRating = game.red.rating || 1200;
+                            gameState.opponentUserRating = safeNumber(game.red.rating, 1200);
 
                             // Game is rated only if both players are signed in
                             gameState.isRatedGame = game.isRated && currentUser !== null;
@@ -6182,7 +6219,7 @@
                 // Capture opponent info
                 gameState.opponentUserId = game.blue.odid;
                 gameState.opponentDisplayName = shownName(game.blue.displayName, game.blue.odid || game.blue.deviceId);
-                gameState.opponentUserRating = game.blue.rating || 1200;
+                gameState.opponentUserRating = safeNumber(game.blue.rating, 1200);
                 gameState.isRatedGame = game.isRated;
                 
                 showMessage('Opponent joined!', 'success');
@@ -9368,7 +9405,7 @@ Try it: https://gameshelf.co/wordboxing/`;
                 const opponent = myRole === 'red' ? 'blue' : 'red';
                 gameState.opponentUserId = game[opponent].odid;
                 gameState.opponentDisplayName = shownName(game[opponent].displayName, game[opponent].odid || game[opponent].deviceId);
-                gameState.opponentUserRating = game[opponent].rating || 1200;
+                gameState.opponentUserRating = safeNumber(game[opponent].rating, 1200);
                 
                 // Set up game ref and listener
                 gameRef = rejoinRef;
@@ -9539,7 +9576,7 @@ Try it: https://gameshelf.co/wordboxing/`;
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
-            console.log('Word Boxing v1.0.35 - Network-first SW for auto-updates');
+            console.log('Word Boxing v1.0.36 - Network-first SW for auto-updates');
             console.log('Device ID:', deviceId);
             console.log('Firebase ready:', isFirebaseReady);
 
