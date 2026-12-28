@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -55,5 +56,9 @@
              automatic "make a profile" screen is off. The project id is empty until Play Games is set up. -->
         <meta-data android:name="com.google.android.gms.games.APP_ID" android:value="@string/game_services_project_id" />
         <meta-data android:name="com.google.android.gms.games.SUPPRESS_GAME_PROFILE_CREATION" android:value="true" />
+        <!-- Play Games starts only when the app starts it (PlayGames.kt): never at launch. Its library would otherwise start
+             itself as the app opens and show its sign-in screen on a phone with a Google account. -->
+        <provider android:name="com.google.android.gms.games.provider.PlayGamesInitProvider"
+            android:authorities="${applicationId}.playgamesinitprovider" tools:node="remove" />
     </application>
 </manifest>
