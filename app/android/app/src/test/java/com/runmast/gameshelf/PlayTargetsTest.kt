@@ -20,13 +20,12 @@ class PlayTargetsTest {
         }
     }
 
-    /** The games with a public Play Store page (play.google.com, 2026-12-13). Slate's isn't public yet. */
+    /** The games with a public Play Store page: all five (play.google.com, 2026-12-28). */
     @Test fun whichGamesAreOnPlay() {
-        assertEquals(listOf("parity", "rungs", "quotle", "wordboxing"), Original.all.filter { it.onPlay }.map { it.id })
+        assertEquals(listOf("slate", "parity", "rungs", "quotle", "wordboxing"), Original.all.filter { it.onPlay }.map { it.id })
     }
 
     @Test fun aGameWithNoListingFallsBackToItsWebsite() {
-        assertEquals(listOf(App("com.runmast.slate"), Link("https://gameshelf.co/slate/")), GameApps.playTargets("slate", null))
         val o = Original("newgame", "New", "", Color.Gray, "https://gameshelf.co/newgame/", onPlay = false)
         assertEquals(listOf(App("com.runmast.newgame"), Link("https://gameshelf.co/newgame/")),
                      GameApps.playTargets("newgame", null, listOf(o)))
