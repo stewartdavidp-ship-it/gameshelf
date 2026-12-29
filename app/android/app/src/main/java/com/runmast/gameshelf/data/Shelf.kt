@@ -8,8 +8,8 @@ import java.io.File
 
 /**
  * The five Game Shelf Originals. Each has an Android app of its own that keeps its results for Game Shelf. onPlay: the app
- * has a public Play Store page, so Play opens it when the app isn't installed; otherwise the game's website opens. Slate's
- * page isn't public yet (play.google.com says Not Found, 2026-12-13): set it to true once it is.
+ * has a public Play Store page, so Play opens it when the app isn't installed; otherwise the game's website opens. All five
+ * pages are public (Slate's since its release on 2026-12-17; checked 2026-12-28).
  */
 data class Original(val id: String, val name: String, val icon: String, val color: Color, val web: String, val onPlay: Boolean) {
     /** The game's Android app. */
@@ -17,7 +17,7 @@ data class Original(val id: String, val name: String, val icon: String, val colo
 
     companion object {
         val all = listOf(
-            Original("slate", "Slate", "🪨", Color(0.24f, 0.30f, 0.36f), "https://gameshelf.co/slate/", onPlay = false),
+            Original("slate", "Slate", "🪨", Color(0.24f, 0.30f, 0.36f), "https://gameshelf.co/slate/", onPlay = true),
             Original("parity", "Parity", "🔢", Color(0.15f, 0.22f, 0.45f), "https://gameshelf.co/parity/", onPlay = true),
             Original("rungs", "Rungs", "🪜", Color(0.50f, 0.31f, 0.12f), "https://gameshelf.co/rungs/", onPlay = true),
             Original("quotle", "Quotle", "💬", Color(0.36f, 0.20f, 0.43f), "https://gameshelf.co/quotle/", onPlay = true),
