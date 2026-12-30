@@ -4661,6 +4661,8 @@ Try it: ${GAME_URL}`;
             if (!currentPuzzle) return;
             const arrow = e.key.startsWith('Arrow');
             if ((e.key === 'Enter' || e.key === ' ') && kbTabbing && on && on.matches('button, a')) return;
+            // A key held down moves the outline on and on, but picks, flips and takes apart once: a held Return must not submit.
+            if (e.repeat && !arrow) { e.preventDefault(); return; }
             if (gameOver) {
                 if (e.key === 'Enter') { e.preventDefault(); showResultAgain(); }
                 return;

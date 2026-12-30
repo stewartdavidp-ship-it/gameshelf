@@ -587,6 +587,38 @@
         "state": "not-here",
         "why": "It's installed from Google Play"
       }
+    },
+    {
+      "id": "keyboard-controls",
+      "what": "Hardware keyboard: a gold outline moves over the words and rungs once a key is used. A letter jumps to the next word that starts with it, arrows move, Return picks a word (the second pick makes the pair) or climbs once four rungs are up, Space picks or flips, Shift with Up or Down moves the rung, Delete takes it apart, Esc closes a card",
+      "web": {
+        "state": "has",
+        "note": "The website shows the words above the ladder, so its arrows go by where things are on screen"
+      },
+      "ios": {
+        "state": "has",
+        "note": "For an iPad's (or any) hardware keyboard"
+      },
+      "android": {
+        "state": "has",
+        "note": "As on the iPad; Enter is Return, and Esc or Back closes a card"
+      }
+    },
+    {
+      "id": "tablet-layouts",
+      "what": "Made for tablets: one layout by width. Under 600 points/dp (768px on the web) the phone layout; from there the rungs and word tiles grow to a top size in a centered column, and sideways the ladder sits left and the words and buttons right. Results show as a centered card; turning mid-game keeps the place; split screen falls back to the phone layout (docs/tablet-pattern.md)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has",
+        "note": "iPhone and iPad app (TARGETED_DEVICE_FAMILY 1,2); the iPhone stays upright, the iPad turns every way"
+      },
+      "android": {
+        "state": "has",
+        "note": "Phones stay upright; tablets (smallest width 600dp and up) turn and fill the screen, set at runtime; appCategory=game kept"
+      },
+      "service": "tablets"
     }
   ]
 }

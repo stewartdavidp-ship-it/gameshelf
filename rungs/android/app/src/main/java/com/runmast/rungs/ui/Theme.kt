@@ -12,11 +12,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import kotlin.math.max
 import kotlin.random.Random
 
 /** Rungs' look, the same as the iPhone app's (Theme.swift): a warm wooden ladder at night, walnut tiles, gold for the lit key words. */
@@ -65,12 +67,17 @@ fun NightBackground(modifier: Modifier = Modifier, content: @Composable BoxScope
         val r = Random(11)
         List(70) { floatArrayOf(r.nextFloat(), r.nextFloat() * 0.75f, 0.4f + r.nextFloat() * 0.9f, 0.15f + r.nextFloat() * 0.45f) }
     }
+    val wide = LocalWide.current
     Box(
         modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF151822), Color(0xFF10121A), Color(0xFF0C0D13))))
-            .background(Brush.radialGradient(listOf(RungsColors.gold.copy(alpha = 0.11f), Color.Transparent),
-                center = Offset(540f, -90f), radius = 1300f)),
+            .drawBehind {
+                // The lamp above the ladder: where it always was on a phone, and over the middle of a tablet's screen.
+                val x = if (wide) size.width / 2 else 540f
+                drawRect(Brush.radialGradient(listOf(RungsColors.gold.copy(alpha = 0.11f), Color.Transparent),
+                    center = Offset(x, -90f), radius = if (wide) max(1300f, size.width * 0.75f) else 1300f))
+            },
     ) {
         Canvas(Modifier.fillMaxSize()) {
             for (s in stars) drawCircle(Color.White.copy(alpha = s[3] * 0.55f), s[2] * density, Offset(s[0] * this.size.width, s[1] * this.size.height))

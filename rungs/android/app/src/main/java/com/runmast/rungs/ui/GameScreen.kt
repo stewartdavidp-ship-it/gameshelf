@@ -34,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -100,20 +101,44 @@ enum class MenuItem { HowTo, Past, Stats, Leaderboards, Achievements, Haptics, R
 fun GameScreen(model: GameModel, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
     NightBackground {
         BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
-            val width = maxWidth
-            Column(Modifier.fillMaxSize().padding(horizontal = 16.dp).padding(bottom = 6.dp)) {
-                Header(model, onTrophy, onMenu)
-                Meta(model, Modifier.padding(top = 10.dp))
-                TopLine(model)
-                if (model.isPractice || model.isTutorial) ModeBar(model, Modifier.padding(top = 8.dp))
-                Ladder(model, Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp))
-                NoteLine(model)
-                Pool(model, width - 32.dp, Modifier.padding(top = 6.dp))
-                Footer(model, Modifier.padding(top = 12.dp))
+            val layout = GameLayout(maxWidth, maxHeight)
+            if (layout.sideBySide) {
+                // Sideways on a tablet: the ladder on the left; the tries, words and buttons on the right.
+                Column(Modifier.fillMaxSize().padding(horizontal = 24.dp).padding(bottom = 16.dp)) {
+                    Header(model, layout, onTrophy, onMenu)
+                    Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(GameLayout.GUTTER.dp)) {
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                            Ladder(model, layout, Modifier.widthIn(max = GameLayout.PANE_MAX.dp).fillMaxSize())
+                        }
+                        Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                            Column(Modifier.widthIn(max = GameLayout.PANE_MAX.dp).fillMaxWidth()) {
+                                Meta(model, layout, Modifier)
+                                TopLine(model, layout)
+                                if (model.isPractice || model.isTutorial) ModeBar(model, Modifier.padding(top = 14.dp))
+                                NoteLine(model, layout)
+                                Pool(model, layout, Modifier.padding(top = 14.dp))
+                                Footer(model, layout, Modifier.padding(top = 22.dp))
+                            }
+                        }
+                    }
+                }
+            } else {
+                // One column: the phone layout, or on a tablet held upright the same column grown to a top size.
+                val column = if (layout.wide) Modifier.width(layout.columnWidth) else Modifier.fillMaxWidth().padding(horizontal = 16.dp)
+                Column(Modifier.align(Alignment.TopCenter).fillMaxHeight().then(column).padding(bottom = if (layout.wide) 16.dp else 6.dp)) {
+                    Header(model, layout, onTrophy, onMenu)
+                    Meta(model, layout, Modifier.padding(top = 10.dp))
+                    TopLine(model, layout)
+                    if (model.isPractice || model.isTutorial) ModeBar(model, Modifier.padding(top = 8.dp))
+                    Ladder(model, layout, Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp))
+                    NoteLine(model, layout)
+                    Pool(model, layout, Modifier.padding(top = if (layout.wide) 12.dp else 6.dp))
+                    Footer(model, layout, Modifier.padding(top = if (layout.wide) 20.dp else 12.dp))
+                }
             }
             ToastView(model.toast, Modifier.align(Alignment.TopCenter).padding(top = 64.dp, start = 20.dp, end = 20.dp))
-            Sparks(model.celebrate)
-            PeekCard(model.peek, Modifier.align(Alignment.Center))
+            Sparks(model.celebrate, layout.ladderX)
+            PeekCard(model.peek, if (layout.wide) 340.dp else 240.dp, Modifier.align(Alignment.Center))
         }
     }
 }
@@ -121,11 +146,11 @@ fun GameScreen(model: GameModel, onTrophy: () -> Unit, onMenu: (MenuItem) -> Uni
 // The top
 
 @Composable
-private fun Header(model: GameModel, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
+private fun Header(model: GameModel, layout: GameLayout, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.semantics(mergeDescendants = true) {}) {
-            Text("Rungs", fontFamily = TitleFont, fontWeight = FontWeight.Bold, fontSize = 32.sp, color = RungsColors.cream)
-            Text(subtitle(model), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RungsColors.muted, letterSpacing = 1.5.sp)
+            Text("Rungs", fontFamily = TitleFont, fontWeight = FontWeight.Bold, fontSize = (32 * layout.textScale).sp, color = RungsColors.cream)
+            Text(subtitle(model), fontSize = (12 * layout.textScale).sp, fontWeight = FontWeight.SemiBold, color = RungsColors.muted, letterSpacing = 1.5.sp)
         }
         Spacer(Modifier.weight(1f))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -222,20 +247,20 @@ private fun HintButton(model: GameModel) {
 }
 
 @Composable
-private fun Meta(model: GameModel, modifier: Modifier) {
+private fun Meta(model: GameModel, layout: GameLayout, modifier: Modifier) {
     val g = model.game
     Row(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}.testTag("tries"), verticalAlignment = Alignment.CenterVertically) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (i in 0 until Rungs.MAX_ATTEMPTS) {
                 val now = i == g.attemptsUsed && !g.over
                 val fill = when { i < g.attemptsUsed -> RungsColors.badText.copy(alpha = 0.85f); g.won && i == g.attemptsUsed -> RungsColors.goodText; else -> Color.Transparent }
-                Box(Modifier.size(11.dp).clip(CircleShape).background(fill)
+                Box(Modifier.size((11 * layout.textScale).dp).clip(CircleShape).background(fill)
                     .border(1.5.dp, if (now) RungsColors.gold else Color.White.copy(alpha = 0.3f), CircleShape))
             }
         }
-        Text(triesText(model), fontSize = 13.sp, fontWeight = FontWeight.Medium, color = RungsColors.muted, textAlign = TextAlign.Center,
+        Text(triesText(model), fontSize = (13 * layout.textScale).sp, fontWeight = FontWeight.Medium, color = RungsColors.muted, textAlign = TextAlign.Center,
             modifier = Modifier.weight(1f))
-        Text(if (g.puzzle.difficulty == "tutorial") "PRACTICE" else g.puzzle.difficulty.uppercase(), fontSize = 11.5.sp, fontWeight = FontWeight.Bold,
+        Text(if (g.puzzle.difficulty == "tutorial") "PRACTICE" else g.puzzle.difficulty.uppercase(), fontSize = (11.5f * layout.textScale).sp, fontWeight = FontWeight.Bold,
             letterSpacing = 1.sp, color = RungsColors.gold,
             modifier = Modifier.clip(CircleShape).background(RungsColors.gold.copy(alpha = 0.12f)).padding(horizontal = 9.dp, vertical = 3.dp))
     }
@@ -250,13 +275,13 @@ private fun triesText(model: GameModel): String {
 
 /** Today's hint, or the ladder's name once it's found. */
 @Composable
-private fun TopLine(model: GameModel) {
+private fun TopLine(model: GameModel, layout: GameLayout) {
     val g = model.game
     if (g.ladderFound && !g.over) {
-        Text("✓ Ladder: ${g.puzzle.stackName}", fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = RungsColors.keyGlow,
+        Text("✓ Ladder: ${g.puzzle.stackName}", fontSize = (14 * layout.textScale).sp, fontWeight = FontWeight.SemiBold, color = RungsColors.keyGlow,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("ladder-found"), textAlign = TextAlign.Center)
     } else if (g.hintUsed && !g.over) {
-        Text("💡 ${g.puzzle.hintText}", fontSize = 13.5.sp, color = RungsColors.cream.copy(alpha = 0.9f), textAlign = TextAlign.Center,
+        Text("💡 ${g.puzzle.hintText}", fontSize = (13.5f * layout.textScale).sp, color = RungsColors.cream.copy(alpha = 0.9f), textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp).card().padding(horizontal = 12.dp, vertical = 8.dp).testTag("hint-line"))
     }
 }
@@ -275,10 +300,9 @@ private fun ModeBar(model: GameModel, modifier: Modifier) {
 // it apart, tap it to flip its words.
 
 @Composable
-private fun Ladder(model: GameModel, modifier: Modifier) {
+private fun Ladder(model: GameModel, layout: GameLayout, modifier: Modifier) {
     BoxWithConstraints(modifier) {
-        val gap = max(10f, min(22f, maxHeight.value * 0.05f)).dp
-        val rungHeight = max(46f, min(74f, (maxHeight.value - gap.value * 3 - 24) / 4)).dp
+        val (rungHeight, gap) = layout.rungs(maxHeight)
         val pitch = rungHeight + gap
         val density = LocalDensity.current
         var dragging by remember { mutableStateOf<Int?>(null) }
@@ -297,7 +321,7 @@ private fun Ladder(model: GameModel, modifier: Modifier) {
                     val lifted = dragging == i
                     Box(Modifier.zIndex(if (lifted) 2f else 0f)
                         .graphicsLayer { if (lifted) { translationX = offset.x; translationY = offset.y } }
-                        .pointerInput(i) {
+                        .pointerInput(i, pitch) {
                             detectDragGestures(
                                 onDragStart = {
                                     val m = current
@@ -329,7 +353,7 @@ private fun Ladder(model: GameModel, modifier: Modifier) {
                                 },
                             )
                         }) {
-                        Rung(model, i, rungHeight, lifted)
+                        Rung(model, layout, i, rungHeight, lifted)
                     }
                 }
             }
@@ -351,7 +375,7 @@ private fun Rail() {
 private enum class RungStyle { wood, good, bad }
 
 @Composable
-private fun Rung(model: GameModel, i: Int, height: Dp, lifted: Boolean) {
+private fun Rung(model: GameModel, layout: GameLayout, i: Int, height: Dp, lifted: Boolean) {
     val g = model.game
     val pair = g.rungs[i]
     if (pair == null) {
@@ -363,7 +387,7 @@ private fun Rung(model: GameModel, i: Int, height: Dp, lifted: Boolean) {
             }
             .semantics { contentDescription = "Empty rung ${i + 1}" }.testTag("rung-$i-empty"),
             contentAlignment = Alignment.Center) {
-            if (next) Text(if (g.filledCount == 0) "FIRST PAIR LANDS HERE" else "NEXT PAIR LANDS HERE", fontSize = 11.sp,
+            if (next) Text(if (g.filledCount == 0) "FIRST PAIR LANDS HERE" else "NEXT PAIR LANDS HERE", fontSize = (11 * layout.textScale).sp,
                 fontWeight = FontWeight.SemiBold, letterSpacing = 1.4.sp, color = RungsColors.muted.copy(alpha = 0.8f))
         }
         return
@@ -390,8 +414,9 @@ private fun Rung(model: GameModel, i: Int, height: Dp, lifted: Boolean) {
     LaunchedEffect(cracks) {
         if (cracks > 0) for (x in listOf(8f, -8f, 6f, -6f, 3f, 0f)) shake.animateTo(x, tween(55))
     }
-    val size = min(20f, max(15f, height.value * 0.27f)).sp
+    val size = min(layout.rungFontMax, max(15f, height.value * 0.27f)).sp
     val words = pair.joinToString(" ") { g.puzzle.word(it) }
+    val outlined = model.cursor == GameModel.Cursor.Rung(i)
     val where = when (i) { 0 -> "Bottom rung"; 3 -> "Top rung"; else -> "Rung ${i + 1}" }
     val state = if (lit || mark == true) "pair holds" else if (mark == false) "cracked" else ""
     Box(
@@ -404,10 +429,11 @@ private fun Rung(model: GameModel, i: Int, height: Dp, lifted: Boolean) {
                 drawRoundRect(Color.White.copy(alpha = 0.12f), cornerRadius = r, style = Stroke(1.dp.toPx()))
                 if (glow || lifted) drawRoundRect(RungsColors.gold, cornerRadius = r, style = Stroke(2.5.dp.toPx()))
             }
+            .keyboardOutline(outlined, 14.dp)
             .clickable(onClickLabel = "Flip the words") { model.flip(i) }
             .semantics {
                 contentDescription = "$where: $words"
-                stateDescription = state
+                stateDescription = if (outlined) "outlined" else state
                 role = Role.Button
                 customActions = buildList {
                     if (i < g.filledCount - 1) add(CustomAccessibilityAction("Move up") { model.move(i, i + 1); true })
@@ -458,7 +484,7 @@ fun PhraseText(runs: List<Puzzle.Run>, size: TextUnit, modifier: Modifier = Modi
 // The bottom
 
 @Composable
-private fun NoteLine(model: GameModel) {
+private fun NoteLine(model: GameModel, layout: GameLayout) {
     val g = model.game
     val guide = when {
         g.over -> if (g.won) "Climbed. See you tomorrow." else "Out of tries. Here's how it climbs."
@@ -469,25 +495,26 @@ private fun NoteLine(model: GameModel) {
         else -> "Drag a word onto its partner, or tap two. Tap a rung to flip it, swipe to take it apart."
     }
     val text = model.note ?: guide
-    Text(text, fontSize = 13.sp, color = if (model.note == null) RungsColors.muted else RungsColors.cream, textAlign = TextAlign.Center,
+    Text(text, fontSize = (13 * layout.textScale).sp, color = if (model.note == null) RungsColors.muted else RungsColors.cream, textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().heightIn(min = 34.dp).padding(top = 8.dp).testTag("note"))
 }
 
 /** The eight words, dealt in the website's order. A word that's on a rung leaves an empty slot. */
 @Composable
-private fun Pool(model: GameModel, width: Dp, modifier: Modifier) {
+private fun Pool(model: GameModel, layout: GameLayout, modifier: Modifier) {
     val g = model.game
     val bounds = remember { mutableStateMapOf<Int, Rect>() }
     var dragging by remember { mutableStateOf<Int?>(null) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var over by remember { mutableStateOf<Int?>(null) }
     val current by rememberUpdatedState(model)
-    val col = (width - 8.dp * 3) / 4
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (row in g.dealt.chunked(4)) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    val gap = layout.tileGap
+    val col = (layout.wordsWidth - gap * 3) / 4
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        for (row in g.dealt.chunked(4)) Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
             for (id in row) {
                 if (id in g.stacked) {
-                    Box(Modifier.width(col).height(52.dp).drawBehind {
+                    Box(Modifier.width(col).height(layout.tile).drawBehind {
                         drawRoundRect(Color.White.copy(alpha = 0.08f), cornerRadius = CornerRadius(12.dp.toPx()),
                             style = Stroke(1.5.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))))
                     }.clearAndSetSemantics {})
@@ -496,10 +523,11 @@ private fun Pool(model: GameModel, width: Dp, modifier: Modifier) {
                 val picked = model.selected == id
                 val target = over == id
                 val lifted = dragging == id
+                val outlined = model.cursor == GameModel.Cursor.Word(id)
                 val word = g.puzzle.word(id)
                 val picture = g.puzzle.isPicture(id)
                 Box(
-                    Modifier.width(col).height(52.dp)
+                    Modifier.width(col).height(layout.tile)
                         .zIndex(if (lifted) 3f else 0f)
                         .onGloballyPositioned { bounds[id] = it.boundsInRoot() }
                         .graphicsLayer {
@@ -507,6 +535,7 @@ private fun Pool(model: GameModel, width: Dp, modifier: Modifier) {
                             val s = if (lifted) 1.08f else if (target) 1.05f else 1f
                             scaleX = s; scaleY = s
                         }
+                        .keyboardOutline(outlined, 12.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(Brush.verticalGradient(if (picked) listOf(RungsColors.gold, RungsColors.goldDeep) else listOf(RungsColors.tile, RungsColors.tileDeep)))
                         .border(if (target) 2.5.dp else 1.dp, if (target) RungsColors.keyGlow else Color.White.copy(alpha = 0.08f), RoundedCornerShape(12.dp))
@@ -535,11 +564,11 @@ private fun Pool(model: GameModel, width: Dp, modifier: Modifier) {
                                 onDragCancel = { over = null; dragging = null; offset = Offset.Zero },
                             )
                         }
-                        .semantics { contentDescription = word; role = Role.Button; selected = picked }
+                        .semantics { contentDescription = word; role = Role.Button; selected = picked; if (outlined) stateDescription = "outlined" }
                         .testTag("word-$word"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    WordText(word, if (picture) 30.sp else 15.sp, Modifier.padding(horizontal = 6.dp), color = if (picked) RungsColors.ink else RungsColors.cream)
+                    WordText(word, (if (picture) layout.pictureFont else layout.wordFont).sp, Modifier.padding(horizontal = 6.dp), color = if (picked) RungsColors.ink else RungsColors.cream)
                 }
             }
         }
@@ -547,18 +576,18 @@ private fun Pool(model: GameModel, width: Dp, modifier: Modifier) {
 }
 
 @Composable
-private fun Footer(model: GameModel, modifier: Modifier) {
+private fun Footer(model: GameModel, layout: GameLayout, modifier: Modifier) {
     val g = model.game
     if (g.over) {
         Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (g.counts) Countdown()
-            if (model.isTutorial) GoldButton("Play today's puzzle →", Modifier.testTag("play-today")) { model.backToToday() }
-            else GoldButton("See results", Modifier.testTag("see-results")) { model.showFinish = true }
+            if (model.isTutorial) GoldButton("Play today's puzzle →", Modifier.testTag("play-today"), height = layout.button) { model.backToToday() }
+            else GoldButton("See results", Modifier.testTag("see-results"), height = layout.button) { model.showFinish = true }
         }
     } else {
         Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             val canReset = g.filledCount > 0 && !model.busy
-            Box(Modifier.size(64.dp, 52.dp).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.07f))
+            Box(Modifier.size(64.dp, layout.button).clip(RoundedCornerShape(16.dp)).background(Color.White.copy(alpha = 0.07f))
                 .graphicsLayer { alpha = if (g.filledCount == 0) 0.4f else 1f }
                 .clickable(enabled = canReset) { model.resetBoard() }
                 .semantics { contentDescription = "Take every rung apart"; role = Role.Button; if (!canReset) disabled() }
@@ -566,21 +595,21 @@ private fun Footer(model: GameModel, modifier: Modifier) {
                 Text("↺", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = RungsColors.cream)
             }
             if (g.canGuessLadder) {
-                Box(Modifier.size(64.dp, 52.dp).clip(RoundedCornerShape(16.dp)).background(RungsColors.gold.copy(alpha = 0.14f))
+                Box(Modifier.size(64.dp, layout.button).clip(RoundedCornerShape(16.dp)).background(RungsColors.gold.copy(alpha = 0.14f))
                     .clickable { model.showLadderQuestion = true }
                     .semantics { contentDescription = "Name the ladder"; role = Role.Button }.testTag("name-ladder"),
                     contentAlignment = Alignment.Center) {
                     Text("?", fontSize = 22.sp, fontWeight = FontWeight.Black, color = RungsColors.keyGlow)
                 }
             }
-            GoldButton("Climb ↑", Modifier.weight(1f).testTag("climb"), enabled = g.canClimb && !model.busy) { model.climb() }
+            GoldButton("Climb ↑", Modifier.weight(1f).testTag("climb"), enabled = g.canClimb && !model.busy, height = layout.button) { model.climb() }
         }
     }
 }
 
 @Composable
-fun GoldButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    Box(modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(16.dp))
+fun GoldButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, height: Dp = 52.dp, onClick: () -> Unit) {
+    Box(modifier.fillMaxWidth().heightIn(min = height).clip(RoundedCornerShape(16.dp))
         .background(Brush.verticalGradient(listOf(RungsColors.gold, RungsColors.goldDeep)))
         .graphicsLayer { alpha = if (enabled) 1f else 0.45f }
         .clickable(enabled = enabled, onClick = onClick)
@@ -611,22 +640,22 @@ private fun ToastView(toast: GameModel.Toast?, modifier: Modifier) {
 
 /** Gold sparks that burst up from the top of the ladder on a win. */
 @Composable
-private fun Sparks(trigger: Int) {
+private fun Sparks(trigger: Int, x: Float) {
     val t = remember { Animatable(2.1f) }
     LaunchedEffect(trigger) { if (trigger > 0) { t.snapTo(0f); t.animateTo(2f, tween(2000, easing = LinearEasing)) } }
     if (t.value >= 2f) return
     Canvas(Modifier.fillMaxSize()) {
         val rng = Random(trigger * 977)
-        val origin = Offset(size.width / 2, size.height * 0.2f)
+        val origin = Offset(size.width * x, size.height * 0.2f)
         val time = t.value
         repeat(120) {
             val angle = -Math.PI / 2 + (rng.nextDouble() * 3 - 1.5)
             val speed = 140 + rng.nextInt(420)
             val r = 1.5f + rng.nextInt(4)
             val warm = rng.nextInt(3) == 0
-            val x = origin.x + cos(angle).toFloat() * speed * time * density / 2
-            val y = origin.y + sin(angle).toFloat() * speed * time * density / 2 + 300 * time * time * density / 2
-            drawCircle((if (warm) RungsColors.keyGlow else RungsColors.gold).copy(alpha = max(0f, 1 - time / 2f)), r * density / 2, Offset(x, y))
+            val px = origin.x + cos(angle).toFloat() * speed * time * density / 2
+            val py = origin.y + sin(angle).toFloat() * speed * time * density / 2 + 300 * time * time * density / 2
+            drawCircle((if (warm) RungsColors.keyGlow else RungsColors.gold).copy(alpha = max(0f, 1 - time / 2f)), r * density / 2, Offset(px, py))
         }
     }
 }
@@ -659,15 +688,23 @@ private fun Modifier.holdToPeek(picture: String, model: () -> GameModel): Modifi
     }
 }
 
+/** Where a hardware keyboard is: a gold ring just outside the tile or rung. Nothing shows until a key is used. */
+private fun Modifier.keyboardOutline(on: Boolean, corner: Dp): Modifier = if (!on) this else drawWithContent {
+    drawContent()
+    val out = 4.5.dp.toPx()
+    drawRoundRect(RungsColors.keyGlow, topLeft = Offset(-out, -out), size = Size(size.width + out * 2, size.height + out * 2),
+        cornerRadius = CornerRadius(corner.toPx() + out), style = Stroke(3.dp.toPx()))
+}
+
 /** A held picture, shown big in the middle of the screen. It never takes touches: the finger stays on its tile. */
 @Composable
-private fun PeekCard(picture: String?, modifier: Modifier) {
+private fun PeekCard(picture: String?, side: Dp, modifier: Modifier) {
     var last by remember { mutableStateOf("") }
     if (picture != null) last = picture
-    val size = with(LocalDensity.current) { 140.dp.toSp() }
+    val size = with(LocalDensity.current) { (side * (140f / 240f)).toSp() }
     AnimatedVisibility(picture != null, modifier, enter = fadeIn(tween(120)) + scaleIn(tween(160), initialScale = 0.6f), exit = fadeOut(tween(100))) {
         Box(
-            Modifier.size(240.dp).clip(RoundedCornerShape(28.dp))
+            Modifier.size(side).clip(RoundedCornerShape(28.dp))
                 .background(Brush.verticalGradient(listOf(RungsColors.tile, RungsColors.tileDeep)))
                 .border(2.dp, RungsColors.gold, RoundedCornerShape(28.dp))
                 .clearAndSetSemantics { testTag = "peek" },

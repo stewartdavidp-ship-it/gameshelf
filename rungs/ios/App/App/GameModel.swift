@@ -282,7 +282,8 @@ final class GameModel: ObservableObject {
             case .word(let id):
                 guard let at = game.dealt.firstIndex(of: id) else { return }
                 let row = at / 4, col = at % 4
-                func open(_ r: Int, _ c: Int) -> Bool { !game.stacked.contains(game.dealt[r * 4 + c]) }
+                let free = game.dealt.map { !game.stacked.contains($0) }
+                func open(_ r: Int, _ c: Int) -> Bool { free[r * 4 + c] }
                 if cols != 0 {
                     var c = col + cols
                     while (0..<4).contains(c), !open(row, c) { c += cols }
