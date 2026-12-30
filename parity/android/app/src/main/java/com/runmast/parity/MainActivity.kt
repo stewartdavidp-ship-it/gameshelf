@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -109,6 +110,19 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.width(narrow.dp).fillMaxHeight()) { WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) } }
             } else WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) }
         } }
+        holdKeyFocus()
+    }
+
+    /**
+     * After a touch, Android uses up the next arrow, Enter or Space press just to leave "touch mode", unless some view
+     * already has the focus: the game would seem to miss the first key after every touch. So the window's content frame
+     * holds the focus, unseen and unread. Tab still moves on from it to the buttons.
+     */
+    private fun holdKeyFocus() = findViewById<View>(android.R.id.content).run {
+        isFocusableInTouchMode = true
+        defaultFocusHighlightEnabled = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        requestFocus()
     }
 
     /** Tells the screens whether the window is a tablet's width (LocalWide), from the space the app actually has. */

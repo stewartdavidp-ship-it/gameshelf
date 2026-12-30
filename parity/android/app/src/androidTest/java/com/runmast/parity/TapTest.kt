@@ -221,6 +221,7 @@ class TapTest {
             snap("5-landscape-result")
             tap("close-finish")
             tap("ask-reminder-no")
+            Thread.sleep(800)   // the question fades out
             snap("6-landscape-finished")
 
             turn(portrait = true)
@@ -265,7 +266,8 @@ class TapTest {
 
     /**
      * A hardware keyboard (a tablet's, mostly, but any phone can have one): the arrows move around the board, Enter or Space
-     * picks a tile up and swaps it, Z takes the move back and Shift and Z plays it again.
+     * picks a tile up and swaps it, Z takes the move back and Shift and Z plays it again. It starts with a touch, because
+     * Android can use up the first key after one (MainActivity.holdKeyFocus).
      */
     @Test fun hardwareKeyboard() {
         launch(true, "parityLevel" to "easy")
@@ -279,6 +281,7 @@ class TapTest {
             repeat(maxOf(0, to % 3 - from % 3)) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
             repeat(maxOf(0, from % 3 - to % 3)) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
         }
+        tap("tile-${b[m.a]}"); tap("tile-${b[m.a]}")   // picked up and put down again, by touch
         key(KeyEvent.KEYCODE_DPAD_UP)   // the first arrow shows the place, in the center
         go(4, m.a)
         key(KeyEvent.KEYCODE_ENTER)
