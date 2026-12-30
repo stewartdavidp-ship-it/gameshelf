@@ -1,6 +1,8 @@
 package com.runmast.wordboxing
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -63,7 +65,24 @@ class MainActivity : ComponentActivity() {
     private fun flag(name: String) = BuildConfig.DEBUG && intent.getBooleanExtra(name, false)
     private val seed: Long? get() = if (BuildConfig.DEBUG) intent.getStringExtra("wbSeed")?.toLongOrNull() else null
 
+    /**
+     * Phones stay upright; tablets (smallest width 600dp and up) turn every way and fill the screen. Decided at runtime,
+     * not in the manifest, so a foldable switches as it opens and closes. Android 16 honors this for a game
+     * (appCategory="game"); without that it would ignore the phone lock on tablets anyway.
+     */
+    private fun pickOrientation(config: Configuration = resources.configuration) {
+        val want = if (config.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                   else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        pickOrientation(newConfig)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        pickOrientation()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         store = Store(this)
