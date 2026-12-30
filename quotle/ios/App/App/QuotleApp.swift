@@ -20,6 +20,7 @@ struct QuotleApp: App {
     var body: some Scene {
         WindowGroup {
             GameView(model: model, store: store, source: source)
+                .modifier(DebugNarrow())
                 .preferredColorScheme(.dark)
                 .tint(Theme.gold)
                 .onOpenURL { url in if Quotle.isTodayURL(url) { model.openToday() } }

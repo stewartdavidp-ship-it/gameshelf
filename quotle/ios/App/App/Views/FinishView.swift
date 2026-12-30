@@ -15,16 +15,16 @@ struct FinishView: View {
         ScrollView {
             VStack(spacing: 0) {
                 Text("QUOTLE #\(game.quote.number) · \(game.won ? "GOT IT IN \(game.attempts)" : game.gaveUp ? "GAVE UP" : "NOT THIS TIME")")
-                    .font(Theme.body(13, .bold)).tracking(1).foregroundStyle(Theme.muted)
+                    .bodyFont(13, .bold).tracking(1).foregroundStyle(Theme.muted)
                     .padding(.top, 26)
                 seal(game).padding(.top, 14)
-                Text(game.quote.name).font(Theme.serif(28)).foregroundStyle(Theme.gold)
+                Text(game.quote.name).serifFont(28).foregroundStyle(Theme.gold)
                     .multilineTextAlignment(.center).padding(.top, 10)
                     .accessibilityIdentifier("answer")
                 Text("\(game.quote.category) · \(game.quote.period == "Ancient" ? "Ancient times" : "The \(game.quote.period)")")
-                    .font(Theme.body(14)).foregroundStyle(Theme.muted).padding(.top, 2)
+                    .bodyFont(14).foregroundStyle(Theme.muted).padding(.top, 2)
                 Text("\u{201C}\(game.quote.shownText)\u{201D}")
-                    .font(Theme.serif(16, .medium).italic()).foregroundStyle(Theme.text.opacity(0.85))
+                    .serifFont(16, .medium).italic().foregroundStyle(Theme.text.opacity(0.85))
                     .multilineTextAlignment(.center).padding(.top, 12).padding(.horizontal, 6)
 
                 if game.practice {
@@ -45,7 +45,7 @@ struct FinishView: View {
                     VStack(spacing: 10) {
                         row("trophy.fill", Theme.good, "Today's leaderboard", standingDetail,
                             trailing: AnyView(Text(model.standing.map { "Top \($0.topPercent)%" } ?? "")
-                                .font(Theme.body(14, .bold)).foregroundStyle(Theme.good)))
+                                .bodyFont(14, .bold).foregroundStyle(Theme.good)))
                             .onTapGesture { GameCenter.shared.showLeaderboards() }
                             .accessibilityIdentifier("standing")
                         row("books.vertical.fill", Color(red: 0.55, green: 0.7, blue: 0.85),
@@ -69,7 +69,8 @@ struct FinishView: View {
                 .padding(.top, 18)
 
                 Button("Back to the quote") { dismiss() }
-                    .font(Theme.body(16, .medium)).foregroundStyle(Theme.muted)
+                    .keyboardShortcut(.cancelAction)   // Escape, on an iPad's keyboard
+                    .bodyFont(16, .medium).foregroundStyle(Theme.muted)
                     .padding(.vertical, 14)
                     .accessibilityIdentifier("close-finish")
                 if !game.practice { NextQuoteCountdown().padding(.bottom, 20) }
@@ -102,7 +103,7 @@ struct FinishView: View {
                                      center: .init(x: 0.35, y: 0.3), startRadius: 2, endRadius: 52))
                 .shadow(color: (game.won ? Theme.wine : .black).opacity(0.55), radius: 14, y: 6)
             Circle().strokeBorder(.white.opacity(0.12), lineWidth: 5).padding(6)
-            Text(Monogram.initial(game.quote.name)).font(Theme.serif(36)).foregroundStyle(Color(red: 0.95, green: 0.83, blue: 0.75))
+            Text(Monogram.initial(game.quote.name)).serifFont(36).foregroundStyle(Color(red: 0.95, green: 0.83, blue: 0.75))
         }
         .frame(width: 88, height: 88)
         .scaleEffect(pressed ? 1 : 1.6)
@@ -112,8 +113,8 @@ struct FinishView: View {
 
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(Theme.serif(22)).foregroundStyle(Theme.text)
-            Text(label.uppercased()).font(Theme.body(10, .semibold)).tracking(0.8).foregroundStyle(Theme.muted)
+            Text(value).serifFont(22).foregroundStyle(Theme.text)
+            Text(label.uppercased()).bodyFont(10, .semibold).tracking(0.8).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity).padding(.vertical, 10).card()
         .accessibilityElement(children: .combine)
@@ -144,8 +145,8 @@ struct FinishView: View {
             Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(color)
                 .frame(width: 36, height: 36).background(color.opacity(0.16), in: RoundedRectangle(cornerRadius: 10))
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(Theme.body(15, .semibold)).foregroundStyle(Theme.text)
-                Text(detail).font(Theme.body(12.5)).foregroundStyle(Theme.muted)
+                Text(title).bodyFont(15, .semibold).foregroundStyle(Theme.text)
+                Text(detail).bodyFont(12.5).foregroundStyle(Theme.muted)
             }
             Spacer()
             trailing
@@ -188,7 +189,7 @@ struct StorySection: View {
                 if let slug = quote.slug ?? model.library.quote(number: quote.number)?.slug {
                     Link(destination: Quotle.pageURL(slug: slug)) {
                         Label("Sources on quotle.info", systemImage: "magnifyingglass")
-                            .font(Theme.body(15, .semibold)).foregroundStyle(Theme.gold)
+                            .bodyFont(15, .semibold).foregroundStyle(Theme.gold)
                     }
                     .accessibilityIdentifier("quotle-info-link")
                 }
@@ -196,9 +197,9 @@ struct StorySection: View {
                 HStack(spacing: 10) { ProgressView(); Text("Finding the story…").foregroundStyle(Theme.muted) }
             } else if let ctx = model.source.fallbackContext(for: quote) {
                 section("💡 About \(quote.name)", ctx.components(separatedBy: "\n\n"), plain: true)
-                Text("Connect to the internet for the full story from quotle.info.").font(Theme.body(12.5)).foregroundStyle(Theme.muted)
+                Text("Connect to the internet for the full story from quotle.info.").bodyFont(12.5).foregroundStyle(Theme.muted)
             } else {
-                Text("The full story from quotle.info shows here when you're online.").font(Theme.body(14)).foregroundStyle(Theme.muted)
+                Text("The full story from quotle.info shows here when you're online.").bodyFont(14).foregroundStyle(Theme.muted)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -210,10 +211,10 @@ struct StorySection: View {
 
     private func section(_ title: String, _ paragraphs: [String], plain: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(title).font(Theme.serif(17)).foregroundStyle(Theme.gold)
+            Text(title).serifFont(17).foregroundStyle(Theme.gold)
             ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, p in
                 Text(plain ? AttributedString(p) : Rich.attributed(p))
-                    .font(Theme.body(15)).foregroundStyle(Theme.text.opacity(0.9)).lineSpacing(2)
+                    .bodyFont(15).foregroundStyle(Theme.text.opacity(0.9)).lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .tint(Theme.gold)
             }
@@ -222,8 +223,8 @@ struct StorySection: View {
 
     private func callout(_ title: String, _ line: String?) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(Theme.body(15, .bold)).foregroundStyle(Theme.text)
-            if let line { Text(Rich.attributed(line)).font(Theme.body(14.5)).foregroundStyle(Theme.text.opacity(0.9)).tint(Theme.gold) }
+            Text(title).bodyFont(15, .bold).foregroundStyle(Theme.text)
+            if let line { Text(Rich.attributed(line)).bodyFont(14.5).foregroundStyle(Theme.text.opacity(0.9)).tint(Theme.gold) }
         }
         .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
