@@ -27,6 +27,7 @@ struct OnlineHubView: View {
                     }
                 }
                 .padding(.horizontal, 20).padding(.bottom, 30)
+                .readingWidth()
             }
         }
         .onAppear { if account.signedIn { lobbyHolder.start(account) } }
@@ -181,6 +182,7 @@ struct OnlineMatchView: View {
     @State private var landedID: UUID?
     @State private var lastGuess: (Character, Bool)?
     @State private var confirmLeave = false
+    @Environment(\.keysLive) private var keysLive
     @State private var saved = false
     @State private var shareText = ""
 
@@ -201,9 +203,9 @@ struct OnlineMatchView: View {
                 Text("\(match.theirs?.displayName ?? "Your opponent") stepped away. They lose in \(s)s if they don't come back.")
                     .font(Theme.text(13, .semibold)).foregroundStyle(Theme.ink).multilineTextAlignment(.center)
                     .padding(10).frame(maxWidth: .infinity).background(Theme.red.opacity(0.25), in: RoundedRectangle(cornerRadius: 12))
-                    .padding(.horizontal, 20).accessibilityIdentifier("away-banner")
+                    .padding(.horizontal, 20).accessibilityIdentifier("away-banner").readingWidth(GameLayout.columnMax)
             }
-            content
+            content.environment(\.keysLive, keysLive && !confirmLeave)
         }
         .onAppear { match.onEvent = feel }
         .onChange(of: phase) { _, p in
@@ -297,6 +299,7 @@ struct OnlineMatchView: View {
                 .font(Theme.text(15, .semibold))
             Spacer()
         }
+        .readingWidth()
     }
 
     private var chooseMode: some View {
@@ -312,6 +315,7 @@ struct OnlineMatchView: View {
             Spacer()
         }
         .padding(.horizontal, 20)
+        .readingWidth()
     }
 
     private func waiting(_ title: String, detail: String?) -> some View {
@@ -324,6 +328,7 @@ struct OnlineMatchView: View {
             Spacer()
         }
         .padding(.horizontal, 30)
+        .readingWidth()
     }
 
     private func gone(_ why: String) -> some View {
@@ -334,6 +339,7 @@ struct OnlineMatchView: View {
             BigButton(title: "Home", id: "gone-home") { Task { await match.leave(); onHome() } }.padding(.horizontal, 20)
             Spacer()
         }
+        .readingWidth()
     }
 
     private var finish: some View {

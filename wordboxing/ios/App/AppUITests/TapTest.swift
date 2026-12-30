@@ -121,7 +121,7 @@ final class TapTest: XCTestCase {
 
     var myTurn: Bool {
         let b = any("fight-banner")
-        return b.exists && b.label.contains("swing") && !b.label.contains("thinking") && !b.label.contains("Pass the phone")
+        return b.exists && b.label.contains("swing") && !b.label.contains("thinking") && !b.label.contains("Pass the ")
     }
 
     /// Jabs untried letters until their word is all showing, then throws the knockout. Returns when the round ends.

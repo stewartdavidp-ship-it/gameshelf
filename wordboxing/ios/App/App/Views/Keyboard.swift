@@ -10,20 +10,21 @@ struct LetterKeyboard: View {
     var onKey: (Character) -> Void
     var onDelete: (() -> Void)?
     var selected: Character?
+    @Environment(\.gameLayout) private var layout
 
     var body: some View {
         GeometryReader { g in
-            let w = min(36, (g.size.width - 9 * 5 - 8) / 10)
-            VStack(spacing: 8) {
+            let w = layout.wide ? layout.key : min(36, (g.size.width - 9 * 5 - 8) / 10)
+            VStack(spacing: layout.rowGap) {
                 ForEach(Array(Self.rows.enumerated()), id: \.offset) { i, row in
-                    HStack(spacing: 5) {
+                    HStack(spacing: layout.keyGap) {
                         ForEach(Array(row), id: \.self) { ch in key(ch, w) }
                         if i == 2, let onDelete {
                             Button {
                                 Haptics.shared.key(); onDelete()
                             } label: {
-                                Image(systemName: "delete.left").font(.system(size: 18, weight: .semibold))
-                                    .frame(width: w * 1.5 + 5, height: 48)
+                                Image(systemName: "delete.left").font(.system(size: layout.wide ? 24 : 18, weight: .semibold))
+                                    .frame(width: w * 1.5 + layout.keyGap, height: layout.keyHeight)
                                     .background(Theme.key.opacity(0.7), in: RoundedRectangle(cornerRadius: 9))
                                     .foregroundStyle(Theme.ink)
                             }
@@ -36,7 +37,7 @@ struct LetterKeyboard: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .frame(height: 3 * 48 + 2 * 8)
+        .frame(height: layout.keyboardHeight)
     }
 
     private func key(_ ch: Character, _ w: CGFloat) -> some View {
@@ -44,10 +45,10 @@ struct LetterKeyboard: View {
         let sel = selected == ch
         return Button { onKey(ch) } label: {
             ZStack(alignment: .topTrailing) {
-                Text(String(ch)).font(.system(size: 19, weight: .bold, design: .rounded))
-                    .frame(width: w, height: 48)
+                Text(String(ch)).font(.system(size: layout.wide ? 26 : 19, weight: .bold, design: .rounded))
+                    .frame(width: w, height: layout.keyHeight)
                 if showPoints, let p = Words.points[ch] {
-                    Text("\(p)").font(.system(size: 8.5, weight: .bold)).opacity(0.6).padding(.top, 3).padding(.trailing, 4)
+                    Text("\(p)").font(.system(size: layout.wide ? 12 : 8.5, weight: .bold)).opacity(0.6).padding(.top, layout.wide ? 5 : 3).padding(.trailing, layout.wide ? 7 : 4)
                 }
             }
             .foregroundStyle(sel ? Theme.goldInk : fg(s))

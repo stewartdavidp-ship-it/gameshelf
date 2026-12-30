@@ -49,14 +49,18 @@ struct FightView: View {
 
     static let holdTime = 0.8
 
+    @Environment(\.gameLayout) private var layout
+    @Environment(\.keysLive) private var keysLive
+
     var body: some View {
-        VStack(spacing: 0) {
+        let t = layout.textScale
+        MatchPanes {
             CornerBar(red: snap.redName, blue: snap.blueName, redWins: snap.redWins, blueWins: snap.blueWins, round: snap.round,
                       turn: snap.myTurn ? snap.me : snap.me.other)
                 .padding(.horizontal, 20).padding(.top, 6)
 
             Text(snap.banner)
-                .font(Theme.text(16, .heavy)).foregroundStyle(Theme.ink)
+                .font(Theme.text(16 * t, .heavy)).foregroundStyle(Theme.ink)
                 .frame(maxWidth: .infinity).padding(.vertical, 10)
                 .background(LinearGradient(colors: [Theme.corner(snap.myTurn ? snap.me : snap.me.other).opacity(0.35),
                                                     Theme.corner(snap.myTurn ? snap.me : snap.me.other).opacity(0.12)],
@@ -64,43 +68,55 @@ struct FightView: View {
                 .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Theme.corner(snap.myTurn ? snap.me : snap.me.other).opacity(0.5)))
                 .padding(.horizontal, 20).padding(.top, 12)
                 .accessibilityIdentifier("fight-banner")
-
+        } words: {
             Text(solving ? "THROW THE KNOCKOUT: FILL THE BLANKS" : "\(snap.theirName.uppercased())'S WORD")
-                .font(Theme.label()).tracking(1.6).foregroundStyle(solving ? Theme.gold : Theme.muted).padding(.top, 16).padding(.bottom, 8)
+                .font(Theme.label(11 * t)).tracking(1.6).foregroundStyle(solving ? Theme.gold : Theme.muted).padding(.top, 16).padding(.bottom, 8)
 
             theirWord
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("their-word")
 
-            Text("YOUR WORD").font(Theme.label()).tracking(1.6).foregroundStyle(Theme.muted).padding(.top, 18).padding(.bottom, 8)
+            Text("YOUR WORD").font(Theme.label(11 * t)).tracking(1.6).foregroundStyle(Theme.muted).padding(.top, layout.wide ? 28 : 18).padding(.bottom, 8)
             TileRow(letters: Array(snap.myWord).map { Optional($0) },
-                    looks: (0..<5).map { snap.myDamage.indices.contains($0) && snap.myDamage[$0] ? .damaged : .mine }, size: 44, id: "mine")
-            Text(damageNote).font(Theme.text(12.5)).foregroundStyle(Theme.muted).padding(.top, 8)
+                    looks: (0..<5).map { snap.myDamage.indices.contains($0) && snap.myDamage[$0] ? .damaged : .mine }, size: layout.myTile, id: "mine")
+            Text(damageNote).font(Theme.text(12.5 * t)).foregroundStyle(Theme.muted).padding(.top, 8)
                 .accessibilityIdentifier("damage-note")
-
-            Spacer(minLength: 8)
-
+        } controls: {
             if let footer { footer.padding(.horizontal, 20).padding(.bottom, 10) }
             else if solving { solveButtons.padding(.horizontal, 20).padding(.bottom, 12) }
             else { knockoutButton.padding(.horizontal, 20).padding(.bottom, 12) }
 
             LetterKeyboard(state: keyState, onKey: tapped, onDelete: solving ? { deleteEntry() } : nil)
-                .padding(.horizontal, 6).padding(.bottom, 10)
+                .padding(.horizontal, layout.wide ? 0 : 6).padding(.bottom, 10)
                 .opacity(snap.myTurn || solving ? 1 : 0.55)
                 .allowsHitTesting(snap.myTurn && footer == nil)
         }
+        .background(KeyCatcher(active: keysLive, onKey: pressed))
         .onChange(of: landedID) { _, _ in if !landed.isEmpty { punch += 1 } }
         .onChange(of: snap.myTurn) { _, mine in if !mine { solving = false } }
     }
 
+    /// A key on a hardware keyboard: the same as tapping that key or button.
+    private func pressed(_ key: KeyCatcher.Key) {
+        switch HardwareKeys.fight(key, myTurn: snap.myTurn && footer == nil, solving: solving, full: full,
+                                  keyOff: { keyState($0) == .missed || keyState($0) == .off }) {
+        case .jab(let c), .fill(let c): tapped(c)
+        case .erase: deleteEntry()
+        case .open: openKnockout()
+        case .throwIt: throwKnockout()
+        case .close: closeKnockout()
+        case .nothing: break
+        }
+    }
+
     private var theirWord: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: layout.wide ? layout.theirTile * 0.13 : 8) {
             ForEach(0..<5, id: \.self) { i in
                 let known = snap.theirs[i]
                 let typed = entry[i]
                 Tile(letter: known ?? (solving ? typed : nil),
                      look: known != nil ? (snap.free[i] ? .free : .hit) : (solving ? (i == nextBlank ? .entry : .plain) : .blank),
-                     size: 60, ring: landed.contains(i) && punch > 0)
+                     size: layout.theirTile, ring: landed.contains(i) && punch > 0)
                     .scaleEffect(landed.contains(i) && punch > 0 ? 1.0 : 1)
                     .rotation3DEffect(.degrees(landed.contains(i) ? Double(punch % 2 == 0 ? 0 : 360) : 0), axis: (x: 1, y: 0, z: 0))
                     .animation(.spring(response: 0.45, dampingFraction: 0.6), value: punch)
@@ -162,8 +178,7 @@ struct FightView: View {
             guard snap.myTurn else { return }
             Haptics.shared.holdSnap()
             hold = 0; holding = false
-            entry = Array(repeating: nil, count: 5)
-            withAnimation(.spring(response: 0.3)) { solving = true }
+            openKnockout()
         } onPressingChanged: { pressing in
             guard snap.myTurn else { return }
             holding = pressing
@@ -182,18 +197,28 @@ struct FightView: View {
         .accessibilityAction { if snap.myTurn { entry = Array(repeating: nil, count: 5); solving = true } }
     }
 
+    private var filled: [Character?] { (0..<5).map { snap.theirs[$0] ?? entry[$0] } }
+    private var full: Bool { !filled.contains(nil) }
+
+    private func openKnockout() {
+        entry = Array(repeating: nil, count: 5)
+        withAnimation(.spring(response: 0.3)) { solving = true }
+    }
+
+    private func closeKnockout() { solving = false; Haptics.shared.tick() }
+
+    private func throwKnockout() {
+        let w = String(filled.compactMap { $0 })
+        guard Words.isWord(w) else { shake += 1; Haptics.shared.nope(); return }
+        solving = false
+        onSolve(w)
+    }
+
     private var solveButtons: some View {
-        let word = (0..<5).map { snap.theirs[$0] ?? entry[$0] }
-        let full = !word.contains(nil)
-        return HStack(spacing: 12) {
-            BigButton(title: "Cancel", style: .plain, id: "solve-cancel") { solving = false; Haptics.shared.tick() }
-                .frame(width: 110)
-            BigButton(title: "Throw it", style: .red, id: "solve-throw", enabled: full) {
-                let w = String(word.compactMap { $0 })
-                guard Words.isWord(w) else { shake += 1; Haptics.shared.nope(); return }
-                solving = false
-                onSolve(w)
-            }
+        HStack(spacing: 12) {
+            BigButton(title: "Cancel", style: .plain, id: "solve-cancel", action: closeKnockout)
+                .frame(width: layout.wide ? 150 : 110)
+            BigButton(title: "Throw it", style: .red, id: "solve-throw", enabled: full, action: throwKnockout)
         }
     }
 }
@@ -205,6 +230,7 @@ struct HandoffView: View {
     var detail: String
     var onReveal: () -> Void
     @State private var hold: CGFloat = 0
+    @Environment(\.gameLayout) private var layout
 
     var body: some View {
         VStack(spacing: 18) {
@@ -215,7 +241,7 @@ struct HandoffView: View {
                 .accessibilityIdentifier("handoff-title")
             Text("Eyes away, \(to.other == .red ? "Red" : "Blue").").font(Theme.text(17, .semibold)).foregroundStyle(Theme.muted)
             Text(detail).font(Theme.text(14)).foregroundStyle(Theme.muted).multilineTextAlignment(.center).padding(.horizontal, 40)
-            Spacer()
+            if layout.wide { Spacer().frame(height: 12) } else { Spacer() }
             GeometryReader { g in
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 20).fill(Theme.corner(to).opacity(0.22))
@@ -237,6 +263,8 @@ struct HandoffView: View {
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { onReveal() }
             .padding(.horizontal, 20).padding(.bottom, 30)
+            if layout.wide { Spacer() }
         }
+        .readingWidth()
     }
 }
