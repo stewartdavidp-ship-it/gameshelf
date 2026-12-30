@@ -290,7 +290,7 @@ final class TapTest: XCTestCase {
         launchTablet()
         snap("t1-upright")
         tap(any("who-said-it"), "Who said it?, upright")
-        search("Wil", "search box, upright")
+        search("Wild", "search box, upright")
         XCTAssertTrue(any("picker-close").exists, "typing keeps the upright layout: the keyboard doesn't make it look sideways")
         tap(any("person-Oscar Wilde"), "pick Oscar Wilde")
         snap("t2-upright-list")
@@ -299,7 +299,7 @@ final class TapTest: XCTestCase {
         snap("t3-sideways-midguess")
         XCTAssertFalse(any("picker-close").exists, "sideways, the list is beside the quote, not in a sheet")
         XCTAssertFalse(any("who-said-it").exists, "sideways there's no button to open the list")
-        XCTAssertEqual(any("search").value as? String, "Wil", "what was typed is kept through the turn")
+        XCTAssertEqual(any("search").value as? String, "Wild", "what was typed is kept through the turn")
         XCTAssertTrue(any("guess-button").label.contains("Oscar Wilde"), "the pick is kept through the turn")
 
         turn(.portrait)
@@ -311,7 +311,7 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(any("know-card").waitForExistence(timeout: 5), "What you know shows beside the list")
         sleep(3)
         XCTAssertTrue(any("tries").label.contains("3 tries left"), "one try used")
-        XCTAssertNotEqual(any("search").value as? String, "Wil", "the search box is empty again after a guess")
+        XCTAssertNotEqual(any("search").value as? String, "Wild", "the search box is empty again after a guess")
         snap("t4-sideways-guessed")
 
         // The on-screen keyboard is up sideways: Return picks, and Guess is above the keyboard.

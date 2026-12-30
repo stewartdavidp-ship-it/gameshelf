@@ -277,7 +277,7 @@ class TapTest {
         settle()
         snap("1-upright")
         tap("who-said-it")
-        search("Wil")
+        search("Wild")
         assertTrue("typing keeps the upright layout: the keyboard doesn't make it look sideways", exists("picker-close"))
         tap("person-Oscar Wilde")
         snap("2-upright-list")
@@ -286,12 +286,12 @@ class TapTest {
         waitFor("the list beside the quote") { exists("search") && !exists("picker-close") }
         snap("3-sideways-midguess")
         assertFalse("sideways there's no button to open the list", exists("who-said-it"))
-        assertEquals("what was typed is kept through the turn", "Wil", typed())
+        assertEquals("what was typed is kept through the turn", "Wild", typed())
         assertTrue("the pick is kept through the turn", picked("Oscar Wilde"))
 
         turn(portrait = true)
         waitFor("the list to open upright, with the guess still in it") { exists("picker-close") }
-        assertEquals("Wil", typed())
+        assertEquals("Wild", typed())
         assertTrue("the pick is kept through the turn back", picked("Oscar Wilde"))
 
         turn(portrait = false)
