@@ -23,6 +23,7 @@ struct RungsApp: App {
                 .onAppear {
                     #if DEBUG
                     let args = ProcessInfo.processInfo.arguments
+                    if let i = args.firstIndex(of: "-RungsDemo"), i + 1 < args.count { model.playDemo(args[i + 1]) }
                     if let i = args.firstIndex(of: "-RungsNameCard"), i + 1 < args.count {
                         GameCenter.shared.showNameCardForTesting(args[i + 1])
                     }
