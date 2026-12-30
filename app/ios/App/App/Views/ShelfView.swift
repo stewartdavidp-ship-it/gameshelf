@@ -10,7 +10,7 @@ struct ShelfView: View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(alignment: .bottom, spacing: 5) {
                 ForEach(Array(games.enumerated()), id: \.element.id) { i, g in
-                    NavigationLink(value: g.id) {
+                    PageLink(page: .game(g.id), tab: .today) {
                         Spine(game: g, played: model.playedToday.contains(g.id), arrived: model.justArrived.contains(g.id), index: i)
                     }
                     .buttonStyle(.plain)

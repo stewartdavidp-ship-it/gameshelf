@@ -1,0 +1,139 @@
+import SwiftUI
+
+/// One tab: its list alone on a phone, with pages pushed over it; the list beside what's chosen in it on a wide screen.
+///
+/// Not a NavigationSplitView: that one folds by size class, which says "regular" for a 600-point window on one iPad and
+/// "compact" on another, and it builds the list again when it folds. Here the list is the same view at every width, so
+/// a turn or a resize keeps its scroll position and whatever is typed in its search box.
+struct HubScreen<Content: View>: View {
+    @ObservedObject var model: HubModel
+    @EnvironmentObject private var nav: HubNav
+    let tab: Tab
+    /// The list's rows, top to bottom, for the arrow keys.
+    let items: [HubPage]
+    /// What the right pane shows until something is chosen.
+    let fallback: HubPage?
+    @ViewBuilder let list: () -> Content
+
+    var body: some View {
+        GeometryReader { geo in
+            let layout = HubLayout(width: geo.size.width)
+            let marked = nav.marked(tab, fallback: fallback, twoPanes: layout.twoPanes)
+            HStack(spacing: 0) {
+                NavigationStack(path: path(layout)) {
+                    list().navigationDestination(for: HubPage.self) { PageView(model: model, page: $0) }
+                }
+                .frame(width: layout.twoPanes ? layout.listWidth : nil)
+                if layout.twoPanes {
+                    Rectangle().fill(Theme.line).frame(width: 1).ignoresSafeArea()
+                    ZStack {
+                        Theme.ink.ignoresSafeArea()
+                        if let marked { PageView(model: model, page: marked).id(marked) }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
+            .environment(\.hubLayout, layout)
+            .environment(\.chosenPage, marked)
+            .background(KeyCatcher(active: nav.tab == tab && nav.sheets == 0) { key in
+                if let id = nav.press(key, items: items, fallback: fallback, twoPanes: layout.twoPanes, today: model.today) { model.open(id) }
+            })
+        }
+        .background(Theme.ink.ignoresSafeArea())
+    }
+
+    /// The pushed page on one pane; with two, nothing is ever pushed.
+    private func path(_ layout: HubLayout) -> Binding<[HubPage]> {
+        Binding(get: { layout.twoPanes ? [] : nav.picks[tab].flatMap { $0.isSheet ? nil : [$0] } ?? [] },
+                set: { new in if !layout.twoPanes { nav.choose(new.last, in: tab) } })
+    }
+}
+
+/// What a page looks like, pushed or beside the list.
+struct PageView: View {
+    @ObservedObject var model: HubModel
+    @EnvironmentObject private var nav: HubNav
+    @Environment(\.hubLayout) private var layout
+    let page: HubPage
+
+    var body: some View {
+        switch page {
+        case .game(let id): GameDetailView(model: model, id: id)
+        case .day(let day): DayPane(model: model, day: day)
+        case .catalog(let id):
+            if let g = model.catalog.first(where: { $0.id == id }) { CatalogPane(model: model, game: g) }
+        case .shelf: titled("Your shelf") { EditShelfView(model: model, goDiscover: { nav.tab = .discover }) }
+        case .about: titled("About Game Shelf") { AboutView() }
+        }
+    }
+
+    /// Beside the list there's no navigation bar to carry the title.
+    @ViewBuilder private func titled(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        if layout.twoPanes {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).font(.system(size: 28, weight: .heavy)).padding(.horizontal, 20).padding(.top, 16)
+                content()
+            }
+            .frame(maxWidth: HubLayout.columnMax)
+        } else {
+            content()
+        }
+    }
+}
+
+/// A row that shows a page: the system's own link on a phone, a choice for the right pane on a wide screen.
+struct PageLink<Label: View>: View {
+    @EnvironmentObject private var nav: HubNav
+    @Environment(\.hubLayout) private var layout
+    @Environment(\.chosenPage) private var chosen
+    let page: HubPage
+    let tab: Tab
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        if layout.twoPanes {
+            Button { nav.choose(page, in: tab) } label: { label() }
+                .accessibilityAddTraits(chosen == page ? .isSelected : [])
+        } else {
+            NavigationLink(value: page, label: label)
+        }
+    }
+}
+
+/// Marks the chosen row.
+struct ChosenBorder: ViewModifier {
+    @Environment(\.chosenPage) private var chosen
+    let page: HubPage
+    var radius: CGFloat = 16
+    func body(content: Content) -> some View {
+        content.overlay {
+            if chosen == page { RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Theme.lavender, lineWidth: 2) }
+        }
+    }
+}
+
+extension View {
+    func chosenBorder(_ page: HubPage, radius: CGFloat = 16) -> some View { modifier(ChosenBorder(page: page, radius: radius)) }
+}
+
+/// Scrolls a tab's list: to the top when its tab is tapped again, and to the chosen row when a key moved the choice.
+struct ListScroll: ViewModifier {
+    @EnvironmentObject private var nav: HubNav
+    @Environment(\.chosenPage) private var chosen
+    let tab: Tab
+    let proxy: ScrollViewProxy
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: nav.toTop[tab]) { _, _ in withAnimation { proxy.scrollTo("top", anchor: .top) } }
+            .onChange(of: nav.keyMoves) { _, _ in
+                guard nav.tab == tab, let chosen else { return }
+                withAnimation { proxy.scrollTo(chosen.rowId) }
+            }
+    }
+}
+
+/// What this device is called in a sentence.
+enum Device {
+    @MainActor static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    @MainActor static var name: String { isPad ? "iPad" : "iPhone" }
+}

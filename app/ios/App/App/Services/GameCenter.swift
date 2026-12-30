@@ -70,13 +70,14 @@ final class GameCenter: ObservableObject {
         host.isModalInPresentation = true   // answered with a button, so the answer is remembered
         host.sheetPresentationController?.detents = [.medium()]
         nameCard = host
+        KeyCatcher.release()   // so Escape reaches the card
         Self.present(host)
     }
 
     /// "Keep it": close the card for good.
     func keepName() {
         Self.markNameAsked(SharedFolder.defaults)
-        nameCard?.dismiss(animated: true)
+        nameCard?.dismiss(animated: true) { KeyCatcher.wake() }
         nameCard = nil
     }
 
@@ -94,7 +95,7 @@ final class GameCenter: ObservableObject {
 
     private static let closer = Closer()
     private final class Closer: NSObject, GKGameCenterControllerDelegate {
-        func gameCenterViewControllerDidFinish(_ vc: GKGameCenterViewController) { vc.dismiss(animated: true) }
+        func gameCenterViewControllerDidFinish(_ vc: GKGameCenterViewController) { vc.dismiss(animated: true) { KeyCatcher.wake() } }
     }
 
     #if DEBUG
