@@ -1,6 +1,8 @@
 package com.runmast.quotle.ui
 
 import android.content.res.Configuration
+import android.os.Build
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -99,11 +101,15 @@ fun WideText(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(d.density, d.fontScale * GameLayout.TEXT), content = content)
 }
 
-/** What to call the thing in your hands. By the screen, not the window: a tablet in split screen is still a tablet. */
+/** What to call the thing in your hands. By the whole screen, not the window: a tablet in split screen is still a tablet. */
 @Composable
 fun deviceName(): String {
-    LocalConfiguration.current   // read again when it changes (a foldable opening)
-    return if (LocalContext.current.resources.configuration.smallestScreenWidthDp >= 600) "tablet" else "phone"
+    val window = LocalConfiguration.current   // also reads this again when it changes (a foldable opening)
+    val across = if (Build.VERSION.SDK_INT < 30) window.smallestScreenWidthDp.toFloat() else {
+        val screen = LocalContext.current.getSystemService(WindowManager::class.java).maximumWindowMetrics.bounds
+        minOf(screen.width(), screen.height()) / LocalDensity.current.density
+    }
+    return if (across >= 600) "tablet" else "phone"
 }
 
 /** True while a hardware keyboard with letters is attached and open. */
