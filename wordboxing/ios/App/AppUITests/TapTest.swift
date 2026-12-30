@@ -322,9 +322,9 @@ final class TapTest: XCTestCase {
         turn(.portrait)
         XCTAssertTrue(any("solve-throw").exists, "the knockout stays open through the turn")
         XCTAssertEqual(any("their-\(blank)").label, "P", "the letter in the blank is kept through the turn")
-        XCTAssertNotEqual(key("S").value as? String ?? "missed", "", "the jab is kept through the turn")
         snap("t07-knockout")
         tap(any("solve-cancel"), "knockout cancel, upright")
+        XCTAssertNotEqual(key("S").value as? String ?? "missed", "", "the jab is kept through the turn") // while the knockout is open every key is usable again
         snap("t08-fight")
         // Leave asks first; keep boxing. On an iPad the question is a small card: tapping outside it keeps boxing.
         tap(app.buttons["BackButton"], "leave")
