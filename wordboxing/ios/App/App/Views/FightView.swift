@@ -99,7 +99,7 @@ struct FightView: View {
     /// A key on a hardware keyboard: the same as tapping that key or button.
     private func pressed(_ key: KeyCatcher.Key) {
         switch HardwareKeys.fight(key, myTurn: snap.myTurn && footer == nil, solving: solving, full: full,
-                                  keyOff: { keyState($0) == .missed || keyState($0) == .off }) {
+                                  keyOff: { keyState($0) != .normal }) {
         case .jab(let c), .fill(let c): tapped(c)
         case .erase: deleteEntry()
         case .open: openKnockout()
