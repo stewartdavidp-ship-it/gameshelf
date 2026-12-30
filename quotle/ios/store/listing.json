@@ -1,0 +1,28 @@
+{
+  "app": "Quotle by GameShelf",
+  "bundleId": "com.runmast.quotle",
+  "version": "1.0.0",
+  "build": "6",
+  "subtitle": "Who said it? A daily quote",
+  "promotionalText": "One quote a day, the same for everyone. Name who said it in 4 tries, watch out for famous mix-ups, then read where the words really come from.",
+  "keywords": "quotes,who said it,daily puzzle,trivia,history,famous quotes,misattributed,authors,game shelf",
+  "description": "Quotle is a daily quote game from Game Shelf.\n\nEvery day there's one quote, the same for everyone. Your job is to name who said it, in 4 tries.\n\nHow it works\n• Tap Who Said It and pick from a list of people sorted by era. No typing.\n• Every miss is a clue: you see whether that person matches on gender, field (literature, science, politics…) and era. What you've learned stays on the What You Know card.\n• In Easy mode, each miss takes people who can't be the answer off the list, and you get a fact after 2 misses and a place after 3. Hard mode leaves you on your own.\n• Watch for popular mix-ups. Some quotes get pinned on the wrong person all the time. Guess one of them and you're told so, with a free clue, and it doesn't use a try.\n• Win to earn quills, then spend them on the first letter of the name or on narrowing it down to five people.\n\nAfter the game\n• Read the story behind the quote from quotle.info: where the words really come from, who they get wrongly credited to, and why.\n• Hold the quote to hear it read aloud.\n\nAlso in Quotle\n• A new quote every day, and earlier days to practice\n• Stats, streaks, and daily leaderboards and achievements in Game Center\n• An optional daily reminder, only if you haven't played yet\n• Share your result without giving away the answer\n• Haptics you can feel as you play, and a dark design that's easy on the eyes\n• No ads, no sign-up, nothing to buy\n\nQuotle is one of the daily games at Game Shelf (gameshelf.co).",
+  "supportUrl": "https://gameshelf.co/",
+  "marketingUrl": "https://gameshelf.co/quotle/",
+  "privacyPolicyUrl": "https://gameshelf.co/privacy/",
+  "copyright": "2026 runMast LLC",
+  "categories": { "primary": "GAMES", "secondary": ["GAMES_TRIVIA", "GAMES_WORD"] },
+  "price": "Free, all countries and regions, as Slate",
+  "privacy": "Quotle fetches two kinds of public files from quotle.info (runMast's own site, hosted on GitHub Pages): the daily schedule, https://quotle.info/data/game/feed.json, each time the app comes to the front, and the research record for a quote, https://quotle.info/data/quotes/<quote>.json, for the quote you're playing and the next six days' quotes, so they work offline. These are plain downloads: they carry no account, no identifier and no game results, and quotle.info sets no cookies. Like any web request they reach GitHub's servers with the phone's IP address and a standard iOS user agent. Nothing else leaves the phone, except: if the player signs in to Game Center (optional, offered after the first finished game), their daily tries and best streak go to Apple's Game Center leaderboards and their achievements to Game Center, linked to their Game Center account. Stats, streaks, quills and settings stay on the phone; results are saved for the Game Shelf app in a shared folder on the phone, not sent anywhere. Read-aloud uses the phone's own voice, and the reminder is a notification scheduled on the phone. Links to quotle.info and gameshelf.co open in Safari only when tapped. No analytics, no ads, no tracking.",
+  "reviewNotes": "No sign-in is needed. Each day has one quote; tap Who Said It, pick a person from the list (sorted by era) and tap Guess. You have 4 tries. A wrong guess shows whether that person matches the answer on gender, field and era. Guessing someone the quote is famously misattributed to shows \"Popular mix-up!\" and doesn't use a try. Holding a clue button (First letter, Down to five) spends quills, which you earn by winning. When the game ends, the results show the answer and the story behind the quote, downloaded from quotle.info, our own research site; without a connection a shorter note about the author shows instead. Game Center is optional: the app offers it only after the first finished game, and everything works without it. Holding the quote reads it aloud with the phone's voice. For a quick look, today's answer is shown on the results after you tap Give Up.",
+  "ageRatingNotes": "Every answer None / No, as Slate. The quotes are well-known lines from writers, leaders, scientists and artists; a few mention war or death in passing, as literature does, with nothing graphic.",
+  "contentRightsNotes": "Decision for David: the App Store asks whether the app shows third-party content. Quotle shows short quotations from public figures (most historical, some modern), each with its source; the research is runMast's own quotle.info. Suggested answer: yes, it contains third-party content, and we have the rights to use it (short quotations, attributed and sourced).",
+  "gameCenter": "3 leaderboards (quotle.daily.easy, quotle.daily.hard, quotle.streak) and 8 achievements, to add to version 1.0",
+  "screenshots": [
+    "appstore-1-guess.png",
+    "appstore-2-mixup.png",
+    "appstore-3-results.png",
+    "appstore-4-picker.png",
+    "appstore-5-stats.png"
+  ]
+}
