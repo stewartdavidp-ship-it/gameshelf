@@ -107,6 +107,15 @@ class TapTest {
 
     private fun node(tag: String): SemanticsNodeInteraction = compose.onNode(hasTestTag(tag), useUnmergedTree = true)
 
+    /** On a tablet the menus and buttons sit in the middle of the screen, not against one side. */
+    private fun centered(tag: String) {
+        waitFor("$tag to appear") { exists(tag) }
+        val screen = compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+        val b = node(tag).fetchSemanticsNode().boundsInRoot
+        assertEquals("$tag is in the middle of the screen", screen.center.x, b.center.x, screen.width * 0.02f)
+        assertTrue("$tag keeps to a reading width", b.width < screen.width * 0.85f)
+    }
+
     /** Taps a control and fails if nothing changed within 8 seconds. */
     private fun tap(tag: String, action: (SemanticsNodeInteraction) -> Unit = { it.performClick() }) {
         // A message that's about to fade would count as a change, so wait for it to go first.
@@ -218,8 +227,8 @@ class TapTest {
         launch()
         try {
             turn(portrait = true)
-            snap("t01-home")
-            tap("home-computer"); snap("t02-setup")
+            snap("t01-home"); centered("home-computer")
+            tap("home-computer"); snap("t02-setup"); centered("setup-start")
             tap("setup-start")
             typeWord("CRA")
             snap("t03-pick")
@@ -251,7 +260,7 @@ class TapTest {
             snap("t12-finish")
             turn(portrait = false)
             tap("finish-home")
-            snap("t13-home-side")
+            snap("t13-home-side"); centered("home-computer")
         } finally { letRotationGo() }
     }
 
@@ -277,7 +286,7 @@ class TapTest {
             if (exists("finish-home")) tap("finish-home")
             for (side in listOf("", "-side")) {
                 turn(portrait = side.isEmpty())
-                tap("menu"); snap("t25-menu$side")
+                tap("menu"); snap("t25-menu$side"); centered("menu-howto")
                 tap("menu-howto"); snap("t26-howto$side"); tap("back")
                 tap("menu-about"); snap("t27-about$side"); tap("back")
                 tap("back")

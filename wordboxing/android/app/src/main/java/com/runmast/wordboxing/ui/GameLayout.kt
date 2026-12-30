@@ -81,7 +81,7 @@ fun WithGameLayout(content: @Composable () -> Unit) {
 /** Keeps menus, forms and messages to a reading width in the middle of a wide screen. Nothing changes on a phone. */
 @Composable
 fun Modifier.readingWidth(max: Dp = GameLayout.READING_MAX): Modifier =
-    if (LocalGameLayout.current.wide) wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max).fillMaxWidth() else this
+    if (LocalGameLayout.current.wide) fillMaxWidth().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = max).fillMaxWidth() else this
 
 /** What to call what the player is holding. */
 @Composable
