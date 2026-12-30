@@ -16,12 +16,14 @@
 
         <!-- No screenOrientation here: MainActivity keeps phones upright and lets tablets (600dp and up across) turn,
              at runtime, by the screen's smallest width (docs/tablet-pattern.md). appCategory="game" stays. -->
+        <!-- configChanges: the match lives in the activity, so nothing here may restart it. keyboard and navigation are a
+             keyboard being connected or removed. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

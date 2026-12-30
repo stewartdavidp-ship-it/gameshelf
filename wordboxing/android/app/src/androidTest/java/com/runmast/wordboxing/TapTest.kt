@@ -399,7 +399,7 @@ class TapTest {
             val inst = InstrumentationRegistry.getInstrumentation()
             inst.setInTouchMode(true); Thread.sleep(500)
             keyboard.press('\n')
-            waitFor("the first Return after a touch to lock the word in", 6000) { !exists("pick-title") }
+            waitFor("the first Return after a touch to lock the word in", 6000) { exists("fight-banner") }
             waitMySwing()
             inst.setInTouchMode(true); Thread.sleep(500)
             keyboard.press('\n')
