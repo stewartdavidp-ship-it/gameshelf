@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-    <meta name="version" content="1.1.7">
+    <meta name="version" content="1.1.8">
     <meta name="gs-app-id" content="parity">
     <title>Parity - Daily Puzzle</title>
     <meta name="description" content="Nine tiles, three rules. Odd tiles slide sideways, even tiles move up and down, and partners that sum to 10 trade places. A new board every day.">
@@ -223,6 +223,55 @@
   .more-games a{display:block; padding:10px 12px; border:1px solid var(--rule); border-radius:3px; background:var(--paper);
     color:var(--ink); text-decoration:none; font-weight:600; font-size:14px}
   .more-games a small{display:block; font-weight:400; font-size:11.5px; color:var(--ink-2); margin-top:2px}
+
+  /* The arrow keys' place on the board: inside the tile, since the stage clips anything outside it. After .legal, so a
+     dashed square still shows it. */
+  .tile:focus-visible{outline:4px solid var(--focus); outline-offset:-4px}
+
+  /* ---- tablets (docs/tablet-pattern.md) ----
+     The same rules as the iPhone and Android apps, from 768px across: one centered column with the board grown to a top
+     size of 680px; sideways, the board on the left and the numbers, message and buttons on the right. Narrower than
+     768 (split screen) is the phone layout, unchanged. */
+  @media (min-width: 768px){
+    .app{max-width:708px; gap:16px; padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+    .brand{font-size:26px}
+    .mode{font-size:12px; padding:3px 8px; vertical-align:4px}
+    .icon{width:46px; height:46px}
+    .stat{padding:11px 16px}
+    .stat dt{font-size:11px; letter-spacing:.06em; white-space:nowrap}
+    .stat dd{font-size:28px}
+    .stat dd small{font-size:15px}
+    .board{width:min(100%, 100cqh, 680px)}
+    .tile{border-radius:6px; gap:6px}
+    .tile .digit{font-size:min(14cqw,14cqh,92px)}
+    .tile .axis{font-size:18px}
+    .msg{font-size:15px}
+    .msg.win{font-size:16px}
+    .dock{gap:10px}
+    .dock button{font-size:14px; min-height:66px}
+    .dock button b{font-size:20px}
+    .speedbar{padding:12px 14px}
+    .speedbar span{font-size:12px}
+    .speedbar button{font-size:14px; padding:12px 16px}
+    /* The menu: a card in the middle of the screen, at a reading width. */
+    .sheet{left:50%; right:auto; top:50%; bottom:auto; transform:translate(-50%,-50%); width:560px; box-sizing:border-box;
+           max-height:86%; border:1px solid var(--rule); border-radius:14px; padding-bottom:22px}
+    .sheet-top{min-height:36px}
+    .grip{visibility:hidden}
+  }
+  @media (min-width: 1024px) and (orientation: landscape){
+    .app{max-width:1196px; display:grid; gap:0; column-gap:40px;
+         grid-template-columns:minmax(0,1fr) clamp(340px,34vw,440px);
+         grid-template-rows:auto minmax(0,1fr) auto auto auto auto auto minmax(0,1fr)}
+    .bar{grid-column:1 / -1; padding-bottom:16px}
+    .stage{grid-column:1; grid-row:2 / -1}
+    .stats,.msg,.result,.speedbar,.dock{grid-column:2}
+    .stats{grid-row:3; margin-bottom:18px}
+    .msg{grid-row:4; margin-bottom:18px}
+    .result{grid-row:5}
+    .speedbar{grid-row:6; margin-bottom:12px}
+    .dock{grid-row:7}
+  }
 </style>
     <!-- Visit counter without cookies (GoatCounter). See /privacy -->
     <script data-goatcounter="https://gameshelf.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -902,7 +951,30 @@
   document.getElementById("btn-x").addEventListener("click", closeSheet);
   document.getElementById("btn-daily").addEventListener("click", newDaily);
   document.getElementById("btn-new").addEventListener("click", newFree);
-  document.addEventListener("keydown", function(e){ if(e.key==="Escape") closeSheet(); });
+
+  // ---- a hardware keyboard: arrows move around the board, Return or Space picks a
+  // tile up or swaps it (the tile is a button, so the browser does that), Z undoes.
+  // The same keys as the iPhone and Android apps.
+  var ARROWS={ArrowLeft:[0,-1], ArrowRight:[0,1], ArrowUp:[-1,0], ArrowDown:[1,0]};
+  var keyAt=null;   // where the arrows last were, kept while a button has the focus
+  function keyMove(rows, cols){
+    var at=tiles.indexOf(document.activeElement);
+    if(at<0){ at = keyAt!==null ? keyAt : (sel!==null ? sel : 4); }   // the first arrow shows the place, and moves nothing
+    else {
+      var r=((at/3)|0)+rows, c=at%3+cols;
+      if(r>=0 && r<3 && c>=0 && c<3) at=r*3+c;
+    }
+    keyAt=at; tiles[at].focus();
+  }
+  document.addEventListener("keydown", function(e){
+    if(e.key==="Escape"){ closeSheet(); return; }
+    if(!sheet.hidden || e.altKey) return;
+    if((e.key==="z"||e.key==="Z") && !e.shiftKey){
+      e.preventDefault(); btnUndo.click(); return;   // Z, or Command/Control and Z; a disabled button ignores it
+    }
+    if(e.ctrlKey || e.metaKey || e.shiftKey || !ARROWS[e.key]) return;
+    e.preventDefault(); keyMove(ARROWS[e.key][0], ARROWS[e.key][1]);
+  });
   slider.addEventListener("input", function(){ target=+slider.value; depthOut.value=target+" moves"; save.target=target; });
   slider.addEventListener("change", persist);
 

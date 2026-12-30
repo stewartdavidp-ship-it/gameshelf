@@ -72,43 +72,87 @@ object DebugSwitches { var broken: String? = null }
 @Composable
 fun GameScreen(model: GameModel, onMenu: () -> Unit) {
     ParityBackground(Modifier.testTag("game")) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp).padding(bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Header(model, onMenu)
+        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding(), contentAlignment = Alignment.TopCenter) {
+            val layout = GameLayout(maxWidth, maxHeight)
+            // Turning swaps the two layouts: a tile under a finger, or a held "Show me", is let go.
+            LaunchedEffect(layout.sideBySide) { model.letGo() }
             val g = model.game
-            if (g == null) {
-                Spacer(Modifier.weight(1f))
-                CircularProgressIndicator(color = PColors.ok, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Text(model.message.text, style = label(13.sp), color = PColors.muted, modifier = Modifier.align(Alignment.CenterHorizontally))
-                Spacer(Modifier.weight(1f))
-                return@Column
-            }
-            if (!g.kind.isDaily && !g.kind.isLesson) TodayButton(model)
-            val l = model.lesson
-            if (l != null) LessonHeader(l, (g.kind as Kind.Lesson).n) else Hero(g, model.moveTick)
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Board(model, g) }
-            Text(model.message.text, style = label(12.5.sp), textAlign = TextAlign.Center,
-                color = when (model.message.tone) { GameModel.Message.Tone.good -> PColors.ok; GameModel.Message.Tone.warn -> PColors.accent; else -> PColors.muted },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp).testTag("message"))
-            when {
-                model.inLesson -> BigButton("Show me where", Modifier.testTag("hint")) { model.hint() }
-                g.over -> BigRow {
-                    BigButton("Result", Modifier.weight(1f).testTag("see-results"), primary = true) { model.showFinish = true }
-                    BigButton("New board", Modifier.weight(1f).testTag("next-board")) { model.nextBoard() }
+            if (g != null && layout.sideBySide) {
+                // Sideways on a tablet: the board on the left, everything else in a panel on the right.
+                Column(Modifier.width(layout.columnWidth).fillMaxHeight().padding(bottom = 8.dp)) {
+                    Header(model, layout, onMenu)
+                    Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(GameLayout.GUTTER), verticalAlignment = Alignment.CenterVertically) {
+                        SizedBoard(model, g, layout, Modifier.width(layout.board).fillMaxHeight())
+                        Column(Modifier.width(layout.panel), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                            Goal(model, g, layout); MessageLine(model, layout); Controls(model, g, layout)
+                        }
+                    }
                 }
-                else -> { PathPanel(model, g); Dock(model) }
+                return@BoxWithConstraints
+            }
+            // One column: the phone layout, or on a tablet held upright the same column grown to a top size.
+            Column((if (layout.wide) Modifier.width(layout.columnWidth) else Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+                .fillMaxHeight().padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(if (layout.wide) 16.dp else 12.dp)) {
+                Header(model, layout, onMenu)
+                if (g == null) {
+                    Spacer(Modifier.weight(1f))
+                    CircularProgressIndicator(color = PColors.ok, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Text(model.message.text, style = label(13.sp), color = PColors.muted, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    Spacer(Modifier.weight(1f))
+                    return@Column
+                }
+                Goal(model, g, layout)
+                if (layout.wide) SizedBoard(model, g, layout, Modifier.weight(1f).fillMaxWidth())
+                else Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { Board(model, g, layout) }
+                MessageLine(model, layout)
+                Controls(model, g, layout)
             }
         }
     }
 }
 
+/** The board at its tablet size, in the middle of the room it is given, smaller if the room is. */
 @Composable
-private fun Header(model: GameModel, onMenu: () -> Unit) {
+private fun SizedBoard(model: GameModel, g: Game, layout: GameLayout, modifier: Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        Box(Modifier.size(minOf(maxWidth, maxHeight, layout.board))) { Board(model, g, layout) }
+    }
+}
+
+/** What to reach: today's button (on practice and free boards) and the number, or the lesson. */
+@Composable
+private fun Goal(model: GameModel, g: Game, layout: GameLayout) {
+    if (!g.kind.isDaily && !g.kind.isLesson) TodayButton(model)
+    val l = model.lesson
+    if (l != null) LessonHeader(l, (g.kind as Kind.Lesson).n, layout) else Hero(g, layout)
+}
+
+@Composable
+private fun MessageLine(model: GameModel, layout: GameLayout) {
+    Text(model.message.text, style = label((12.5f * layout.textScale).sp), textAlign = TextAlign.Center,
+        color = when (model.message.tone) { GameModel.Message.Tone.good -> PColors.ok; GameModel.Message.Tone.warn -> PColors.accent; else -> PColors.muted },
+        modifier = Modifier.fillMaxWidth().heightIn(min = 36.dp * layout.textScale).testTag("message"))
+}
+
+@Composable
+private fun Controls(model: GameModel, g: Game, layout: GameLayout) {
+    when {
+        model.inLesson -> BigButton("Show me where", Modifier.testTag("hint")) { model.hint() }
+        g.over -> BigRow {
+            BigButton("Result", Modifier.weight(1f).testTag("see-results"), primary = true) { model.showFinish = true }
+            BigButton("New board", Modifier.weight(1f).testTag("next-board")) { model.nextBoard() }
+        }
+        else -> { PathPanel(model, g, layout.wide); Dock(model) }
+    }
+}
+
+@Composable
+private fun Header(model: GameModel, layout: GameLayout, onMenu: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Parity", style = numeral(28.sp), color = PColors.ink)
+        Text("Parity", style = numeral((28 * layout.textScale).sp), color = PColors.ink)
         val g = model.game
         if (g != null && !g.kind.isLesson) {
-            Text(chip(model, g), style = label(11.sp), letterSpacing = 1.2.sp, color = PColors.accent, maxLines = 1,
+            Text(chip(model, g), style = label((11 * layout.textScale).sp), letterSpacing = 1.2.sp, color = PColors.accent, maxLines = 1,
                 modifier = Modifier.border(1.dp, PColors.accent, RoundedCornerShape(6.dp)).padding(horizontal = 7.dp, vertical = 3.dp).testTag("chip"))
         }
         Spacer(Modifier.weight(1f))
@@ -158,19 +202,19 @@ private fun TodayButton(model: GameModel) {
 }
 
 @Composable
-private fun Hero(g: Game, tick: Int) {
+private fun Hero(g: Game, layout: GameLayout) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(if (g.over) "0" else "${g.distance}", style = numeral(62.sp), color = if (g.over) PColors.ok else PColors.ink,
+            Text(if (g.over) "0" else "${g.distance}", style = numeral((62 * layout.textScale).sp), color = if (g.over) PColors.ok else PColors.ink,
                 modifier = Modifier.semantics { contentDescription = "${g.distance} moves from home" }.testTag("distance"))
             Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(if (g.over) (if (g.shown) "home, shown" else "home!") else "moves from home", fontSize = 15.sp, color = PColors.muted)
+                Text(if (g.over) (if (g.shown) "home, shown" else "home!") else "moves from home", fontSize = (15 * layout.textScale).sp, color = PColors.muted)
                 Text(buildAnnotatedString {
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${g.moves}") }; append(" made · par ")
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${g.par}") }; append(" · best yet ")
                     withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append("${g.best}") }
                     if (g.adrift > 0) append(" · ${g.adrift} adrift")
-                }, fontSize = 14.sp, color = PColors.ink.copy(alpha = 0.85f))
+                }, fontSize = (14 * layout.textScale).sp, color = PColors.ink.copy(alpha = 0.85f))
             }
         }
         val f = if (g.par == 0) 1f else (g.par - g.distance).coerceAtLeast(0).toFloat() / g.par
@@ -183,15 +227,15 @@ private fun Hero(g: Game, tick: Int) {
 }
 
 @Composable
-private fun LessonHeader(l: Lessons.Lesson, n: Int) {
+private fun LessonHeader(l: Lessons.Lesson, n: Int, layout: GameLayout) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Lessons.all.indices.forEach { i ->
                 Box(Modifier.height(8.dp).width(if (i == n) 22.dp else 8.dp).clip(CircleShape).background(if (i == n) PColors.ink else PColors.line))
             }
         }
-        Text(l.title, style = numeral(28.sp), color = PColors.ink, modifier = Modifier.testTag("lesson-title"))
-        Text(l.text, fontSize = 16.sp, color = PColors.muted)
+        Text(l.title, style = numeral((28 * layout.textScale).sp), color = PColors.ink, modifier = Modifier.testTag("lesson-title"))
+        Text(l.text, fontSize = (16 * layout.textScale).sp, color = PColors.muted)
     }
 }
 
@@ -199,10 +243,10 @@ private fun LessonHeader(l: Lessons.Lesson, n: Int) {
 
 /** The 3 × 3 board. Drag a tile to where it can go (the squares it can take light up), or tap it and then tap one. */
 @Composable
-private fun Board(model: GameModel, g: Game) {
+private fun Board(model: GameModel, g: Game, layout: GameLayout) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(1f, matchHeightConstraintsFirst = true)) {
         val side = minOf(maxWidth, maxHeight)
-        val pad = 10.dp; val gap = 10.dp
+        val pad = layout.tileGap; val gap = layout.tileGap; val corner = RoundedCornerShape(layout.boardCorner)
         val cell = (side - pad * 2 - gap * 2) / 3
         val density = LocalDensity.current
         val cellPx = with(density) { cell.toPx() }; val padPx = with(density) { pad.toPx() }; val gapPx = with(density) { gap.toPx() }
@@ -212,7 +256,7 @@ private fun Board(model: GameModel, g: Game) {
             val r = Math.floorDiv((p.y - padPx + gapPx / 2).toInt(), (cellPx + gapPx).toInt())
             return if (c in 0..2 && r in 0..2) r * 3 + c else null
         }
-        Box(Modifier.size(side).clip(RoundedCornerShape(26.dp)).background(PColors.boardBg).border(1.dp, PColors.line, RoundedCornerShape(26.dp))
+        Box(Modifier.size(side).clip(corner).background(PColors.boardBg).border(1.dp, PColors.line, corner)
             .semantics { contentDescription = "Board" }.testTag("board")) {
             for (sq in 0 until 9) Box(Modifier.offset { origin(sq) }.size(cell).clip(RoundedCornerShape(cell * 0.2f)).background(Color.Black.copy(alpha = 0.22f)))
             val active = model.dragging ?: model.selected
@@ -253,7 +297,7 @@ private fun Board(model: GameModel, g: Game) {
                         }
                         .testTag("tile-$v")) {
                         Tile(v, cell, home = Parity.goal[sq] == v, lifted = lifted, picked = model.selected == sq, target = sq in targets,
-                            hover = model.hover == sq, hint = sq in model.hintSquares, lit = g.over && model.cascade >= v)
+                            hover = model.hover == sq, hint = sq in model.hintSquares, lit = g.over && model.cascade >= v, cursor = model.cursor == sq)
                     }
                 }
             }
@@ -263,9 +307,10 @@ private fun Board(model: GameModel, g: Game) {
 
 /** One tile: a weighted piece with a base under it, its pair's color, and grooves that show which way it moves. */
 @Composable
-private fun Tile(value: Int, size: Dp, home: Boolean, lifted: Boolean, picked: Boolean, target: Boolean, hover: Boolean, hint: Boolean, lit: Boolean) {
+private fun Tile(value: Int, size: Dp, home: Boolean, lifted: Boolean, picked: Boolean, target: Boolean, hover: Boolean, hint: Boolean, lit: Boolean, cursor: Boolean) {
     val color = PColors.pair(value)
     val r = size * 0.2f
+    val k = if (size > 130.dp) size / 110.dp else 1f   // a tablet's tile: its fine lines grow with it
     val shape = RoundedCornerShape(r)
     val scale by animateFloatAsState(if (lifted) 1.1f else if (picked) 1.04f else 1f, spring(dampingRatio = 0.7f), label = "lift")
     val top by animateColorAsState(if (lit) PColors.okDeep else PColors.tileTop, label = "lit")
@@ -282,16 +327,16 @@ private fun Tile(value: Int, size: Dp, home: Boolean, lifted: Boolean, picked: B
                 val w = this.size.width - inset * 2; val h = this.size.height - inset * 2
                 for (i in 0 until 5) {
                     val f = (i + 0.5f) / 5
-                    if (value % 2 == 1) drawLine(color.copy(alpha = 0.2f), Offset(inset, inset + h * f), Offset(inset + w, inset + h * f), 2.dp.toPx())
-                    else drawLine(color.copy(alpha = 0.2f), Offset(inset + w * f, inset), Offset(inset + w * f, inset + h), 2.dp.toPx())
+                    if (value % 2 == 1) drawLine(color.copy(alpha = 0.2f), Offset(inset, inset + h * f), Offset(inset + w, inset + h * f), 2.dp.toPx() * k)
+                    else drawLine(color.copy(alpha = 0.2f), Offset(inset + w * f, inset), Offset(inset + w * f, inset + h), 2.dp.toPx() * k)
                 }
                 val bw = this.size.width * 0.62f
-                drawRoundRect(color.copy(alpha = 0.9f), Offset((this.size.width - bw) / 2, this.size.height * 0.92f - 4.dp.toPx()),
-                    Size(bw, 4.dp.toPx()), CornerRadius(2.dp.toPx()))
+                drawRoundRect(color.copy(alpha = 0.9f), Offset((this.size.width - bw) / 2, this.size.height * 0.92f - 4.dp.toPx() * k),
+                    Size(bw, 4.dp.toPx() * k), CornerRadius(2.dp.toPx() * k))
                 if (home) {
-                    val c = Offset(this.size.width * 0.9f - 4.5.dp.toPx(), this.size.height * 0.1f + 4.5.dp.toPx())
-                    drawCircle(PColors.ok.copy(alpha = 0.35f), 8.dp.toPx(), c)
-                    drawCircle(PColors.ok, 4.5.dp.toPx(), c)
+                    val c = Offset(this.size.width * 0.9f - 4.5.dp.toPx() * k, this.size.height * 0.1f + 4.5.dp.toPx() * k)
+                    drawCircle(PColors.ok.copy(alpha = 0.35f), 8.dp.toPx() * k, c)
+                    drawCircle(PColors.ok, 4.5.dp.toPx() * k, c)
                 }
             }, contentAlignment = Alignment.Center) {
             Text("$value", style = numeral((size.value * 0.52f).sp), color = if (lit) PColors.ink else color)
@@ -299,8 +344,10 @@ private fun Tile(value: Int, size: Dp, home: Boolean, lifted: Boolean, picked: B
         if (target || picked || hint) {
             val c = if (hint) PColors.accent else if (picked) color else PColors.ok
             Box(Modifier.matchParentSize().scale(ring).clip(shape).background(c.copy(alpha = if (hover) 0.22f else 0.08f))
-                .border(if (hover) 5.dp else 3.dp, c, shape))
+                .border((if (hover) 5.dp else 3.dp) * k, c, shape))
         }
+        // Where the arrow keys are: a white ring just inside the tile, so it reads on a picked or lit one too.
+        if (cursor) Box(Modifier.matchParentSize().padding(5.dp * k).border(3.dp * k, PColors.ink, RoundedCornerShape(r * 0.8f)))
     }
 }
 
@@ -308,11 +355,12 @@ private fun Tile(value: Int, size: Dp, home: Boolean, lifted: Boolean, picked: B
 
 /** Your path home: drag along it to go back (undo) and forward again (redo); the dot marks your best. */
 @Composable
-private fun PathPanel(model: GameModel, g: Game) {
+private fun PathPanel(model: GameModel, g: Game, wide: Boolean) {
+    val small = if (wide) 14.5.sp else 12.sp
     Column(Modifier.fillMaxWidth().panel().padding(horizontal = 10.dp, vertical = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Your path · drag back to undo", fontSize = 12.sp, color = PColors.muted, modifier = Modifier.weight(1f))
-            Text("◎ Best", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PColors.ok,
+            Text("Your path · drag back to undo", fontSize = small, color = PColors.muted, modifier = Modifier.weight(1f))
+            Text("◎ Best", fontSize = small, fontWeight = FontWeight.SemiBold, color = PColors.ok,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable { model.backToBest() }.padding(horizontal = 8.dp, vertical = 6.dp).testTag("path-best"))
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -324,7 +372,7 @@ private fun PathPanel(model: GameModel, g: Game) {
                 val span = pathSpan(game.dists, game.par)
                 model.stepTo((x / maxOf(width, 1) * span).roundToInt().coerceIn(0, game.lineLength))
             }
-            PathChart(g.dists, g.moves, g.par, Modifier.weight(1f).height(54.dp)
+            PathChart(g.dists, g.moves, g.par, Modifier.weight(1f).height(if (wide) 80.dp else 54.dp)
                 .pointerInput(Unit) { width = size.width; detectTapGestures { scrub(it.x) } }
                 .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> change.consume(); scrub(change.position.x) } }
                 .semantics {
