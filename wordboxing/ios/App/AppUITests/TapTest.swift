@@ -187,6 +187,7 @@ final class TapTest: XCTestCase {
         tap(any("level-contender"), "level contender")
         tap(any("level-rookie"), "level rookie")
         tap(any("mode-advanced"), "mode advanced")
+        tap(any("mode-beginner"), "mode beginner")
         tap(any("setup-start"), "ding ding")
         snap("02-pick")
         pick("CRANE", die: true)
