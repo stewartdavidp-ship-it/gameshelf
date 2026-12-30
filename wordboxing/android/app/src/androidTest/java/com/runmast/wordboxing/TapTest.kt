@@ -3,7 +3,10 @@ package com.runmast.wordboxing
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.view.KeyEvent
 import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
@@ -309,6 +312,93 @@ class TapTest {
             snap("t31-narrow-fight")
             tap("key-S")
         } finally { letRotationGo() }
+    }
+
+    /**
+     * A real keyboard to Android: a USB one made by the system's `uinput` tool, so the device's configuration changes the
+     * way it does when someone connects or removes one. Closing it is pulling it out.
+     */
+    private class PluggedKeyboard : AutoCloseable {
+        private val ends = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommandRw("uinput -")
+        private val out = ParcelFileDescriptor.AutoCloseOutputStream(ends[1])
+        private val codes = mapOf('Q' to 16, 'W' to 17, 'E' to 18, 'R' to 19, 'T' to 20, 'Y' to 21, 'U' to 22, 'I' to 23, 'O' to 24, 'P' to 25,
+            'A' to 30, 'S' to 31, 'D' to 32, 'F' to 33, 'G' to 34, 'H' to 35, 'J' to 36, 'K' to 37, 'L' to 38,
+            'Z' to 44, 'X' to 45, 'C' to 46, 'V' to 47, 'B' to 48, 'N' to 49, 'M' to 50, '\n' to 28)
+
+        init {
+            // 100 = the kinds of event it sends (1: keys); 101 = its keys: letters, Return, Delete, space, Escape, the arrows, OK.
+            val keys = codes.values + listOf(1, 14, 57, 103, 105, 106, 108, 353)
+            send("""{"id":1,"command":"register","name":"Word Boxing test keyboard","vid":6353,"pid":11538,"bus":"usb",
+                "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}""")
+        }
+
+        private fun send(json: String) { out.write((json + "\n").toByteArray()); out.flush() }
+        fun press(c: Char) { val k = codes.getValue(c); send("""{"id":1,"command":"inject","events":[1,$k,1,0,0,0,1,$k,0,0,0,0]}""") }
+        override fun close() { out.close(); ends[0].close() }
+    }
+
+    private fun keyboardAttached(): Boolean {
+        var kind = 0
+        scenario.onActivity { kind = it.resources.configuration.keyboard }
+        return kind == Configuration.KEYBOARD_QWERTY
+    }
+
+    private fun plugIn(): PluggedKeyboard {
+        val k = PluggedKeyboard()
+        waitFor("Android to see the keyboard") { keyboardAttached() }
+        Thread.sleep(1000); compose.waitForIdle()
+        return k
+    }
+
+    private fun PluggedKeyboard.pullOut() {
+        close()
+        waitFor("Android to see the keyboard go") { !keyboardAttached() }
+        Thread.sleep(1000); compose.waitForIdle()
+    }
+
+    /** Connecting or removing a keyboard mid-match keeps the match and what's typed. */
+    @Test fun keyboardPluggedInMidMatchKeepsIt() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch()
+        assertTrue("no keyboard to begin with, so connecting one is a change", !keyboardAttached())
+        tap("home-computer"); tap("setup-start")
+        typeWord("CRA")
+        val picking = plugIn()
+        assertTrue("connecting a keyboard keeps the match", exists("pick-title"))
+        assertEquals("connecting a keyboard keeps the letters", "CRA", (0..2).joinToString("") { desc("pick-$it") })
+        picking.press('N'); picking.press('E')
+        waitFor("the keyboard to type N and E") { (0 until 5).joinToString("") { desc("pick-$it") } == "CRANE" }
+        snap("t50-keyboard-plugged-in")
+        picking.pullOut()
+        assertTrue("removing the keyboard keeps the match", exists("pick-title"))
+        assertEquals("removing the keyboard keeps the letters", "CRANE", (0 until 5).joinToString("") { desc("pick-$it") })
+        tap("pick-submit"); waitMySwing()
+        tap("key-S"); waitMySwing()
+        val fighting = plugIn()
+        assertTrue("connecting a keyboard keeps the fight", exists("fight-banner"))
+        assertTrue("and the jabs", desc("key-S") != "S")
+        fighting.pullOut()
+        assertTrue("removing the keyboard keeps the fight", exists("fight-banner"))
+        assertTrue("and the jabs", desc("key-S") != "S")
+    }
+
+    /** Tap the letters, then press Return on the keyboard: the first press counts. */
+    @Test fun returnWorksRightAfterATouch() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch()
+        tap("home-computer"); tap("setup-start")
+        typeWord("CRANE")
+        val keyboard = plugIn()
+        try {
+            val inst = InstrumentationRegistry.getInstrumentation()
+            inst.setInTouchMode(true); Thread.sleep(500)
+            keyboard.press('\n')
+            waitFor("the first Return after a touch to lock the word in", 6000) { !exists("pick-title") }
+            waitMySwing()
+            inst.setInTouchMode(true); Thread.sleep(500)
+            keyboard.press('\n')
+            waitFor("the first Return after a touch to open the knockout", 6000) { exists("solve-throw") }
+        } finally { keyboard.pullOut(); InstrumentationRegistry.getInstrumentation().setInTouchMode(true) }
     }
 
     /** A hardware keyboard (a tablet's, mostly, but any phone can have one): letters type, Delete erases, Enter submits. */
