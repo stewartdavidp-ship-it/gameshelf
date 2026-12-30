@@ -3,6 +3,8 @@ package com.runmast.gameshelf
 import android.Manifest
 import android.content.ClipboardManager
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -13,20 +15,24 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -50,12 +56,31 @@ class MainActivity : ComponentActivity() {
      * Debug builds only (release builds ignore them), for the tap test and screenshots, like the iPhone app's launch switches:
      * gsReset (start fresh), gsFixtures (made-up results from the five games), gsDay=2026-12-09 (pretend today is that day),
      * gsNoGames (no Play Games), gsNoOpen (Play shows what it would open), gsOffline (no live catalog), gsBreak=paste (the
-     * Paste button does nothing, so the tap test can prove it catches a broken control), gsPaste=<text> (what Paste reads).
+     * Paste button does nothing, so the tap test can prove it catches a broken control), gsPaste=<text> (what Paste reads),
+     * gsNarrow=507 (draw the app in a column that many dp wide, as split screen at half a tablet does: the emulator can't
+     * split its screen from a test).
      */
     private fun flag(name: String) = BuildConfig.DEBUG && intent.getBooleanExtra(name, false)
     private var debugPaste: String? = null
 
+    /**
+     * Phones stay upright; tablets (smallest width 600dp and up) turn every way and fill the screen. Decided at runtime,
+     * not in the manifest, so a foldable switches as it opens and closes (Slate's MainActivity). Android 16 honours this for
+     * a game (appCategory="game").
+     */
+    private fun pickOrientation(config: Configuration = resources.configuration) {
+        val want = if (config.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                   else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        pickOrientation(newConfig)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        pickOrientation()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val settings = ShelfSettings(this)
@@ -69,7 +94,14 @@ class MainActivity : ComponentActivity() {
         model = HubModel(this, settings, Haptics(this) { settings.hapticsOn }, PlayGames(this, flag("gsNoGames")), lifecycleScope)
         model.loadCatalog()
         val version = packageManager.getPackageInfo(packageName, 0)
-        setContent { ShelfTheme { App(version.versionName ?: "?", version.longVersionCode.toString()) } }
+        val narrow = if (BuildConfig.DEBUG) intent.getStringExtra("gsNarrow")?.toIntOrNull() ?: 0 else 0
+        setContent { ShelfTheme {
+            Box(Modifier.fillMaxSize().background(if (narrow > 0) Color.Black else Palette.ink), contentAlignment = Alignment.Center) {
+                BoxWithConstraints(if (narrow > 0) Modifier.width(narrow.dp).fillMaxHeight() else Modifier.fillMaxSize()) {
+                    CompositionLocalProvider(LocalLayout provides HubLayout(maxWidth)) { App(version.versionName ?: "?", version.longVersionCode.toString()) }
+                }
+            }
+        } }
         if (savedInstanceState == null) receive(intent)
     }
 
@@ -104,12 +136,55 @@ class MainActivity : ComponentActivity() {
         return cm.primaryClip?.takeIf { it.itemCount > 0 }?.let { clip -> (0 until clip.itemCount).joinToString("\n") { clip.getItemAt(it).coerceToText(this).toString() } }
     }
 
-    private enum class Tab(val label: String, val icon: String) { Today("Today", "☀"), History("History", "▦"), Discover("Discover", "✦"), More("More", "⋯") }
+    private val nav = HubNav()
+    /** What a key means on the screen in front, set as it's drawn. */
+    private var onKey: (HubKey) -> Unit = {}
+    /** Keys taken here, so letting go of one doesn't reach the screen either. */
+    private val held = mutableSetOf<Int>()
 
-    private sealed interface Page {
-        data class Game(val id: String) : Page
-        data object EditShelf : Page
-        data object About : Page
+    /**
+     * A hardware keyboard (a tablet's, mostly), as on the iPad: the arrows move through the list, Enter opens, Escape goes
+     * back, Ctrl and 1 to 4 are the tabs. Taken here, before Compose, so the arrows move the choice and not Compose's own
+     * focus. Tab stays Compose's: it walks every control, buttons too, and Enter then presses the one it's on. Dialogs and
+     * sheets have their own windows, so none of this reaches past one that's open.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_UP && held.remove(event.keyCode)) return true
+        if (!::model.isInitialized || event.action != KeyEvent.ACTION_DOWN || !press(event)) return super.dispatchKeyEvent(event)
+        held += event.keyCode
+        return true
+    }
+
+    private fun press(event: KeyEvent): Boolean {
+        if (event.isAltPressed || event.isMetaPressed) return false
+        if (event.isCtrlPressed) {
+            val t = Tab.entries.getOrNull(event.keyCode - KeyEvent.KEYCODE_1) ?: return false
+            if (nav.typing) nav.stopTyping += 1
+            nav.tab = t
+            return true
+        }
+        val key = when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_UP -> HubKey.Up
+            KeyEvent.KEYCODE_DPAD_DOWN -> HubKey.Down
+            KeyEvent.KEYCODE_DPAD_LEFT -> HubKey.Left
+            KeyEvent.KEYCODE_DPAD_RIGHT -> HubKey.Right
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> HubKey.Enter
+            KeyEvent.KEYCODE_ESCAPE -> HubKey.Escape
+            KeyEvent.KEYCODE_TAB -> { nav.tabbing = true; return false }
+            else -> return false
+        }
+        if (nav.typing) {
+            // In the search box, Down, Enter and Escape go back to the list; everything else is typing.
+            if (key != HubKey.Down && key != HubKey.Enter && key != HubKey.Escape) return false
+            nav.stopTyping += 1
+            nav.tabbing = false
+            if (key == HubKey.Down) onKey(key)
+            return true
+        }
+        if (key == HubKey.Enter && nav.tabbing) return false
+        nav.tabbing = false
+        onKey(key)
+        return true
     }
 
     @OptIn(ExperimentalMaterial3Api::class)
@@ -117,18 +192,30 @@ class MainActivity : ComponentActivity() {
     private fun App(version: String, build: String) {
         val settings = model.settings
         val scope = rememberCoroutineScope()
-        var tab by remember { mutableStateOf(Tab.Today) }
-        var stack by remember { mutableStateOf(listOf<Page>()) }
-        var day by remember { mutableStateOf<DayKey?>(null) }
-        var catalogGame by remember { mutableStateOf<CatalogGame?>(null) }
+        val layout = LocalLayout.current
+        val two = layout.twoPanes
+        val search = rememberSaveable(saver = CatalogSearch.Saver) { CatalogSearch() }
         var reminderOn by remember { mutableStateOf(settings.reminderOn) }
         var hapticsOn by remember { mutableStateOf(settings.hapticsOn) }
         var pickTime by remember { mutableStateOf(false) }
         var confirmReset by remember { mutableStateOf(false) }
         val scrolls = Tab.entries.associateWith { rememberScrollState() }
         val discoverList = rememberLazyListState()
-        fun push(p: Page) { stack = stack + p }
-        fun pop() { stack = stack.dropLast(1) }
+        val tab = nav.tab
+        // The list's rows, for the arrow keys, and what the right pane shows until something is chosen.
+        val items: List<HubPage> = when (tab) {
+            Tab.Today -> model.shelf.map { HubPage.Game(it) }
+            Tab.History -> historyGames(model).map { HubPage.Game(it) }
+            Tab.Discover -> search.shown(model).map { HubPage.Catalog(it.id) }
+            Tab.More -> listOf(HubPage.EditShelf, HubPage.About)
+        }
+        val fallback = if (tab == Tab.History) HubPage.Day(lastPlayed(model)) else items.firstOrNull()
+        val chosen = nav.marked(fallback, two)
+        /** The page over the list, on one pane. */
+        val over = if (two) null else nav.picks[tab]
+        SideEffect { onKey = { key -> nav.press(key, items, fallback, two, model.today)?.let(model::open) } }
+        fun push(p: HubPage) = nav.choose(p)
+        fun pop() = nav.choose(null)
 
         val askPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             settings.reminderOn = granted; reminderOn = granted
@@ -147,51 +234,72 @@ class MainActivity : ComponentActivity() {
         }
         fun select(t: Tab) {
             model.haptics.select()
-            if (t == tab && stack.isEmpty()) scope.launch {   // tapping the tab you're on goes back to its top
+            if (t == tab && over == null) scope.launch {   // tapping the tab you're on goes back to its top
                 if (t == Tab.Discover) discoverList.animateScrollToItem(0) else scrolls.getValue(t).animateScrollTo(0)
             }
-            tab = t; stack = emptyList()
+            nav.tab = t
+            if (!two) nav.clear()
         }
 
-        BackHandler(enabled = stack.isNotEmpty() || tab != Tab.Today) { if (stack.isNotEmpty()) pop() else tab = Tab.Today }
+        BackHandler(enabled = over != null || tab != Tab.Today) { if (over != null) pop() else nav.tab = Tab.Today }
 
         Box(Modifier.fillMaxSize()) {
             Scaffold(containerColor = Palette.ink, bottomBar = {
-                NavigationBar(containerColor = Palette.card) {
+                if (!layout.wide) NavigationBar(containerColor = Palette.card) {
                     for (t in Tab.entries) NavigationBarItem(t == tab, { select(t) }, icon = { Text(t.icon, fontSize = 18.sp) },
                         label = { Text(t.label) }, modifier = Modifier.testTag("tab-${t.name.lowercase()}"))
                 }
             }) { pad ->
-                Box(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad).statusBarsPadding()) {
+                Row(Modifier.fillMaxSize().padding(pad).consumeWindowInsets(pad).statusBarsPadding()) {
+                    if (layout.wide) NavigationRail(containerColor = Palette.card) {
+                        Spacer(Modifier.height(12.dp))
+                        for (t in Tab.entries) NavigationRailItem(t == tab, { select(t) }, icon = { Text(t.icon, fontSize = 18.sp) },
+                            label = { Text(t.label) }, modifier = Modifier.testTag("tab-${t.name.lowercase()}").padding(vertical = 4.dp))
+                    }
                     val saved = rememberSaveableStateHolder()
-                    val top = stack.lastOrNull()
-                    saved.SaveableStateProvider(top?.toString() ?: tab.name) {
-                        when (top) {
-                            is Page.Game -> GameDetailScreen(model, top.id, ::pop, onShareText = { shareText(it) })
-                            Page.EditShelf -> EditShelfScreen(model, ::pop, goDiscover = { stack = emptyList(); tab = Tab.Discover })
-                            Page.About -> AboutScreen(model, version, build, ::pop)
-                            null -> when (tab) {
-                                Tab.Today -> TodayScreen(model, scrolls.getValue(Tab.Today), onGame = { push(Page.Game(it)) },
+                    // The list is drawn from the same place at every width, so a turn or a resize keeps where it's scrolled.
+                    if (over == null || over.isSheet) Box(if (two) Modifier.width(layout.listWidth) else Modifier.weight(1f)) {
+                        saved.SaveableStateProvider(tab.name) {
+                            CompositionLocalProvider(LocalChosen provides chosen) { when (tab) {
+                                Tab.Today -> TodayScreen(model, nav, scrolls.getValue(Tab.Today), onGame = { push(HubPage.Game(it)) },
                                     onShare = { shareDay(model.today) },
                                     onPaste = { if (BuildConfig.DEBUG && DebugSwitches.broken == "paste") Unit else model.paste(clipboardText()) },
-                                    onReminder = ::setReminder, goDiscover = { tab = Tab.Discover })
-                                Tab.History -> HistoryScreen(model, scrolls.getValue(Tab.History), onGame = { push(Page.Game(it)) }, onDay = { day = it })
-                                Tab.Discover -> DiscoverScreen(model, discoverList, onDetail = { catalogGame = it })
+                                    onReminder = ::setReminder, goDiscover = { nav.tab = Tab.Discover })
+                                Tab.History -> HistoryScreen(model, nav, scrolls.getValue(Tab.History), onGame = { push(HubPage.Game(it)) },
+                                    onDay = { push(HubPage.Day(it)) })
+                                Tab.Discover -> DiscoverScreen(model, nav, search, discoverList, onDetail = { push(HubPage.Catalog(it.id)) })
                                 Tab.More -> MoreScreen(model, scrolls.getValue(Tab.More), reminderOn, hapticsOn,
-                                    onShelf = { push(Page.EditShelf) }, onReminder = ::setReminder, onTime = { pickTime = true },
+                                    onShelf = { push(HubPage.EditShelf) }, onReminder = ::setReminder, onTime = { pickTime = true },
                                     onHaptics = { hapticsOn = it; settings.hapticsOn = it; model.haptics.select() },
                                     onLeaderboards = { leaderboards() }, onFeedback = { feedback(version, build) },
-                                    onAbout = { push(Page.About) }, onReset = { confirmReset = true })
+                                    onAbout = { push(HubPage.About) }, onReset = { confirmReset = true })
+                            } }
+                        }
+                    }
+                    if (two) VerticalDivider(color = Palette.line)
+                    val page = if (two) chosen else over?.takeUnless { it.isSheet }
+                    if (page != null) Box(Modifier.weight(1f)) {
+                        saved.SaveableStateProvider("$tab $page") {
+                            when (page) {
+                                is HubPage.Game -> GameDetailScreen(model, page.id, ::pop, onShareText = { shareText(it) },
+                                    // Beside the list, stay on this game when taking it off changes what's first in the list.
+                                    onShelfChange = { if (two) push(page) })
+                                HubPage.EditShelf -> EditShelfScreen(model, ::pop, goDiscover = { pop(); nav.tab = Tab.Discover })
+                                HubPage.About -> AboutScreen(model, version, build, ::pop)
+                                is HubPage.Day -> DayPane(model, page.day, onShare = { shareDay(page.day) })
+                                is HubPage.Catalog -> model.catalog.firstOrNull { it.id == page.id }?.let { g ->
+                                    CatalogPane(model, g, onDetail = { push(HubPage.Catalog(it.id)) })
+                                }
                             }
                         }
                     }
                 }
             }
-            Toast(model.toast, { model.toast = null }, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
+            Toast(model.toast, { model.toast = null }, Modifier.align(Alignment.BottomCenter).padding(bottom = if (layout.wide) 40.dp else 96.dp))
         }
 
-        day?.let { d -> DaySheet(model, d, onShare = { shareDay(d) }, onClose = { day = null }) }
-        catalogGame?.let { g -> CatalogSheet(model, g, onClose = { catalogGame = null }) }
+        if (over is HubPage.Day) DaySheet(model, over.day, onShare = { shareDay(over.day) }, onClose = ::pop)
+        if (over is HubPage.Catalog) model.catalog.firstOrNull { it.id == over.id }?.let { g -> CatalogSheet(model, g, onClose = ::pop) }
         if (pickTime) {
             val state = rememberTimePickerState(settings.reminderHour, settings.reminderMinute, is24Hour = false)
             AlertDialog(onDismissRequest = { pickTime = false }, modifier = Modifier.testTag("time-picker"),
