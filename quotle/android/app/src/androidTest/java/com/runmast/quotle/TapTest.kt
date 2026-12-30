@@ -391,8 +391,9 @@ class TapTest {
         key(KeyEvent.KEYCODE_ENTER)
         waitFor("the results", 15000) { exists("finish") }
         settle()
-        key(KeyEvent.KEYCODE_ESCAPE)
-        waitFor("Escape to put the results away") { !exists("finish") }
+        // A phone's results are Android's own bottom sheet, which closes on Back and takes no notice of Escape.
+        if (isTablet) key(KeyEvent.KEYCODE_ESCAPE) else back()
+        waitFor("the results to be put away from the keyboard") { !exists("finish") }
     }
 
     // The tests
