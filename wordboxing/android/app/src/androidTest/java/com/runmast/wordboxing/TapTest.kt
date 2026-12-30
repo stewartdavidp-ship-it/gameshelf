@@ -7,6 +7,7 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
@@ -326,8 +327,9 @@ class TapTest {
             'Z' to 44, 'X' to 45, 'C' to 46, 'V' to 47, 'B' to 48, 'N' to 49, 'M' to 50, '\n' to 28)
 
         init {
-            // 100 = the kinds of event it sends (1: keys); 101 = its keys: letters, Return, Delete, space, Escape, the arrows, OK.
-            val keys = codes.values + listOf(1, 14, 57, 103, 105, 106, 108, 353)
+            // 100 = the kinds of event it sends (1: keys); 101 = its keys: letters, Return, Delete, space, Escape, the arrows.
+            // No OK key: with one, Android takes the arrows for a direction pad and doesn't count this as a keyboard.
+            val keys = codes.values + listOf(1, 14, 57, 103, 105, 106, 108)
             send("""{"id":1,"command":"register","name":"Word Boxing test keyboard","vid":6353,"pid":11538,"bus":"usb",
                 "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}""")
         }
@@ -350,17 +352,9 @@ class TapTest {
         return k
     }
 
-    private fun why(): String {
-        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
-        fun sh(c: String) = ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(c)).bufferedReader().readText()
-        val devices = android.view.InputDevice.getDeviceIds().toList().mapNotNull { android.view.InputDevice.getDevice(it) }
-            .joinToString { "${it.id} ${it.name} type=${it.keyboardType} src=${it.sources.toString(16)} virtual=${it.isVirtual} on=${it.isEnabled}" }
-        var config = ""
-        scenario.onActivity { config = it.resources.configuration.toString() }
-        return "\nDEVICES $devices\nCONFIG $config\nLS ${sh("ls -lZ /dev/uinput /system/bin/uinput")}\nID ${sh("id")}\nPS ${sh("ps -A -o USER,PID,ARGS")
-            .lines().filter { "uinput" in it }}\nLOG ${sh("logcat -d -v brief -t 6000").lines().filter { l ->
-            listOf("uinput", "EventHub", "InputReader", "InputManager", "Keyboard").any { it.lowercase() in l.lowercase() } }.takeLast(40).joinToString("\n")}"
-    }
+    /** For the failure message: what Android thinks is plugged in (type 2 is a letter keyboard). */
+    private fun why() = ". It has: " + InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }
+        .joinToString { "${it.name} (type ${it.keyboardType})" }
 
     private fun PluggedKeyboard.pullOut() {
         close()
