@@ -18,11 +18,15 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.printToString
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.intent.Intents
+import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
+import androidx.test.espresso.intent.matcher.IntentMatchers.hasData
 import androidx.test.espresso.intent.matcher.IntentMatchers.isInternal
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
+import org.hamcrest.Matchers.allOf
 import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -54,10 +58,10 @@ class TapTest {
     /** Buttons that are alternatives to another one tapped: one run takes one path through each dialog. */
     private val alternatives = setOf("reminder-yes", "time-cancel", "name-keep", "name-change", "empty-discover")
 
-    private fun launch(vararg extra: Pair<String, String>) {
+    private fun launch(vararg extra: Pair<String, String>, noOpen: Boolean = true) {
         val i = Intent(InstrumentationRegistry.getInstrumentation().targetContext, MainActivity::class.java)
             .putExtra("gsDay", day).putExtra("gsReset", true).putExtra("gsFixtures", true).putExtra("gsNoGames", true)
-            .putExtra("gsNoOpen", true).putExtra("gsOffline", true)
+            .putExtra("gsNoOpen", noOpen).putExtra("gsOffline", true)
             .putExtra("gsPaste", "Wordle 1,634 3/6\n\n⬛🟨⬛⬛🟩\n🟩🟩🟩🟩🟩")
         for ((k, v) in extra) i.putExtra(k, v)
         scenario = ActivityScenario.launch(i)
@@ -212,6 +216,23 @@ class TapTest {
 
         val missed = seen - tapped - alternatives
         assertTrue("Never tapped: $missed", missed.isEmpty())
+    }
+
+    /** Play on a game whose app isn't on the emulator opens its Play Store page, or its website when it has no listing
+     *  (Slate). The opens are caught, not followed (stubOutgoing). */
+    @Test fun playOpensTheStoreWhenTheGameIsntInstalled() {
+        val pm = InstrumentationRegistry.getInstrumentation().targetContext.packageManager
+        for (pkg in listOf("com.runmast.rungs", "com.runmast.slate"))
+            assertTrue("$pkg is installed on the emulator: this test needs it absent", pm.getLaunchIntentForPackage(pkg) == null)
+        launch(noOpen = false)
+        waitFor("the shelf") { exists("play-rungs") && exists("card-slate") }
+        settle(3000)
+        if (exists("reminder-no")) tap("reminder-no")
+        tap("play-rungs")
+        intended(allOf(hasAction(Intent.ACTION_VIEW), hasData("market://details?id=com.runmast.rungs")))
+        tap("card-slate")
+        tap("detail-open")
+        intended(allOf(hasAction(Intent.ACTION_VIEW), hasData("https://gameshelf.co/slate/")))
     }
 
     /** The test must catch a control that does nothing: with Paste broken on purpose, tapping it must fail. */

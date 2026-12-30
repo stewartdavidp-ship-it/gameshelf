@@ -16,8 +16,8 @@ The nightly agent is what makes it grow.
 
 | | |
 |---|---|
-| `app/catalog.json` | 42 games. The app fetches it at boot and merges over the built-in `GAMES` object, which remains the offline fallback. |
-| `app/catalog-quarantine.json` | Candidates that failed a gate. Currently 1 (Pilfer). |
+| `app/catalog.json` | 59 games (42 on 2026-09-23; 17 added by hand on 2026-12-28, see §13). The app fetches it at boot and merges over the built-in `GAMES` object, which remains the offline fallback. |
+| `app/catalog-quarantine.json` | Candidates that failed a gate. Currently 1 (Britannica's Revealed). Pilfer was released on 2026-12-28. |
 | `loadCatalog()` in `app/index.html` | Fetches, validates `id`+`name`+`url`, merges, and slots each game into its browse category by name. Not awaited — a slow catalog never delays startup. |
 | `catalogStats()` | Returns `{total, onShelf, newSinceLastVisit, lastVisit}`. |
 | `markVisited()` | Writes `gameshelf_last_visit`. |
@@ -38,7 +38,7 @@ Three of eleven URLs could not be fetched at all — `nytimes.com`, `puzzmo.com`
 
 **3.3 But the directory's descriptions were WRONG for three of five checked.**
 - The Loop — directory: *"create word chains by looping letters into valid words"*. Britannica: **"a daily picture puzzle game"**.
-- Blossom — directory: *"build high-scoring words from a fixed set of letters"*. Merriam-Webster: **"Can you solve 4 words at once?"**
+- Blossom — directory: *"build high-scoring words from a fixed set of letters"*. Merriam-Webster: **"Can you solve 4 words at once?"** *(Correction, 2026-12-28: this one was our misreading, not the directory's. "Can you solve 4 words at once?" is the tagline on the Quordle tile next to Blossom on Merriam-Webster's games hub. Blossom's own page says you make 12 words from seven letters, so the directory was right. Read the game's own page, not a hub's grid of tiles.)*
 - The Missing Letter — directory's description was misleading about the mechanic.
 
 **So: the directory is a source of CANDIDATES. The publisher page is the source of FACTS.** A pipeline that trusts directory summaries would have published three wrong descriptions on day one, into the exact feature meant to help people choose what to play.
@@ -201,3 +201,19 @@ Do not skip step 2 on the first real run. The whole reason this design exists is
 - **Duplicate-by-different-URL.** The same game at two domains (mirrors, clones) passes gate 1. Name normalisation catches some; re-skins of the same game it won't.
 - **Description quality.** Gates check presence, not whether the sentence is any good.
 - **The discovery screen itself** — the counts, browse and keyword search that make any of this visible to a player. That's the other half of the pivot and is not specified here.
+
+---
+
+## 13. Manual catch-up, 2026-12-28
+
+The agent above was never built, so the catalog stood still from 2026-09-23. A one-time catch-up added the core publishers' games, with every fact taken from the publisher's own page in a browser:
+
+- **NYT Games (6):** The Crossword, The Midi, Pips, Tiles, Sudoku (`nyt-sudoku`), Crossplay (2-player, app only).
+- **LinkedIn Games (4):** Mini Sudoku, Patches, Wend, Sumbreak. LinkedIn Help (a6863543) says new puzzles come out daily at midnight PT.
+- **Merriam-Webster (4):** Rhyme & Reason, Tagline, Reunion, Pilfer (released from quarantine; its page now states the mechanic).
+- **Britannica (3):** Tightrope, Victordle, Britannica Sudoku. Our browser tool cannot open britannica.com, so these came from Merriam-Webster's games hub (Britannica's sister site), which links to them. Revealed went to quarantine: the hub says only "Uncover something interesting".
+- **Updated:** Quordle and Octordle now belong to Merriam-Webster (quordle.com and octordle.com redirect there). Tradle moved to games.oec.world. Blossom's description was replaced (see the correction in 3.3).
+- **Retired:** none. All of the core publishers' games already listed are still on their hubs, and every catalog URL returned 200 except britannica.com/games/loop, which is the known 403 for bots (3.5).
+- **Not added:** NYT "Bonus Puzzles" (an archive sampler, not a game), and Crossword Club (third-party, though Merriam-Webster's hub links to it).
+
+Re-run this by hand, or build the agent, before the list goes stale again.

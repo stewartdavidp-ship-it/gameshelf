@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
@@ -51,6 +52,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -307,9 +309,16 @@ private fun Footer(model: GameModel, layout: GameLayout, modifier: Modifier) {
         }
     } else {
         Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (model.selected == null) "Tap a square, then a letter. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word."
-                 else "Tap a letter to fill the gold square. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word.",
-                fontSize = (13 * layout.textScale).sp, color = SlateColors.muted, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            // Both hints are laid out, one of them invisible, so the space is the taller one's: on a narrow phone one wraps to
+            // a third line, and swapping them moved the board up and down on every tap.
+            Box(Modifier.fillMaxWidth()) {
+                for ((hint, shown) in listOf(
+                        "Tap a square, then a letter. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word." to (model.selected == null),
+                        "Tap a letter to fill the gold square. A wrong real word adds 1.\nHold a letter for a clue: it shows in every word." to (model.selected != null))) {
+                    Text(hint, fontSize = (13 * layout.textScale).sp, color = SlateColors.muted, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().alpha(if (shown) 1f else 0f).then(if (shown) Modifier else Modifier.clearAndSetSemantics {}))
+                }
+            }
             Keyboard(model, layout.key, layout.keyGap)
         }
     }

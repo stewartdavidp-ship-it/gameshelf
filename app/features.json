@@ -45,7 +45,7 @@
     },
     {
       "id": "open-game",
-      "what": "Play opens the game: the phones open the Game Shelf games' own apps (gameshelf-<game>://today on iPhone, the installed app on Android), or the store or web page if it isn't installed",
+      "what": "Play opens the game: the phones open the Game Shelf games' own apps (gameshelf-<game>://today on iPhone, the installed app on Android), or the game's store page if it isn't installed (its website when it has no listing yet)",
       "web": {
         "state": "has"
       },
@@ -68,7 +68,7 @@
       },
       "android": {
         "state": "not-here",
-        "why": "The phone opens the installed app itself, or the store when it isn't installed"
+        "why": "The phone opens the installed app itself, or the game's Play Store page when it isn't installed"
       }
     },
     {

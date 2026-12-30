@@ -34,6 +34,7 @@ import com.runmast.slate.engine.Mode
 import com.runmast.slate.engine.Slate
 import org.hamcrest.Matchers.not
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -348,5 +349,35 @@ class TapTest {
         tap("tutorial-next")
         tap("tutorial-skip")
         waitFor("the board") { exists("tile-0-0") }
+    }
+
+    /** Tapping a letter you placed takes it back out, and keeps that square picked for the next letter. */
+    @Test fun takingALetterBackOut() {
+        launch()
+        val words = Game.daily(day, Mode.easy).words
+        // A word with two blanks or more, so one letter never fills it (a full word is checked at once).
+        val row = (0 until Slate.WORD_COUNT).first { r -> (0 until Slate.WORD_LENGTH).count { desc("tile-$r-$it").endsWith("blank") } >= 2 }
+        val col = (0 until Slate.WORD_LENGTH).first { desc("tile-$row-$it").endsWith("blank") }
+        val tile = "tile-$row-$col"
+        val letter = words[row][col]
+        tap(tile)
+        tap("key-$letter")
+        assertTrue(desc(tile), desc(tile).endsWith("your $letter"))
+        tap(tile)
+        assertTrue(desc(tile), desc(tile).endsWith("blank"))
+        assertTrue("$tile isn't picked after taking its letter out", isSelected(tile))
+    }
+
+    /** Picking a square changes the hint under the board, and the board must not move (it jumped on a narrow phone). */
+    @Test fun boardStaysPutWhenASquareIsPicked() {
+        launch()
+        val col = (0 until Slate.WORD_LENGTH).first { desc("tile-0-$it").endsWith("blank") }
+        val before = node("tile-0-0").fetchSemanticsNode().boundsInRoot
+        tap("tile-0-$col")
+        compose.waitForIdle()
+        assertEquals(before, node("tile-0-0").fetchSemanticsNode().boundsInRoot)
+        tap("tile-0-$col")
+        compose.waitForIdle()
+        assertEquals(before, node("tile-0-0").fetchSemanticsNode().boundsInRoot)
     }
 }

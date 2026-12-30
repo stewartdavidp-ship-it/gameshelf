@@ -49,6 +49,25 @@ object GameApps {
         }
     }
 
+    /** One place Play can go: a game's own app (by package), or a link. */
+    sealed interface Target {
+        data class App(val pkg: String) : Target
+        data class Link(val url: String) : Target
+    }
+
+    /**
+     * Where Play goes, tried in order until one opens: one of our games opens its own app when it's installed, otherwise its
+     * Play Store page (the Play Store app, then the page in the browser on a phone with no Play Store), or its website when
+     * it has no public listing yet. Other games open their link, which Android hands to their app when it has one.
+     */
+    fun playTargets(id: String, web: String?, originals: List<Original> = Original.all): List<Target> {
+        val o = originals.firstOrNull { it.id == id } ?: return listOfNotNull(web?.let { Target.Link(it) })
+        val elsewhere = if (o.onPlay) listOf(Target.Link("market://details?id=${o.packageName}"),
+                                             Target.Link("https://play.google.com/store/apps/details?id=${o.packageName}"))
+                        else listOf(Target.Link(o.web))
+        return listOf(Target.App(o.packageName)) + elsewhere
+    }
+
     /** The game's own app, when it's installed. */
     fun launchIntent(context: Context, id: String): Intent? =
         Original.find(id)?.let { context.packageManager.getLaunchIntentForPackage(it.packageName) }
