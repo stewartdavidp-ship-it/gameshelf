@@ -9,6 +9,8 @@ final class GameModel: ObservableObject {
     @Published private(set) var game: Game
     /// The word picked in the pool, waiting for its partner.
     @Published var selected: Int?
+    /// What a hardware keyboard has outlined (see "A hardware keyboard" below). nil until a key is used, and again after a touch.
+    @Published private(set) var cursor: Cursor?
     /// The rung the climb's light is on right now.
     @Published private(set) var light: Int?
     @Published private(set) var flash: [Int: Flash] = [:]
@@ -86,7 +88,7 @@ final class GameModel: ObservableObject {
 
     func load(_ g: Game) {
         withAnimation(.spring(duration: 0.35)) {
-            game = g; selected = nil; flash = [:]; cracks = [:]; light = nil; note = nil
+            game = g; selected = nil; cursor = nil; flash = [:]; cracks = [:]; light = nil; note = nil
         }
         showFinish = false; showLadderQuestion = false; standing = nil
         savedForShelf = g.counts && ShelfStore.has(g.day)
@@ -127,6 +129,7 @@ final class GameModel: ObservableObject {
     // MARK: Pairing words
 
     func tapWord(_ id: Int) {
+        touched()
         guard !busy else { return }
         if game.over { showFinish = true; return }
         guard game.free.contains(id) else { return }
@@ -140,6 +143,7 @@ final class GameModel: ObservableObject {
 
     /// A word dragged onto another.
     func drop(_ id: Int, onto other: Int) {
+        touched()
         guard !busy, !game.over, game.free.contains(id), game.free.contains(other), id != other else { return }
         pair(id, other)
     }
@@ -166,6 +170,7 @@ final class GameModel: ObservableObject {
                 try? await Task.sleep(for: .milliseconds(320))
                 guard game.free.count == 2 else { return }
                 withAnimation(.spring(response: 0.42, dampingFraction: 0.78)) { _ = game.stackLastPair() }
+                settleCursor()
                 haptics.land()
                 persist()
             }
@@ -175,6 +180,7 @@ final class GameModel: ObservableObject {
     // MARK: Rungs
 
     func flip(_ rung: Int) {
+        touched()
         guard !busy else { return }
         if game.over { showFinish = true; return }
         guard game.rungs[rung] != nil else { return }
@@ -184,6 +190,7 @@ final class GameModel: ObservableObject {
     }
 
     func takeApart(_ rung: Int) {
+        touched()
         guard !busy, !game.over else { return }
         withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
             if game.unstack(rung) { note = nil }
@@ -193,6 +200,7 @@ final class GameModel: ObservableObject {
     }
 
     func move(_ from: Int, to: Int) {
+        touched()
         guard !busy, !game.over else { return }
         withAnimation(.spring(response: 0.35, dampingFraction: 0.82)) {
             if game.move(from, to: to) { note = nil }
@@ -204,12 +212,128 @@ final class GameModel: ObservableObject {
     func passed() { haptics.detent() }
 
     func resetBoard() {
+        touched()
         guard !busy, !game.over else { return }
         withAnimation(.spring(response: 0.45, dampingFraction: 0.8)) {
             if game.reset() { note = nil; selected = nil }
         }
         haptics.soft()
         persist()
+    }
+
+    // MARK: A hardware keyboard
+
+    // Rungs has nothing to type, so the keyboard moves a gold outline over the words and the rungs: a letter jumps to
+    // the next word that starts with it, the arrows move it, Return picks the word (the second pick puts the pair on the
+    // ladder) or climbs once four rungs are up, Space picks a word or flips a rung, Shift with Up or Down moves the
+    // rung, and Delete takes a rung apart or undoes the pick. The Android app and the website use the same keys.
+
+    enum Cursor: Equatable { case word(Int), rung(Int) }
+    private var keying = false
+
+    private func touched() { if !keying { cursor = nil } }
+
+    private func keys(_ act: () -> Void) {
+        guard !busy else { return }
+        keying = true
+        act()
+        keying = false
+        settleCursor()
+    }
+
+    private var freeWords: [Int] { game.dealt.filter { !game.stacked.contains($0) } }
+
+    /// The outline can't stay on a word that went up the ladder, or on a rung that was taken apart.
+    private func settleCursor() {
+        switch cursor {
+        case .word(let id) where game.stacked.contains(id): cursor = startPlace
+        case .rung(let i) where game.rungs[i] == nil: cursor = startPlace
+        default: break
+        }
+    }
+
+    private var startPlace: Cursor? {
+        if let first = freeWords.first { return .word(first) }
+        return game.filledCount > 0 ? .rung(game.filledCount - 1) : nil
+    }
+
+    func keyLetter(_ letter: Character) {
+        keys {
+            guard !game.over else { return }
+            var words = freeWords
+            if case .word(let here) = cursor, let at = words.firstIndex(of: here) { words = Array(words[(at + 1)...] + words[...at]) }
+            if let next = words.first(where: { game.puzzle.word($0).uppercased().hasPrefix(String(letter).uppercased()) }) {
+                cursor = .word(next)
+                haptics.select()
+            }
+        }
+    }
+
+    /// The words are two rows of four; Up from the top row, or Left from the first column, goes to the ladder.
+    func keyMove(rows: Int, cols: Int) {
+        keys {
+            guard !game.over else { return }
+            guard let from = cursor else { cursor = startPlace; return }
+            switch from {
+            case .rung(let i):
+                if rows < 0 { if i + 1 < game.filledCount { cursor = .rung(i + 1) } }
+                else if rows > 0, i > 0 { cursor = .rung(i - 1) }
+                else if rows > 0 || cols > 0, let word = freeWords.first { cursor = .word(word) }
+            case .word(let id):
+                guard let at = game.dealt.firstIndex(of: id) else { return }
+                let row = at / 4, col = at % 4
+                func open(_ r: Int, _ c: Int) -> Bool { !game.stacked.contains(game.dealt[r * 4 + c]) }
+                if cols != 0 {
+                    var c = col + cols
+                    while (0..<4).contains(c), !open(row, c) { c += cols }
+                    if (0..<4).contains(c) { cursor = .word(game.dealt[row * 4 + c]) }
+                    else if cols < 0, game.filledCount > 0 { cursor = .rung(0) }
+                } else {
+                    let r = row + rows
+                    let near = (0..<2).contains(r) ? (0..<4).filter { open(r, $0) }.min { abs($0 - col) < abs($1 - col) } : nil
+                    if let near { cursor = .word(game.dealt[r * 4 + near]) }
+                    else if rows < 0, game.filledCount > 0 { cursor = .rung(0) }
+                }
+            }
+        }
+    }
+
+    func keyReturn() {
+        keys {
+            if game.over { showFinish = true }
+            else if game.canClimb { climb() }
+            else if case .word(let id) = cursor { tapWord(id) }
+        }
+    }
+
+    func keySpace() {
+        keys {
+            guard !game.over else { return }
+            switch cursor {
+            case .word(let id): tapWord(id)
+            case .rung(let i): flip(i)
+            case nil: break
+            }
+        }
+    }
+
+    func keyErase() {
+        keys {
+            guard !game.over else { return }
+            if case .rung(let i) = cursor { takeApart(i) }
+            else if let picked = selected { tapWord(picked) }
+            else if game.filledCount > 0 { takeApart(game.filledCount - 1) }
+        }
+    }
+
+    func keyMoveRung(up: Bool) {
+        keys {
+            guard case .rung(let i) = cursor else { return }
+            let to = up ? i + 1 : i - 1
+            guard !game.over, (0..<game.filledCount).contains(to) else { return }
+            move(i, to: to)
+            cursor = .rung(to)
+        }
     }
 
     // MARK: Hint and the hidden ladder

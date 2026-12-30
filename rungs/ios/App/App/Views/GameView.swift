@@ -11,28 +11,59 @@ struct GameView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let width = geo.size.width
-            VStack(spacing: 0) {
-                header
-                meta.padding(.top, 10)
-                if let line = topLine { line.padding(.top, 8) }
-                if model.isPractice || model.isTutorial { modeBar.padding(.top, 8) }
-                LadderView(model: model, words: words)
-                    .padding(.top, 10)
-                    .frame(maxHeight: .infinity)
-                noteLine
-                PoolView(model: model, words: words, width: width - 32)
-                    .padding(.top, 6)
-                footer.padding(.top, 12)
+            let layout = GameLayout(width: geo.size.width, height: geo.size.height)
+            Group {
+                if layout.sideBySide {
+                    // Sideways on a tablet: the ladder on the left; the tries, words and buttons on the right.
+                    VStack(spacing: 0) {
+                        header(layout)
+                        HStack(alignment: .center, spacing: GameLayout.gutter) {
+                            LadderView(model: model, words: words, layout: layout)
+                                .frame(maxWidth: GameLayout.paneMax)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            VStack(spacing: 0) {
+                                Spacer(minLength: 0)
+                                meta(layout)
+                                if let line = topLine(layout) { line.padding(.top, 14) }
+                                if model.isPractice || model.isTutorial { modeBar.padding(.top, 14) }
+                                noteLine(layout).padding(.top, 10)
+                                PoolView(model: model, words: words, layout: layout).padding(.top, 14)
+                                footer(layout).padding(.top, 22)
+                                Spacer(minLength: 0)
+                            }
+                            .frame(maxWidth: GameLayout.paneMax)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
+                    .padding(.horizontal, 24)
+                } else {
+                    // One column: the phone layout, or on a tablet held upright the same column grown to a top size.
+                    VStack(spacing: 0) {
+                        header(layout)
+                        meta(layout).padding(.top, 10)
+                        if let line = topLine(layout) { line.padding(.top, 8) }
+                        if model.isPractice || model.isTutorial { modeBar.padding(.top, 8) }
+                        LadderView(model: model, words: words, layout: layout)
+                            .padding(.top, 10)
+                            .frame(maxHeight: .infinity)
+                        noteLine(layout)
+                        PoolView(model: model, words: words, layout: layout)
+                            .padding(.top, layout.wide ? 12 : 6)
+                        footer(layout).padding(.top, layout.wide ? 20 : 12)
+                    }
+                    .frame(maxWidth: layout.wide ? layout.columnWidth : .infinity)
+                    .padding(.horizontal, 16)
+                }
             }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 6)
-            .frame(width: width, height: geo.size.height)
+            .padding(.bottom, layout.wide ? 16 : 6)
+            .frame(width: geo.size.width, height: geo.size.height)
+            .overlay { Sparks(trigger: model.celebrate, x: layout.ladderX).allowsHitTesting(false) }
+            .overlay { PeekCard(picture: model.peek, size: layout.wide ? 340 : 240) }
         }
+        // A hardware keyboard (an iPad's, mostly) moves an outline over the words and rungs: see GameModel.
+        .background(KeyCatcher(active: !sheetShown) { keyPress($0) })
         .background(NightBackground())
         .overlay(alignment: .top) { toast }
-        .overlay { Sparks(trigger: model.celebrate).allowsHitTesting(false) }
-        .overlay { PeekCard(picture: model.peek) }
         .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]) }
         .sheet(isPresented: $model.showLadderQuestion) {
             LadderQuestionView(model: model).presentationDetents([.height(380)]).presentationDragIndicator(.visible)
@@ -54,17 +85,33 @@ struct GameView: View {
         .onChange(of: phase) { _, p in if p == .active { model.refreshDay() } }
     }
 
+    private var sheetShown: Bool {
+        showMenu || showPast || showTutorialCards || model.showFinish || model.showLadderQuestion
+    }
+
+    private func keyPress(_ key: KeyCatcher.Key) {
+        guard !sheetShown else { return }
+        switch key {
+        case .enter: model.keyReturn()
+        case .space: model.keySpace()
+        case .erase: model.keyErase()
+        case let .move(rows, cols): model.keyMove(rows: rows, cols: cols)
+        case let .moveRung(up): model.keyMoveRung(up: up)
+        case let .letter(ch): model.keyLetter(ch)
+        }
+    }
+
     // MARK: Top
 
-    private var header: some View {
+    private func header(_ layout: GameLayout) -> some View {
         HStack(alignment: .center) {
             VStack(alignment: .leading, spacing: 0) {
                 Text("Rungs")
-                    .font(Theme.title(32))
+                    .font(Theme.title(32 * layout.textScale))
                     .foregroundStyle(Theme.cream)
                     .shadow(color: Theme.gold.opacity(0.2), radius: 10)
                 Text(subtitle)
-                    .font(.system(size: 12, weight: .semibold)).tracking(1.5)
+                    .font(.system(size: 12 * layout.textScale, weight: .semibold)).tracking(1.5)
                     .foregroundStyle(Theme.muted)
             }
             .accessibilityElement(children: .combine)
@@ -76,6 +123,7 @@ struct GameView: View {
                     else { model.say("Leaderboards are in Game Center. Sign in under Settings, Game Center.", .info) }
                 }
                 circleButton("ellipsis", label: "Menu", id: "menu") { showMenu = true }
+                    .keyboardShortcut(",", modifiers: .command)
             }
         }
         .padding(.top, 6)
@@ -100,7 +148,7 @@ struct GameView: View {
         .accessibilityIdentifier(id)
     }
 
-    private var meta: some View {
+    private func meta(_ layout: GameLayout) -> some View {
         let g = model.game
         return HStack {
             HStack(spacing: 6) {
@@ -108,16 +156,16 @@ struct GameView: View {
                     Circle()
                         .fill(i < g.attemptsUsed ? Theme.badText.opacity(0.85) : (g.won && i == g.attemptsUsed ? Theme.goodText : .clear))
                         .overlay(Circle().strokeBorder(i == g.attemptsUsed && !g.over ? Theme.gold : Color.white.opacity(0.3), lineWidth: 1.5))
-                        .frame(width: 11, height: 11)
+                        .frame(width: 11 * layout.textScale, height: 11 * layout.textScale)
                         .shadow(color: i == g.attemptsUsed && !g.over ? Theme.gold.opacity(0.6) : .clear, radius: 4)
                 }
             }
             Spacer()
-            Text(triesText).font(.system(size: 13, weight: .medium)).foregroundStyle(Theme.muted)
+            Text(triesText).font(.system(size: 13 * layout.textScale, weight: .medium)).foregroundStyle(Theme.muted)
                 .contentTransition(.numericText()).animation(.spring, value: triesText)
             Spacer()
             Text(g.puzzle.difficulty == "tutorial" ? "PRACTICE" : g.puzzle.difficulty.uppercased())
-                .font(.system(size: 11.5, weight: .bold)).tracking(1)
+                .font(.system(size: 11.5 * layout.textScale, weight: .bold)).tracking(1)
                 .foregroundStyle(Theme.gold)
                 .padding(.horizontal, 9).padding(.vertical, 3)
                 .background(Theme.gold.opacity(0.12), in: Capsule())
@@ -134,16 +182,16 @@ struct GameView: View {
     }
 
     /// Today's hint, or the ladder's name once it's found.
-    private var topLine: AnyView? {
+    private func topLine(_ layout: GameLayout) -> AnyView? {
         let g = model.game
         if g.ladderFound && !g.over {
             return AnyView(Label("Ladder: \(g.puzzle.stackName)", systemImage: "checkmark.seal.fill")
-                .font(.system(size: 14, weight: .semibold)).foregroundStyle(Theme.keyGlow)
+                .font(.system(size: 14 * layout.textScale, weight: .semibold)).foregroundStyle(Theme.keyGlow)
                 .accessibilityIdentifier("ladder-found"))
         }
         if g.hintUsed && !g.over {
             return AnyView(Text("💡 \(g.puzzle.hintText)")
-                .font(.system(size: 13.5)).foregroundStyle(Theme.cream.opacity(0.9))
+                .font(.system(size: 13.5 * layout.textScale)).foregroundStyle(Theme.cream.opacity(0.9))
                 .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 12).padding(.vertical, 8).card()
                 .accessibilityIdentifier("hint-line"))
@@ -167,10 +215,10 @@ struct GameView: View {
 
     // MARK: Bottom
 
-    @ViewBuilder private var noteLine: some View {
+    @ViewBuilder private func noteLine(_ layout: GameLayout) -> some View {
         let text = model.note ?? guide
         Text(text)
-            .font(.system(size: 13)).foregroundStyle(model.note == nil ? Theme.muted : Theme.cream)
+            .font(.system(size: 13 * layout.textScale)).foregroundStyle(model.note == nil ? Theme.muted : Theme.cream)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 34)
             .padding(.top, 8)
@@ -188,16 +236,16 @@ struct GameView: View {
         return "Drag a word onto its partner, or tap two. Tap a rung to flip it, swipe to take it apart."
     }
 
-    @ViewBuilder private var footer: some View {
+    @ViewBuilder private func footer(_ layout: GameLayout) -> some View {
         let g = model.game
         if g.over {
             VStack(spacing: 10) {
                 if g.counts { NextPuzzleCountdown() }
                 if model.isTutorial {
-                    GoldButton(title: "Play today's puzzle", symbol: "arrow.right") { model.backToToday() }
+                    GoldButton(title: "Play today's puzzle", symbol: "arrow.right", height: layout.button) { model.backToToday() }
                         .accessibilityIdentifier("play-today")
                 } else {
-                    GoldButton(title: "See results") { model.showFinish = true }.accessibilityIdentifier("see-results")
+                    GoldButton(title: "See results", height: layout.button) { model.showFinish = true }.accessibilityIdentifier("see-results")
                 }
             }
         } else {
@@ -205,7 +253,7 @@ struct GameView: View {
                 Button { model.resetBoard() } label: {
                     Image(systemName: "arrow.counterclockwise")
                         .font(.system(size: 18, weight: .bold))
-                        .frame(width: 64, height: 52)
+                        .frame(width: 64, height: layout.button)
                         .foregroundStyle(Theme.cream)
                         .background(.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                 }
@@ -217,14 +265,14 @@ struct GameView: View {
                     Button { model.showLadderQuestion = true } label: {
                         Image(systemName: "questionmark.bubble.fill")
                             .font(.system(size: 18, weight: .bold))
-                            .frame(width: 64, height: 52)
+                            .frame(width: 64, height: layout.button)
                             .foregroundStyle(Theme.keyGlow)
                             .background(Theme.gold.opacity(0.14), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
                     }
                     .accessibilityLabel("Name the ladder")
                     .accessibilityIdentifier("name-ladder")
                 }
-                GoldButton(title: "Climb", symbol: "arrow.up", enabled: g.canClimb && !model.busy) { model.climb() }
+                GoldButton(title: "Climb", symbol: "arrow.up", enabled: g.canClimb && !model.busy, height: layout.button) { model.climb() }
                     .accessibilityIdentifier("climb")
                     .accessibilityHint(g.canClimb ? "" : "Fill all four rungs first")
             }
@@ -318,6 +366,8 @@ struct NextPuzzleCountdown: View {
 /// Gold sparks that burst up from the top of the ladder on a win.
 struct Sparks: View {
     let trigger: Int
+    /// How far across the screen the ladder's middle is.
+    let x: CGFloat
     @State private var start: Date?
 
     var body: some View {
@@ -327,7 +377,7 @@ struct Sparks: View {
                 let t = ctx.date.timeIntervalSince(start)
                 guard t < 2.0 else { return }
                 var rng = SplitMix(seed: UInt64(trigger) &* 977)
-                let origin = CGPoint(x: size.width / 2, y: size.height * 0.2)
+                let origin = CGPoint(x: size.width * x, y: size.height * 0.2)
                 for _ in 0..<120 {
                     let angle = -Double.pi / 2 + (Double(rng.next() % 3000) / 1000 - 1.5)
                     let speed = 140 + Double(rng.next() % 420)

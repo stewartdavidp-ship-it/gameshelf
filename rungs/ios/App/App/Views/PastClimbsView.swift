@@ -32,7 +32,7 @@ struct PastClimbsView: View {
             .background(NightBackground())
             .navigationTitle("Past climbs")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("past-done") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("past-done") } }
         }
     }
 

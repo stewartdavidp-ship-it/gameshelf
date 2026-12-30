@@ -5,6 +5,7 @@ import SwiftUI
 struct LadderView: View {
     @ObservedObject var model: GameModel
     let words: Namespace.ID
+    let layout: GameLayout
 
     @State private var dragging: Int?
     @State private var axis: Axis?
@@ -13,8 +14,7 @@ struct LadderView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let gap: CGFloat = max(10, min(22, geo.size.height * 0.05))
-            let rungHeight = max(46, min(74, (geo.size.height - gap * 3 - 24) / 4))
+            let (rungHeight, gap) = layout.rungs(in: geo.size.height)
             let pitch = rungHeight + gap
             ZStack {
                 rails
@@ -56,7 +56,7 @@ struct LadderView: View {
             Spacer()
             Text("LEAST").padding(.bottom, -10)
         }
-        .font(.system(size: 9.5, weight: .bold)).tracking(1.4)
+        .font(.system(size: 9.5 * layout.textScale, weight: .bold)).tracking(1.4)
         .foregroundStyle(Theme.muted.opacity(0.8))
         .accessibilityHidden(true)
     }
@@ -96,6 +96,7 @@ struct LadderView: View {
                     }
                 }
             }
+            .keyboardOutline(model.cursor == .rung(i), corner: 14)
             .modifier(Shake(animatableData: CGFloat(model.cracks[i] ?? 0)))
             .offset(lifted ? offset : .zero)
             .contentShape(Rectangle())
@@ -139,7 +140,7 @@ struct LadderView: View {
                 .overlay {
                     if next {
                         Text(g.filledCount == 0 ? "FIRST PAIR LANDS HERE" : "NEXT PAIR LANDS HERE")
-                            .font(.system(size: 11, weight: .semibold)).tracking(1.4)
+                            .font(.system(size: 11 * layout.textScale, weight: .semibold)).tracking(1.4)
                             .foregroundStyle(Theme.muted.opacity(0.8))
                     }
                 }
@@ -159,7 +160,7 @@ struct LadderView: View {
             .matchedGeometryEffect(id: id, in: words)
     }
 
-    private func fontSize(_ height: CGFloat) -> CGFloat { min(20, max(15, height * 0.27)) }
+    private func fontSize(_ height: CGFloat) -> CGFloat { min(layout.rungFontMax, max(15, height * 0.27)) }
 
     private func style(lit: Bool, mark: Bool?, flash: GameModel.Flash?) -> RungStyle {
         if flash == .wrong { return .bad }
@@ -252,7 +253,7 @@ struct RungShape<Content: View>: View {
 struct PoolView: View {
     @ObservedObject var model: GameModel
     let words: Namespace.ID
-    let width: CGFloat
+    let layout: GameLayout
 
     @State private var frames: [Int: CGRect] = [:]
     @State private var dragging: Int?
@@ -263,8 +264,8 @@ struct PoolView: View {
     @State private var heldEnded = Date.distantPast
 
     var body: some View {
-        let cols = Array(repeating: GridItem(.flexible(), spacing: 8), count: 4)
-        LazyVGrid(columns: cols, spacing: 8) {
+        let cols = Array(repeating: GridItem(.flexible(), spacing: layout.tileGap), count: 4)
+        LazyVGrid(columns: cols, spacing: layout.tileGap) {
             ForEach(model.game.dealt, id: \.self) { id in
                 slot(id)
             }
@@ -304,21 +305,21 @@ struct PoolView: View {
         if g.stacked.contains(id) {
             RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .strokeBorder(.white.opacity(0.08), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4]))
-                .frame(height: 52)
+                .frame(height: layout.tile)
                 .accessibilityHidden(true)
         } else {
             let picked = model.selected == id
             let target = over == id
             let picture = g.puzzle.isPicture(id)
             Text(g.puzzle.word(id))
-                .font(.system(size: picture ? 30 : 15, weight: .heavy))
+                .font(.system(size: picture ? layout.pictureFont : layout.wordFont, weight: .heavy))
                 .tracking(0.3)
                 .lineLimit(1)
                 .minimumScaleFactor(0.55)
                 .padding(.horizontal, 6)
                 .foregroundStyle(picked ? Theme.ink : Theme.cream)
                 .matchedGeometryEffect(id: id, in: words)
-                .frame(maxWidth: .infinity, minHeight: 52)
+                .frame(maxWidth: .infinity, minHeight: layout.tile)
                 .background(
                     RoundedRectangle(cornerRadius: 12, style: .continuous)
                         .fill(picked ? AnyShapeStyle(LinearGradient(colors: [Theme.gold, Theme.goldDeep], startPoint: .top, endPoint: .bottom))
@@ -327,6 +328,7 @@ struct PoolView: View {
                 )
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(target ? Theme.keyGlow : .white.opacity(0.08), lineWidth: target ? 2.5 : 1))
+                .keyboardOutline(model.cursor == .word(id), corner: 12)
                 .scaleEffect(dragging == id ? 1.08 : (target ? 1.05 : 1))
                 .rotationEffect(.degrees(dragging == id ? -3 : 0))
                 .offset(dragging == id ? offset : .zero)
@@ -339,6 +341,7 @@ struct PoolView: View {
                 .animation(.spring(duration: 0.22), value: target)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(g.puzzle.word(id))
+                .accessibilityValue(model.cursor == .word(id) ? "outlined" : "")
                 .accessibilityAddTraits(picked ? [.isButton, .isSelected] : .isButton)
                 .accessibilityIdentifier("word-\(g.puzzle.word(id))")
         }
@@ -366,16 +369,28 @@ struct PoolView: View {
     }
 }
 
+extension View {
+    /// Where a hardware keyboard is: a gold ring just outside the tile or rung. Nothing shows until a key is used.
+    func keyboardOutline(_ on: Bool, corner: CGFloat) -> some View {
+        overlay(RoundedRectangle(cornerRadius: corner + 5, style: .continuous)
+            .strokeBorder(Theme.keyGlow, lineWidth: 3)
+            .padding(-6)
+            .opacity(on ? 1 : 0)
+            .allowsHitTesting(false))
+    }
+}
+
 /// A held picture, shown big in the middle of the screen. It never takes touches: the finger stays on its tile.
 struct PeekCard: View {
     let picture: String?
+    let size: CGFloat
 
     var body: some View {
         ZStack {
             if let picture {
                 Text(picture)
-                    .font(.system(size: 150))
-                    .frame(width: 240, height: 240)
+                    .font(.system(size: size * 0.625))
+                    .frame(width: size, height: size)
                     .background(
                         RoundedRectangle(cornerRadius: 28, style: .continuous)
                             .fill(LinearGradient(colors: [Theme.tile, Theme.tileDeep], startPoint: .top, endPoint: .bottom))
