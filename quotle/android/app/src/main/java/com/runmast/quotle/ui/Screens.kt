@@ -43,8 +43,11 @@ fun Page(title: String, tag: String, onBack: () -> Unit, content: @Composable Co
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Q.text)
                     }
                 })
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            // On a tablet the page keeps a reading width in the middle of the screen, and the whole width still scrolls it.
+            Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 640.dp).fillMaxWidth().padding(horizontal = 18.dp).padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            }
         }
     }
 }
@@ -121,7 +124,7 @@ fun AboutScreen(version: String, build: String, quotePage: String?, onLink: (Str
             Text(label, color = Q.gold, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { onLink(url) }.padding(16.dp).testTag(tag))
         }
     }
-    Text("Quotle keeps your games on this phone. It collects nothing, and has no sign-in or ads. It asks quotle.info for new quotes and " +
+    Text("Quotle keeps your games on this ${deviceName()}. It collects nothing, and has no sign-in or ads. It asks quotle.info for new quotes and " +
         "their stories. Leaderboards are Google Play Games.", fontSize = 13.sp, color = Q.muted)
 }
 
@@ -145,6 +148,11 @@ fun HowToScreen(onBack: () -> Unit) = Page("How to play", "how-to", onBack) {
             Text(text, fontSize = 15.sp, color = Q.text)
         }
     }
+    if (LocalWide.current || hasKeyboard()) Column(Modifier.fillMaxWidth().card().padding(16.dp).testTag("how-keyboard"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("With a keyboard", style = Q.serif(18.sp), color = Q.gold)
+        Text("Type part of a name. Return picks the first match, and Return again guesses. The up and down arrows move through the list.",
+            fontSize = 15.sp, color = Q.text)
+    }
 }
 
 /** The first launch: four short cards, then play. */
@@ -154,11 +162,13 @@ fun TutorialScreen(onDone: () -> Unit, onPage: () -> Unit = {}) {
     val pages = listOf(
         Triple("Who said it?", "One quote a day, the same for everyone. Name the person in 4 tries.", "❝"),
         Triple("Every miss is a clue", "A wrong guess tells you if that person matches on gender, field and era. It all stays on the What You Know card.", "💡"),
-        Triple("No typing", "Tap Who Said It, then pick from a list sorted by era. In Easy mode your clues take people out of it.", "👆"),
+        Triple("No typing", (if (LocalWide.current) "Pick a person" else "Tap Who Said It, then pick") + " from a list sorted by era. In Easy mode your clues take people out of it.", "👆"),
         Triple("Watch for mix-ups", "Guess someone a quote is famously misattributed to and you'll get a clue, free.", "❗"),
     )
     RoomBackground(Modifier.testTag("tutorial")) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // On a tablet the cards keep a phone's reading width in the middle of the screen.
+        Column(Modifier.align(Alignment.Center).widthIn(max = 560.dp).fillMaxSize().systemBarsPadding().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f))
             Text(pages[page].third, fontSize = 60.sp, color = Q.gold)
             Text(pages[page].first, style = Q.serif(30.sp), color = Q.text, textAlign = TextAlign.Center,
@@ -212,7 +222,7 @@ fun ReminderDialog(on: Boolean, hour: Int, minute: Int, onToggle: (Boolean) -> U
                 if (on) TextButton(onClick = onTime, modifier = Modifier.testTag("reminder-time")) {
                     Text("At %d:%02d %s".format(if (hour % 12 == 0) 12 else hour % 12, minute, if (hour < 12) "AM" else "PM"))
                 }
-                Text("Set on your phone, and skipped on days you've already played. It may come a few minutes late.",
+                Text("Set on your ${deviceName()}, and skipped on days you've already played. It may come a few minutes late.",
                     fontSize = 13.sp, color = Q.muted, modifier = Modifier.padding(top = 8.dp))
             }
         },

@@ -50,10 +50,21 @@ import kotlinx.coroutines.delay
 @Composable
 fun FinishSheet(model: GameModel, reminderOn: Boolean, onReminder: (Boolean) -> Unit, onShare: () -> Unit, onTrophy: () -> Unit,
                 onLink: (String) -> Unit, onClose: () -> Unit) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     LaunchedEffect(Unit) { model.resultsShown() }
+    if (LocalWide.current) {
+        // A tablet: a card in the middle of the screen, not a sheet stretched along the bottom.
+        CenterCard("finish", 580.dp, tall = false, onClose) { FinishContent(model, reminderOn, onReminder, onShare, onTrophy, onLink, onClose) }
+        return
+    }
+    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Q.sheet, modifier = Modifier.testTag("finish"),
-        dragHandle = null) {
+        dragHandle = null) { FinishContent(model, reminderOn, onReminder, onShare, onTrophy, onLink, onClose) }
+}
+
+@Composable
+private fun FinishContent(model: GameModel, reminderOn: Boolean, onReminder: (Boolean) -> Unit, onShare: () -> Unit, onTrophy: () -> Unit,
+                          onLink: (String) -> Unit, onClose: () -> Unit) {
+    run {
         val game = model.game
         val s = model.store.stats
         Box {
@@ -89,7 +100,7 @@ fun FinishSheet(model: GameModel, reminderOn: Boolean, onReminder: (Boolean) -> 
                         trailing = { if (st != null) Text("Top ${st.topPercent}%", color = Q.good, fontWeight = FontWeight.Bold) },
                         modifier = Modifier.clickable(onClick = onTrophy).testTag("standing"))
                     InfoRow("📚", if (model.savedForShelf) "Saved for Game Shelf" else "Not saved for Game Shelf",
-                        if (model.savedForShelf) "Game Shelf reads it from here, no copying or pasting" else "Quotle couldn't save it on this phone",
+                        if (model.savedForShelf) "Game Shelf reads it from here, no copying or pasting" else "Quotle couldn't save it on this ${deviceName()}",
                         trailing = { Text(if (model.savedForShelf) "✓" else "!", color = if (model.savedForShelf) Q.good else Q.gold, fontWeight = FontWeight.Bold) })
                     if (game.won || model.store.reminderAsked || reminderOn) InfoRow("⏰", "Remind me tomorrow", "Only if you haven't played yet",
                         trailing = { Switch(reminderOn, onCheckedChange = onReminder, modifier = Modifier.testTag("reminder-switch"),
@@ -160,7 +171,7 @@ fun rich(html: String, onLink: (String) -> Unit): AnnotatedString = buildAnnotat
 
 /** The story behind the quote, read natively: quotle.info's research when it can be had, else the website's short history. */
 @Composable
-private fun StorySection(model: GameModel, onLink: (String) -> Unit, modifier: Modifier) {
+fun StorySection(model: GameModel, onLink: (String) -> Unit, modifier: Modifier) {
     val quote = model.game.quote
     val story = model.story
     Column(modifier.fillMaxWidth().card().padding(16.dp).testTag("story"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
