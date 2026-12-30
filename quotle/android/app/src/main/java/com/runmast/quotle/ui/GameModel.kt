@@ -58,6 +58,8 @@ class GameModel(
     var storyLoading by mutableStateOf(false); private set
     /** Bumped when a new quote should ink in word by word. */
     var inkKey by mutableIntStateOf(0); private set
+    /** The quote that has already been written in, so turning a tablet doesn't write it in again. */
+    var inkedKey = -1
     /** The Play Games name card: shown once, after a finished game, if Play Games signed in. */
     var nameCard by mutableStateOf<String?>(null)
     /** Asks for the reminder after the first win. */

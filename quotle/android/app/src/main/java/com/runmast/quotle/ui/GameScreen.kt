@@ -181,7 +181,8 @@ private fun QuoteAndClues(model: GameModel, voice: Voice, layout: GameLayout) {
 @Composable
 private fun Header(model: GameModel, onStats: () -> Unit, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box {
+        // On a tablet, as wide as the two buttons on the right, so the title sits in the middle.
+        Box(if (LocalWide.current) Modifier.width(90.dp) else Modifier) {
             var open by remember { mutableStateOf(false) }
             Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = if (open) 0.14f else 0.06f))
                 .clickable { if (DebugSwitches.broken != "menu") open = true }.semantics { contentDescription = "Menu" }.testTag("menu"),
@@ -240,7 +241,8 @@ private fun QuoteCard(quote: Quote, inkKey: Int, animate: Boolean, voice: Voice,
     val words = remember(quote.number) { quote.shownText.split(" ") }
     var shown by remember(quote.number) { mutableIntStateOf(Int.MAX_VALUE) }
     LaunchedEffect(inkKey, quote.number) {
-        if (!animate) { shown = Int.MAX_VALUE; return@LaunchedEffect }
+        if (!animate || (layout.wide && model.inkedKey == inkKey)) { shown = Int.MAX_VALUE; return@LaunchedEffect }
+        model.inkedKey = inkKey
         shown = 0
         for (i in words.indices) {
             delay(55)

@@ -79,7 +79,9 @@ struct GameView: View {
     }
 
     @ViewBuilder private func quoteAndClues(_ layout: GameLayout) -> some View {
-        QuoteCard(quote: model.game.quote, layout: layout, inkKey: model.inkKey, animate: !model.game.hasStarted && !model.game.over)
+        QuoteCard(quote: model.game.quote, layout: layout, inkKey: model.inkKey,
+                  animate: !model.game.hasStarted && !model.game.over && !(layout.wide && model.inkedKey == model.inkKey),
+                  onInk: { model.inkedKey = model.inkKey })
         if !model.game.guesses.isEmpty || model.flipping != nil { KnowCard(model: model) }
         ClueCard(game: model.game)
     }
@@ -300,6 +302,7 @@ struct QuoteCard: View {
     let layout: GameLayout
     let inkKey: Int
     let animate: Bool
+    let onInk: () -> Void
     @State private var shown = Int.max
     @StateObject private var voice = Voice()
 
@@ -372,6 +375,7 @@ struct QuoteCard: View {
     }
 
     private func inkIn(_ count: Int) {
+        onInk()
         shown = 0
         Task { @MainActor in
             for i in 0..<count {

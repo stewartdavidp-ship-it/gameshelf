@@ -241,8 +241,14 @@ class TapTest {
      * Saves a screenshot to the app's files/snaps folder; ServiceHouse's tap test brings them back with the log. On a
      * tablet the names start with "tablet-".
      */
-    private fun snap(name: String) {
+    private fun snap(name: String, finished: Boolean = true) {
         compose.waitForIdle()
+        if (finished) {
+            // The rule runs animations on its own clock: let the quote, the seal and the tiles finish, and a toast go.
+            compose.mainClock.advanceTimeBy(4000)
+            for (i in 0 until 40) if (exists("toast")) Thread.sleep(100) else break
+            compose.waitForIdle()
+        }
         val bmp = inst.uiAutomation.takeScreenshot() ?: return
         val dir = context.getExternalFilesDir("snaps") ?: return
         dir.mkdirs()
@@ -284,7 +290,7 @@ class TapTest {
 
         turn(portrait = false)
         waitFor("the list beside the quote") { exists("search") && !exists("picker-close") }
-        snap("3-sideways-midguess")
+        snap("3-sideways-midguess", finished = false)   // straight after the turn: a quote being written in again would be blank here
         assertFalse("sideways there's no button to open the list", exists("who-said-it"))
         assertEquals("what was typed is kept through the turn", "Wild", typed())
         assertTrue("the pick is kept through the turn", picked("Oscar Wilde"))

@@ -25,6 +25,8 @@ final class GameModel: ObservableObject {
     @Published private(set) var storyLoading = false
     /// Bumped when a new quote should ink in word by word.
     @Published private(set) var inkKey = 0
+    /// The quote that has already been written in, so turning an iPad doesn't write it in again.
+    var inkedKey = -1
 
     struct Toast: Equatable, Identifiable { let id = UUID(); let text: String; let tone: Tone; enum Tone { case info, good, bad } }
 
