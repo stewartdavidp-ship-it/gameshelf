@@ -61,15 +61,17 @@ fun LocalMatchScreen(match: LocalMatch, haptics: Haptics, onRematch: (LocalMatch
         Box(Modifier.weight(1f)) {
             when (val st = match.stage) {
                 is LocalMatch.Stage.Pick -> key("pick-${st.corner}-${d.round}") {
-                    if (d.mode == Mode.advanced && d.round == 1) PlanWordsScreen(st.corner, d[st.corner].name, haptics) { match.submitPlan(it, st.corner) }
-                    else PickWordScreen(st.corner, d[st.corner].name, d.round, haptics) { match.submitWord(it, st.corner) }
+                    HoldsFocus {
+                        if (d.mode == Mode.advanced && d.round == 1) PlanWordsScreen(st.corner, d[st.corner].name, haptics) { match.submitPlan(it, st.corner) }
+                        else PickWordScreen(st.corner, d[st.corner].name, d.round, haptics) { match.submitWord(it, st.corner) }
+                    }
                 }
                 is LocalMatch.Stage.Handoff -> key("handoff-${st.to}-${st.thenFight}-${d.guessCount}") {
                     HandoffScreen(st.to, d[st.to].name,
                         if (st.thenFight) "${d[st.to].name}'s turn to swing." else "${d[st.to].name} picks a secret word next.",
                         haptics, match::revealed)
                 }
-                LocalMatch.Stage.Fight -> FightScreen(match, haptics)
+                LocalMatch.Stage.Fight -> HoldsFocus { FightScreen(match, haptics) }
                 LocalMatch.Stage.RoundOver -> RoundOverScreen(match)
                 LocalMatch.Stage.MatchOver -> FinishScreen(match, onRematch = { onRematch(match.rematch()) }, onShare = onShare, onHome = onHome)
             }
