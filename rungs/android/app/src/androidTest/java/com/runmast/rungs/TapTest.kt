@@ -234,7 +234,8 @@ class TapTest {
             val p = Game.daily(hitsDay).puzzle
             val o = p.order
             // The first two pairs go up in the wrong order, so the first climb asks the ladder question.
-            fun first(i: Int) = p.pairs[o[i]][0]; fun second(i: Int) = p.pairs[o[i]][1]
+            fun first(i: Int): Int = p.pairs[o[i]][0]
+            fun second(i: Int): Int = p.pairs[o[i]][1]
             tap(word(p, first(1))); tap(word(p, second(1)))
             tap(word(p, first(0))); tap(word(p, second(0)))
             tap(word(p, first(2)))
@@ -257,8 +258,8 @@ class TapTest {
             waitFor("the question to close") { !exists("ladder-question") }
             tap("menu"); snap("6-landscape-menu"); back()
             // Move the bottom rung up one by dragging it, then climb to the end.
-            val up = box("rung-1").center.y - box("rung-0").center.y
-            tap("rung-0") { it.performTouchInput { down(center); repeat(8) { moveBy(androidx.compose.ui.geometry.Offset(0f, up / 7)) }; up() } }
+            val rise = box("rung-1").center.y - box("rung-0").center.y
+            tap("rung-0") { it.performTouchInput { down(center); repeat(8) { moveBy(androidx.compose.ui.geometry.Offset(0f, rise / 7)) }; up() } }
             settle(600)
             assertTrue("the first pair is on the bottom rung: ${desc("rung-0")}", desc("rung-0").contains(p.word(first(0))))
             tap("climb"); settle()
@@ -309,7 +310,10 @@ class TapTest {
     /** A hardware keyboard (a tablet's, mostly, but any phone can have one) plays a whole game: every key, sent for real. */
     @Test fun hardwareKeyboardPlays() {
         launch("rungsDay" to hitsDay.toString())
-        fun key(code: Int) { instrumentation.sendKeyDownUpSync(code); compose.waitForIdle() }
+        fun key(code: Int) {
+            instrumentation.sendKeyDownUpSync(code)
+            compose.waitForIdle()
+        }
         fun shifted(code: Int) {
             val t = android.os.SystemClock.uptimeMillis()
             for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP))
