@@ -345,9 +345,21 @@ class TapTest {
 
     private fun plugIn(): PluggedKeyboard {
         val k = PluggedKeyboard()
-        waitFor("Android to see the keyboard") { keyboardAttached() }
+        try { waitFor("Android to see the keyboard") { keyboardAttached() } } catch (e: AssertionError) { throw AssertionError(e.message + why(), e) }
         Thread.sleep(1000); compose.waitForIdle()
         return k
+    }
+
+    private fun why(): String {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun sh(c: String) = ParcelFileDescriptor.AutoCloseInputStream(ui.executeShellCommand(c)).bufferedReader().readText()
+        val devices = android.view.InputDevice.getDeviceIds().toList().mapNotNull { android.view.InputDevice.getDevice(it) }
+            .joinToString { "${it.id} ${it.name} type=${it.keyboardType} src=${it.sources.toString(16)} virtual=${it.isVirtual} on=${it.isEnabled}" }
+        var config = ""
+        scenario.onActivity { config = it.resources.configuration.toString() }
+        return "\nDEVICES $devices\nCONFIG $config\nLS ${sh("ls -lZ /dev/uinput /system/bin/uinput")}\nID ${sh("id")}\nPS ${sh("ps -A -o USER,PID,ARGS")
+            .lines().filter { "uinput" in it }}\nLOG ${sh("logcat -d -v brief -t 6000").lines().filter { l ->
+            listOf("uinput", "EventHub", "InputReader", "InputManager", "Keyboard").any { it.lowercase() in l.lowercase() } }.takeLast(40).joinToString("\n")}"
     }
 
     private fun PluggedKeyboard.pullOut() {
