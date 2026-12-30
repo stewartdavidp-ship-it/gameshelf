@@ -70,6 +70,7 @@ struct PickerView: View {
                                 .bodyFont(15).foregroundStyle(Theme.muted).listRowBackground(Color.clear)
                         }
                         Color.clear.frame(height: chosen == nil ? 20 : 90).listRowBackground(Color.clear)
+                            .listRowSeparator(beside ? .hidden : .automatic)   // no line under nothing
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
