@@ -27,6 +27,8 @@ final class GameModel: ObservableObject {
     private let haptics = Haptics.shared
     private var toastTask: Task<Void, Never>?
     private var depth = 0
+    /// The last square a letter went into, for Delete when nothing is picked.
+    private var lastTyped: Spot?
 
     init(store: Store, today: DayKey = GameModel.startDay) {
         self.store = store
@@ -117,6 +119,7 @@ final class GameModel: ObservableObject {
         guard game.canPlace(letter) else { say("\(letter) is already showing.", .info); haptics.nudge(); return }
         guard let s = selected else { say("Pick a square first, or hold \(letter) to show it everywhere.", .info); haptics.nudge(); return }
         let full = game.place(letter, at: s)
+        lastTyped = s
         appearDelay[s] = 0
         haptics.place()
         selected = nextSquare(after: s)
@@ -136,6 +139,62 @@ final class GameModel: ObservableObject {
             try? await Task.sleep(for: .milliseconds(300 + 60 * filled.count))
             for r in game.fullRows { await settle(r) }
         }
+    }
+
+    // MARK: A hardware keyboard (GameView.keyPress)
+
+    /// A typed letter: fills the gold square, picking the first open square when none is picked. With `clue` (Shift),
+    /// shows it in every word, as holding its key does.
+    func keyLetter(_ letter: Character, clue: Bool) {
+        guard !busy, !game.over else { return }
+        if Slate.isVowel(letter) { say("The vowels are already on the board.", .info); return }
+        if clue { holdKey(letter); return }
+        if selected == nil { selected = firstOpen(from: 0) }
+        tapKey(letter)
+    }
+
+    /// Delete: takes the last letter typed in this word back out, and picks its square.
+    func keyErase() {
+        guard !busy, !game.over else { return }
+        let row = selected?.row ?? lastTyped?.row
+        guard let row else { return }
+        let before = (selected?.row == row ? selected!.col : Slate.wordLength) - 1
+        let cols = Array(stride(from: before, through: 0, by: -1)) + Array(stride(from: Slate.wordLength - 1, to: before, by: -1))
+        guard let c = cols.first(where: { game.cells[row][$0].kind == .guess }) else { return }
+        let s = Spot(row: row, col: c)
+        game.erase(at: s)
+        selected = s
+        haptics.select()
+        persist()
+    }
+
+    /// Return: the first open square of the next word that isn't solved. Once the game is over, the results.
+    func keyReturn() {
+        guard !busy else { return }
+        if game.over { showFinish = true; return }
+        selected = firstOpen(from: (selected?.row ?? -1) + 1) ?? selected
+    }
+
+    /// The arrow keys: move the gold square to the next square that can take a letter, that way.
+    func keyMove(rows dr: Int, cols dc: Int) {
+        guard !busy, !game.over else { return }
+        guard var s = selected ?? firstOpen(from: 0) else { return }
+        if selected == nil { selected = s; return }
+        for _ in 0..<(Slate.wordCount * Slate.wordLength) {
+            s = Spot(row: (s.row + dr + Slate.wordCount) % Slate.wordCount, col: (s.col + dc + Slate.wordLength) % Slate.wordLength)
+            if game.canSelect(s) { selected = s; haptics.select(); return }
+        }
+    }
+
+    /// The first empty square of the first unsolved word from `row` on, wrapping round.
+    private func firstOpen(from row: Int) -> Spot? {
+        for i in 0..<Slate.wordCount {
+            let r = (row + i) % Slate.wordCount
+            for c in 0..<Slate.wordLength where game.canSelect(Spot(row: r, col: c)) && game.cells[r][c].kind == .empty {
+                return Spot(row: r, col: c)
+            }
+        }
+        return nil
     }
 
     /// The next square to fill in the same word, so letters can be typed one after another.

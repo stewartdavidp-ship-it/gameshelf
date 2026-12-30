@@ -2,6 +2,8 @@ package com.runmast.slate
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -12,6 +14,7 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -22,7 +25,15 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -53,7 +64,24 @@ class MainActivity : ComponentActivity() {
     private fun flag(name: String) = BuildConfig.DEBUG && intent.getBooleanExtra(name, false)
     private fun fixedDay(): DayKey? = if (BuildConfig.DEBUG) intent.getStringExtra("slateDay")?.let(DayKey::parse) else null
 
+    /**
+     * Phones stay upright; tablets (smallest width 600dp and up) turn every way and fill the screen. Decided at runtime,
+     * not in the manifest, so a foldable switches as it opens and closes. Android 16 honours this for a game
+     * (appCategory="game"); without that it would ignore the phone lock on tablets anyway.
+     */
+    private fun pickOrientation(config: Configuration = resources.configuration) {
+        val want = if (config.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                   else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        pickOrientation(newConfig)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        pickOrientation()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val store = Store(this)
@@ -65,12 +93,52 @@ class MainActivity : ComponentActivity() {
         model = GameModel(this, store, Haptics(this) { store.hapticsOn }, PlayGames(this, flag("slateNoGames")), lifecycleScope,
             startDay = { day ?: DayKey.today() }, version = version.versionName ?: "?")
         Reminders.reschedule(this, store)
-        setContent { SlateTheme { App(model, version.versionName ?: "?", version.longVersionCode.toString()) } }
+        // Debug builds only: slateNarrow=507 shows the game in a column that many dp wide, as split screen at half a
+        // tablet does (the emulator can't split its screen from a test). Release builds ignore it.
+        val narrow = if (BuildConfig.DEBUG) intent.getStringExtra("slateNarrow")?.toIntOrNull() ?: 0 else 0
+        setContent { SlateTheme {
+            if (narrow > 0) Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(narrow.dp).fillMaxHeight()) { WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) } }
+            } else WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) }
+        } }
     }
 
     override fun onResume() {
         super.onResume()
         if (::model.isInitialized) model.refreshDay()
+    }
+
+    /** Tells the screens whether the window is a tablet's width (LocalWide), from the space the app actually has. */
+    @Composable
+    private fun WideAware(content: @Composable () -> Unit) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalWide provides (maxWidth >= GameLayout.WIDE_FROM)) { content() }
+        }
+    }
+
+    /** True while the board is in front with nothing over it: then a hardware keyboard types guesses. */
+    private var keysLive = false
+
+    /**
+     * A hardware keyboard (a tablet's, mostly), as on the iPad: a letter fills the gold square (Shift and a letter shows
+     * it in every word, +1), Delete takes the last letter back out, Enter moves to the next word (or opens the results
+     * once the game is over), and the arrow keys move the gold square. Taken here, before Compose, so the arrow keys
+     * don't move Compose's focus around the board instead.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!::model.isInitialized || !keysLive || event.action != KeyEvent.ACTION_DOWN ||
+            event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return super.dispatchKeyEvent(event)
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER -> model.keyReturn()
+            KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_FORWARD_DEL -> model.keyErase()
+            KeyEvent.KEYCODE_DPAD_LEFT -> model.keyMove(0, -1)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> model.keyMove(0, 1)
+            KeyEvent.KEYCODE_DPAD_UP -> model.keyMove(-1, 0)
+            KeyEvent.KEYCODE_DPAD_DOWN -> model.keyMove(1, 0)
+            in KeyEvent.KEYCODE_A..KeyEvent.KEYCODE_Z -> model.keyLetter('A' + (event.keyCode - KeyEvent.KEYCODE_A), clue = event.isShiftPressed)
+            else -> return super.dispatchKeyEvent(event)
+        }
+        return true
     }
 
     private sealed interface Page {
@@ -111,6 +179,11 @@ class MainActivity : ComponentActivity() {
         fun trophy() = scope.launch {
             if (!model.playGames.showLeaderboards()) model.say(
                 if (model.playGames.configured) "Couldn't open Google Play Games." else "Leaderboards are coming soon on Android.", GameModel.Toast.Tone.info)
+        }
+
+        SideEffect {
+            keysLive = !tutorial && stack.last() == Page.Game && dialog == null && !pickTime && !model.showFinish &&
+                !model.askReminder && model.nameCard == null
         }
 
         if (tutorial) {

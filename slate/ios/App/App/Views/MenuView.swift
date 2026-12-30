@@ -71,7 +71,7 @@ struct MenuView: View {
             .background(SlateBackground())
             .navigationTitle("Menu")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("menu-done") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("menu-done") } }
         }
     }
 }
@@ -237,6 +237,8 @@ struct TutorialView: View {
             }
             .foregroundStyle(Theme.muted).padding(.bottom, 12)
         }
+        .frame(maxWidth: 560)   // on an iPad, the cards keep a phone's reading width in the middle of the screen
+        .frame(maxWidth: .infinity)
         .background(SlateBackground())
     }
 }

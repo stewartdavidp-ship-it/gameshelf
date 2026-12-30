@@ -17,7 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -37,9 +40,28 @@ import com.runmast.slate.engine.Stats
 @Composable
 fun FinishSheet(model: GameModel, reminderOn: Boolean, onReminder: (Boolean) -> Unit, onShare: () -> Unit, onStats: () -> Unit,
                 onTrophy: () -> Unit, onClose: () -> Unit) {
+    if (LocalWide.current) {
+        // A tablet: a card in the middle of the screen, not a sheet stretched along the bottom.
+        val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
+        Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.widthIn(max = 520.dp).fillMaxWidth(0.9f).heightIn(max = maxH).clip(RoundedCornerShape(28.dp))
+                .background(SlateColors.sheet).padding(top = 22.dp).testTag("finish")) {
+                FinishContent(model, reminderOn, onReminder, onShare, onStats, onTrophy, onClose)
+            }
+        }
+        return
+    }
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = SlateColors.sheet,
         modifier = Modifier.testTag("finish")) {
+        FinishContent(model, reminderOn, onReminder, onShare, onStats, onTrophy, onClose)
+    }
+}
+
+@Composable
+private fun FinishContent(model: GameModel, reminderOn: Boolean, onReminder: (Boolean) -> Unit, onShare: () -> Unit, onStats: () -> Unit,
+                          onTrophy: () -> Unit, onClose: () -> Unit) {
+    run {
         val game = model.game
         val stats = model.store.stats
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 24.dp),
@@ -131,8 +153,11 @@ fun Page(title: String, tag: String, onBack: () -> Unit, content: @Composable Co
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 })
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            // On a tablet the page keeps a reading width in the middle of the screen.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
+                    .padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            }
         }
     }
 }
@@ -228,7 +253,9 @@ fun TutorialScreen(replay: Boolean, onRules: () -> Unit, onDone: () -> Unit) {
         Triple("Easy mode helps", "Solve a word and its letters show up in the other words for free. Hard mode doesn't do that.", "✨"),
     )
     SlateBackground(Modifier.testTag("tutorial")) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // On a tablet the cards keep a phone's reading width in the middle of the screen.
+        Column(Modifier.align(Alignment.Center).widthIn(max = 560.dp).fillMaxSize().systemBarsPadding().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f))
             Text(pages[page].third, fontSize = 60.sp)
             Text(pages[page].first, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, color = SlateColors.chalk, textAlign = TextAlign.Center,

@@ -15,7 +15,9 @@ repositories carry a copy of it for their pull-request check.
 
 The pull-request check fails when a PR changes a platform's paths without changing that app's feature list, unless the
 description has a line starting "Same on every platform:" saying nothing a person sees changed. It also runs the list's
-`rules_check` commands (each game's "has the app drifted from the website" check) from the repository's top.
+`rules_check` commands (each game's "has the app drifted from the website" check) from the repository's top. And it warns
+when the code a PR adds builds a shared service (sends email, takes Stripe payments, deletes a person, ...) and the app's
+list has no row for it, with the row to add (SIGNS).
 """
 import argparse, datetime, json, os, posixpath, re, shutil, subprocess, sys
 
@@ -23,6 +25,14 @@ PLATFORMS = ("web", "ios", "android")
 STATES = {"has": (), "behind": ("since",), "differs": ("why", "decided"), "not-here": ("why",), "wanted": ()}
 NAME = "features.json"
 SKIP = "same on every platform:"
+SKIPS = (SKIP, "feature list:")  # a line in the PR's description starting with either says nothing a person sees changed
+
+
+def skipped(body):
+    """Whether a pull request's description says nothing a person sees changed: a line starting "Same on every platform:"
+    or "Feature list:" with a few words after it (e.g. "Feature list: no change, a refactor")."""
+    return any(line.strip().lower().startswith(s) and len(line.strip()) > len(s) + 3
+               for line in (body or "").splitlines() for s in SKIPS)
 COPY = ".github/servicehouse/features.py"
 VOCAB_COPY = ".github/servicehouse/vocabulary.json"
 WORKFLOW = ".github/workflows/same-on-every-platform.yml"
@@ -71,7 +81,23 @@ def make_vocabulary(top):
                     "tools/support/capabilities.json (docs/services/wanted.md). Don't edit: install copies it.",
             "services": sorted(x["id"] for x in menu["services"]),
             "candidates": sorted(x["id"] for x in menu["candidates"]),
-            "capabilities": sorted(caps["capabilities"])}
+            "capabilities": sorted(caps["capabilities"]),
+            # One line per name, so choosing a tag needs no trip to ServiceHouse's catalog (ArtistOpp's pilot, 2026-12-11).
+            "meanings": _meanings(menu, caps)}
+
+
+def _meanings(menu, caps):
+    """One line per name. A name in more than one list gets every meaning, each labeled: "calendar" is a service and a
+    capability, and the capability's line once replaced the service's (2026-12-11)."""
+    found = {}
+    for x in menu["services"]:
+        found.setdefault(x["id"], []).append(("as a service tag", f"{x['name']}: {x['gives']}"))
+    for x in menu["candidates"]:
+        found.setdefault(x["id"], []).append(("as a service tag", f"{x['name']} (an idea, not designed yet): {x['gives']}"))
+    for k, v in sorted(caps["capabilities"].items()):
+        found.setdefault(k, []).append(("as a `uses` name", f"a browser or phone feature for {v['says']}."))
+    return {k: v[0][1] if len(v) == 1 else " ".join(f"{label.capitalize()}, {text}" for label, text in v)
+            for k, v in found.items()}
 
 
 def _text(value):
@@ -214,8 +240,8 @@ def problems(data, vocab=False):
                 out.append(f"{where}.{platform}: since must be a date, YYYY-MM-DD")
             for p, aid in sorted(mostly):
                 if p == platform and state == "not-here":
-                    out.append(f"{where}.{platform}: can't be not-here: {audiences[aid]['name']} mostly use "
-                               f"{PLATFORM_NAMES[platform]}. Say wanted, behind or differs")
+                    out.append(f"{where}.{platform}: can't be not-here: {PLATFORM_NAMES[platform]} is the main platform for "
+                               f"{audiences[aid]['name']}. Say wanted, behind or differs")
         entries = {x: feat[x] for x in paths if isinstance(feat.get(x), dict)}
         states = [e.get("state") for e in entries.values()]
         if "behind" in states and "has" not in states:
@@ -316,6 +342,16 @@ def _matches(name, top, glob):
     return name.startswith(full) if full.endswith("/") or not full else name == full
 
 
+def unmatched(data, list_path, cwd="."):
+    """Paths that match no file in the repository. Paths are from the list's folder: Bellows Farm's pilot passed them from
+    the repository's top, and its check would never have run on a website change (2026-12-11)."""
+    files = [x for x in git("ls-files", "--cached", "--others", "--exclude-standard", cwd=cwd).splitlines() if x]
+    top = os.path.dirname(list_path)
+    return [f"paths.{platform}: {g!r} matches no file. Paths are from the list's folder ({top or 'the top of the repository'})"
+            for platform, globs in (data.get("paths") or {}).items() if platform in PLATFORMS and isinstance(globs, list)
+            for g in globs if isinstance(g, str) and not any(_matches(name, top, g) for name in files)]
+
+
 def load(path):
     with open(path) as fh:
         try:
@@ -381,10 +417,149 @@ def run_rules(data, cwd=".", say=print):
     return out
 
 
-def pr_check(changed, body, cwd=".", say=print):
-    """The pull-request check. `changed` is every file the PR changes. Returns the number of failures."""
-    skip = any(line.strip().lower().startswith(SKIP) and len(line.strip()) > len(SKIP) + 3 for line in (body or "").splitlines())
+# Strong signs, in code a pull request adds, that it builds one of ServiceHouse's shared services (or a thing several
+# apps built their own). Each is (service tag, what it does in plain words, words an app-only or proposed row's id may use
+# to say it's this, `uses` capabilities that also say so, the pattern). A sign whose list has no row for it is reported
+# with the row to add, so the thing reaches ServiceHouse's wanted page (docs/services/wanted.md) instead of being rebuilt
+# quietly. Measured 2026-12-11 by scanning all current code of six app repositories as if one PR added it: 71 of 75 file
+# hits were the thing named (the 4 others: two unused toCsv stubs, a CSV import template, deleting an event's host row),
+# and 2 warnings fired, both rows really missing. Two of the patterns were tightened to get there (a sign-in table's name,
+# CSV in file pickers' accept lists). It warns rather than fails (SIGNS_FAIL): 2 warnings is too small a sample to block
+# merges with, and a fail in an app's repository waits on a person.
+SIGNS = (
+    ("payments", "takes payments through Stripe", ("pay", "stripe", "checkout", "refund", "purchase", "buy"), (),
+     r"checkout\.sessions\.create|stripe\.checkout|api\.stripe\.com/v1|checkout\.stripe\.com|[\"'`]checkout/sessions|"
+     r"new Stripe\(|paymentIntents\.create|redirectToCheckout"),
+    ("transactional-email", "sends email", ("email", "mail"), (),
+     r"api\.resend\.com/emails|resend\.emails\.send|new Resend\(|api\.sendgrid\.com|api\.postmarkapp\.com|"
+     r"api\.mailchannels\.net|nodemailer|\bsend_?[eE]mail\s*\("),
+    ("sign-in", "signs people in with an emailed link", ("sign", "signin", "login", "magic"), (),
+     r"magic[_-]?link|CREATE TABLE (?:IF NOT EXISTS )?sign_?in_links|isSignInWithEmailLink|sendSignInLinkToEmail|"
+     r"signInWithEmailLink"),
+    ("delete-person", "deletes a person and their details",
+     ("account", "profile", "person", "user", "me", "forget", "erase"), (),
+     r"DELETE\s+FROM\s+[\"`']?(?:users|people|members|accounts|persons|profiles|guests|participants)\b|"
+     r"\bdelete_?(?:user|account|member|person)\s*\(|\bdelete(?:User|Account|Member|Person)\s*\(|"
+     r"\berase(?:User|Person|Member)\s*\("),
+    ("download-list", "downloads a list as a spreadsheet", ("download", "csv", "spreadsheet", "export"), (),
+     r"(?:type|content-type)[\"']?\s*[:=,]\s*[\"']text/csv|data:text/csv|\bto_?[cC]sv\s*\(|\bcsvFile\s*\(|"
+     r"filename=[^\n]*\.csv"),
+    ("proposed:push-notifications", "sends push notifications", ("push", "notification"),
+     ("web-push", "phone-notifications"),
+     r"api(?:\.sandbox|\.development)?\.push\.apple\.com|apns-topic|pushManager\.subscribe|\bweb-push\b|"
+     r"registerForRemoteNotifications|fcm\.googleapis\.com|FirebaseMessaging"),
+)
+SIGNS_FAIL = False  # warn, not fail: see SIGNS
+CODE = re.compile(r"\.(js|mjs|cjs|jsx|ts|tsx|py|swift|kt|java|go|rb|php|html|sql|vue|svelte)$")
+NOT_CODE = re.compile(r"(^|/)(node_modules|vendor|dist|build|\.github)/|\.min\.js$")
+
+
+def _sign_files(name):
+    return bool(CODE.search(name)) and not NOT_CODE.search(name) and not UNSEEN.search(name)
+
+
+def added_lines(base, head, cwd="."):
+    """{path: [(line number, text)]} for every line the PR adds, from git diff."""
+    out, path, num = {}, None, 0
+    for line in git("diff", "-U0", "--no-color", "--no-ext-diff", base, head, cwd=cwd).splitlines():
+        if line.startswith("+++ "):
+            path = line[6:] if line.startswith("+++ b/") else None
+        elif line.startswith("@@"):
+            found = re.search(r"\+(\d+)", line)
+            num = int(found.group(1)) if found else 0
+        elif line.startswith("+") and path:
+            out.setdefault(path, []).append((num, line[1:]))
+            num += 1
+    return out
+
+
+def _owning(path, found):
+    """The list whose folder holds `path`, the deepest first, from {list path: data}."""
+    best = None
+    for lp in found:
+        top = os.path.dirname(lp)
+        if (not top or path.startswith(top + "/")) and (best is None or len(top) > len(os.path.dirname(best))):
+            best = lp
+    return best
+
+
+def _acknowledged(sign, data):
+    """Whether a row in the list already says this: its service tag, a `uses` capability, or an app-only or proposed row
+    whose id names it ("email-alerts", "stripe-credits"). Only the id: matching the row's words let "Share ArtistOpp:
+    copy the link, email it" stand for sending email and signing in (measured 2026-12-11)."""
+    tag, _, words, uses, _ = sign
+    for feat in (data or {}).get("features") or []:
+        if not isinstance(feat, dict):
+            continue
+        service = feat.get("service")
+        if service in (tag, tag.split(":")[-1], "proposed:" + tag.split(":")[-1]):
+            return True
+        if uses and set(feat.get("uses") or []) & set(uses):
+            return True
+        if service == APP_ONLY or isinstance(service, str) and service.startswith("proposed:"):
+            said = set(str(feat.get("id") or "").lower().split("-"))
+            if any(w in said or w + "s" in said for w in words):
+                return True
+    return False
+
+
+def signs(added, found):
+    """[(list path, sign, file, line, what matched)] for each service sign in the added lines whose list has no row for
+    it, one per list and sign. `found` is {list path: its data}."""
+    out, seen = [], set()
+    for path in sorted(added):
+        if not _sign_files(path):
+            continue
+        lp = _owning(path, found)
+        if lp is None:
+            continue
+        for sign in SIGNS:
+            if (lp, sign[0]) in seen:
+                continue
+            for num, text in added[path]:
+                hit = re.search(sign[4], text)
+                if hit:
+                    seen.add((lp, sign[0]))
+                    if not _acknowledged(sign, found[lp]):
+                        out.append((lp, sign, path, num, hit.group(0)))
+                    break
+    return out
+
+
+def sign_row(sign, data, list_path, path):
+    """The row to add for a sign: the platform whose files hold `path` has it."""
+    tag = sign[0]
+    paths = {p: g for p, g in ((data or {}).get("paths") or {}).items() if p in PLATFORMS}
+    has = owner(data, list_path, [path]) or list(paths)[:1] or ["web"]
+    row = {"id": tag.split(":")[-1], "what": f"<what a person sees or does: it {sign[1]}>", "service": tag}
+    for p in paths or {"web": []}:
+        row[p] = {"state": "has"} if p in has else {"state": "not-here", "why": "<why not here, or say behind or has>"}
+    return row
+
+
+def pr_check(changed, body, cwd=".", say=print, added=None):
+    """The pull-request check. `changed` is every file the PR changes; `added` is the lines it adds ({path: [(line,
+    text)]}), for the service signs (SIGNS). Returns the number of failures."""
+    skip = skipped(body)
     failures = 0
+    if added:
+        found = {}
+        for path in lists(cwd):
+            try:
+                found[path] = load(os.path.join(cwd, path))
+            except Problem:
+                pass
+        for lp, sign, path, num, hit in signs(added, found):
+            tag = sign[0]
+            also = f" or one that uses {' or '.join(sign[3])}" if sign[3] else ""
+            text = (f"{lp}: this PR {sign[1]} ({hit!r} in {path}:{num}), and no row in the list carries the service tag "
+                    f"`{tag}`{also}. Before building a shared thing, run ServiceHouse's check_build.py (the servicehouse "
+                    f"skill says how); then add its row, such as: {json.dumps(sign_row(sign, found[lp], lp, path))}. If it "
+                    f"is this app's own thing, a row tagged app-only that says what it is will do")
+            say(("FAIL  " if SIGNS_FAIL else "WARN  ") + text)
+            if os.environ.get("GITHUB_ACTIONS") == "true":
+                say(f"::{'error' if SIGNS_FAIL else 'warning'} file={path},line={num}::{text}")
+            failures += 1 if SIGNS_FAIL else 0
     for path in lists(cwd):
         full = os.path.join(cwd, path)
         try:
@@ -393,7 +568,7 @@ def pr_check(changed, body, cwd=".", say=print):
             say(f"FAIL  {e}")
             failures += 1
             continue
-        bad = problems(data)
+        bad = problems(data) + unmatched(data, path, cwd)
         touched = owner(data, path, changed) if not bad else []
         if len([x for x in data.get("paths") or {} if x in PLATFORMS]) < 2:
             touched = []  # a list for one platform is the app's backlog: nothing to keep in step, so no list change needed
@@ -462,6 +637,9 @@ def workflow_text(cwd=".", found=None, public=None):
     for path, data in found.items():
         top = os.path.dirname(path)
         triggers.add(path)
+        platforms = [x for x in ((data or {}).get("paths") or {}) if x in PLATFORMS] if isinstance(data, dict) else []
+        if len(platforms) < 2:
+            continue  # a one-platform list never needs to change with the code, so only the list itself runs the check
         for globs in ((data or {}).get("paths") or {}).values() if isinstance(data, dict) else []:
             for g in globs if isinstance(globs, list) else []:
                 full = _full(top, g)
@@ -474,7 +652,8 @@ def workflow_text(cwd=".", found=None, public=None):
                 "# path list here, games adding their lists at the same time never conflict on this file. About a second.\n")
         paths = ""
     else:
-        when = "# Runs only when a pull request touches a path a feature list names. One short Linux job: about a minute of runner time.\n"
+        when = ("# Runs only when a pull request touches a feature list, or a path a list for two or more platforms names. One\n"
+                "# short Linux job: about a minute of runner time.\n")
         paths = "    paths:\n" + "\n".join(f"      - '{t}'" for t in sorted(triggers)) + "\n"
     return f"""# Written by ServiceHouse's features.py install (docs/services/same-on-every-platform.md). Don't edit: run it again.
 {when}name: Same on every platform
@@ -535,12 +714,26 @@ def _at_top(cwd, verb):
                       f"not {os.path.abspath(cwd)}.")
 
 
-def starter(rec, web=None):
+def _repos(rec):
+    """The repositories a record names, as owner/name. code.github may be a string with notes, or a list."""
+    github = (rec.get("code") or {}).get("github") or []
+    return re.findall(r"[\w.-]+/[\w.-]+", " ".join(github) if isinstance(github, list) else github)
+
+
+def starter(rec, web=None, folder=None):
     """(path, list) for an app with no feature list yet, from its ServiceHouse record: the website, plus the iPhone and
-    Android folders the record names, and no rows (docs/services/wanted.md section 7)."""
-    code = rec.get("code") or {}
-    repo = code.get("github") if isinstance(code.get("github"), str) else (code.get("github") or [None])[0]
-    folder = (code.get("folder") or "").strip("/")
+    Android folders the record names, and no rows (docs/services/wanted.md section 7). `folder` is where the list goes,
+    from the top of the repository; by default the record's code.folder."""
+    repos = _repos(rec)
+    repo = repos[0] if repos else None
+    if folder is None:
+        folder = (rec.get("code") or {}).get("folder") or ""
+        if not re.fullmatch(r"[\w./-]*", folder):
+            # Quotle.info's is "worker/ (backend); site at the root": a note, not a path (2026-12-11).
+            raise Problem(f"{rec['id']}'s record says its folder is {folder!r}, which isn't one path. Say where the list "
+                          "goes, from the top of the repository: features.py init APP --folder . (or --folder site/)")
+    folder = folder.strip("/").removeprefix("./").strip("/")
+    folder = "" if folder == "." else folder
     paths = {}
     for platform in ("ios", "android"):
         block = rec.get(platform) or {}
@@ -558,7 +751,7 @@ def starter(rec, web=None):
     return "/".join(x for x in (folder, NAME) if x), data
 
 
-def init(app_id, cwd=".", web=None, record=None, say=print):
+def init(app_id, cwd=".", web=None, record=None, say=print, folder=None):
     """Write a starting feature list for the app whose repository is at cwd, then install the check. Run from the top of
     the app's repository with ServiceHouse's copy of this file."""
     if record is None:
@@ -567,16 +760,15 @@ def init(app_id, cwd=".", web=None, record=None, say=print):
         record = phone.record
     _at_top(cwd, "written")
     rec = record(app_id)
-    code = rec.get("code") or {}
-    repo = code.get("github") if isinstance(code.get("github"), str) else (code.get("github") or [None])[0]
+    repos = _repos(rec)
     here = repo_of(cwd)
-    if not repo or not here or repo.lower() != here.lower():
-        raise Problem(f"Nothing written: {app_id}'s repository is {repo or 'not in its record'}, but this one is "
-                      f"{here or 'unknown'}. cd to {app_id}'s repository first.")
-    path, data = starter(rec, web)
+    if not repos or not here or here.lower() not in [x.lower() for x in repos]:
+        raise Problem(f"Nothing written: {app_id}'s repository is {' or '.join(repos) or 'not in its record'}, but this "
+                      f"one is {here or 'unknown'}. cd to {app_id}'s repository first.")
+    path, data = starter(rec, web, folder)
     if os.path.exists(os.path.join(cwd, path)):
         raise Problem(f"Nothing written: {path} is already there. Run features.py install to update the check.")
-    bad = problems(data)
+    bad = problems(data) + unmatched(data, path, cwd)
     if bad:
         raise Problem("Nothing written: " + "; ".join(bad))
     os.makedirs(os.path.dirname(os.path.join(cwd, path)) or ".", exist_ok=True)
@@ -603,6 +795,7 @@ def main(argv=None):
     i = sub.add_parser("init")
     i.add_argument("app")
     i.add_argument("--web", action="append", help="the website's files, from the list's folder (when there are phone folders)")
+    i.add_argument("--folder", help="where the list goes, from the top of the repository (when the record's folder is a note)")
     sub.add_parser("vocabulary")
     a = ap.parse_args(argv)
     try:
@@ -610,7 +803,7 @@ def main(argv=None):
             install()
             return 0
         if a.cmd == "init":
-            init(a.app, web=a.web)
+            init(a.app, web=a.web, folder=a.folder)
             return 0
         if a.cmd == "vocabulary":
             top = os.path.abspath(os.path.join(os.path.dirname(VOCABULARY), "..", ".."))
@@ -621,7 +814,7 @@ def main(argv=None):
             return 0
         if a.cmd == "pr":
             changed = [x for x in git("diff", "--name-only", a.base, a.head).splitlines() if x]
-            return 1 if pr_check(changed, os.environ.get("PR_BODY", "")) else 0
+            return 1 if pr_check(changed, os.environ.get("PR_BODY", ""), added=added_lines(a.base, a.head)) else 0
         paths = a.lists or lists()
         if not paths:
             print(f"No feature lists in this repository: none named {NAME} in any folder (an ignored file isn't counted).")
@@ -630,7 +823,7 @@ def main(argv=None):
         for path in paths:
             data = load(path)
             if a.cmd == "check":
-                bad = problems(data)
+                bad = problems(data) + unmatched(data, path)
                 failures += len(bad)
                 print(f"{'FAIL' if bad else 'ok  '}  {path}" + "".join(f"\n      {x}" for x in bad))
             else:

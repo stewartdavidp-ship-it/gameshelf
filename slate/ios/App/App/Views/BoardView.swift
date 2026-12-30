@@ -36,7 +36,7 @@ private struct RowView: View {
                     .accessibilityIdentifier("tile-\(row)-\(c)")
             }
             badge(game)
-                .frame(width: tileSize * 0.9)
+                .frame(width: tileSize * 0.9, height: tileSize)   // a fixed height: an empty badge would stretch the row on a tall screen
         }
         .modifier(Shake(animatableData: shakes))
         .onChange(of: flash) { _, f in

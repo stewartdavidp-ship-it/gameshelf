@@ -49,10 +49,147 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, "\(what): holding it changed nothing", file: file, line: line)
     }
 
-    /// Saves a screenshot when SLATE_SNAP_DIR is set (xcodebuild: TEST_RUNNER_SLATE_SNAP_DIR=/some/dir).
+    /// Saves a screenshot when TAP_SNAP_DIR (servicehouse's ios.py tap-test sets it) or SLATE_SNAP_DIR is set
+    /// (xcodebuild: TEST_RUNNER_SLATE_SNAP_DIR=/some/dir). On an iPad the names start with "ipad-".
     func snap(_ name: String) {
-        guard let dir = ProcessInfo.processInfo.environment["SLATE_SNAP_DIR"] else { return }
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["TAP_SNAP_DIR"] ?? env["SLATE_SNAP_DIR"] else { return }
+        let file = (isTablet ? "ipad-" : "") + name
+        guard let shot = UIImage(data: XCUIScreen.main.screenshot().pngRepresentation) else { return }
+        try? upright(shot).pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(file).png"))
+    }
+
+    /// The screen as it looks. Sideways, XCUIScreen's screenshot keeps the screen's own upright pixels with the picture
+    /// on its side (measured on the iPad simulator: a 2048 x 2732 picture with the game lying on its side; app.screenshot()
+    /// also crops it), so turn the pixels the way the device is turned. The pixel size is read from the CGImage: the
+    /// UIImage's own size can already say "landscape" while the pixels underneath are still upright.
+    func upright(_ shot: UIImage) -> UIImage {
+        let o = XCUIDevice.shared.orientation
+        guard let cg = shot.cgImage, cg.width < cg.height else { return shot }
+        let window = app.windows.firstMatch.frame
+        guard o.isLandscape || window.width > window.height else { return shot }
+        // .left draws the pixels a quarter turn counter-clockwise: right for the home edge on the right (landscapeLeft).
+        let turned = UIImage(cgImage: cg, scale: 1, orientation: o == .landscapeRight ? .right : .left)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: turned.size, format: format).image { _ in turned.draw(in: CGRect(origin: .zero, size: turned.size)) }
+    }
+
+    /// An iPad run: `ios.py tap-test slate --tablet` sets TAP_TABLET=1.
+    var isTablet: Bool { ProcessInfo.processInfo.environment["TAP_TABLET"] == "1" || UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Holds letters for clues until the game ends (it's hard to win blind, so this is the losing path to the end).
+    func revealToTheEnd(_ how: String) {
+        var n = 0
+        for l in "TSRNLDCMPBGHKWYFVJXZQ" where !any("see-results").exists && n < 21 {
+            n += 1
+            let k = key(l)
+            if k.exists, k.isHittable, (k.value as? String) != "used" { hold(k, "hold \(l) \(how)") }
+            sleep(1)
+        }
+    }
+
+    /// A hardware keyboard (an iPad's, mostly, but any phone can have one): a letter key reaches the game and goes in
+    /// the first open square.
+    ///
+    /// Only the letter, and only on the iPad, because that is all XCUITest delivers (measured 2026-12-12 with the
+    /// -SlateKeyProbe switch, which reports what the key catcher heard): on the iPhone simulator typeKey reaches nothing
+    /// (first responder yes, key window yes, heard nothing); on the iPad simulator the letter arrives but typeKey's Delete
+    /// and Return never do. Delete, Return and the arrows are checked on the model in KeyboardTests; the Android tap test
+    /// sends all of them.
+    func testHardwareKeyboardTypes() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone simulator doesn't deliver typeKey to the app")
+        app.terminate()
+        app.launchArguments = ["-SlateDay", "2026-03-01", "-SlateReset", "-SlateNoGameCenter", "-SlateSkipTutorial", "-SlateKeyProbe"]
+        app.launch()
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        let first = try XCTUnwrap(firstBlankTile(), "no blank square on a fresh board").identifier
+        let probe = any("key-catcher")
+        print("KEY PROBE before typing: \(probe.exists ? (probe.value as? String ?? "?") : "missing")")
+        func until(_ what: String, _ ok: @escaping () -> Bool) {
+            let exp = expectation(for: NSPredicate { _, _ in ok() }, evaluatedWith: nil)
+            let got = XCTWaiter.wait(for: [exp], timeout: 8)
+            let seen = probe.exists ? (probe.value as? String ?? "?") : "missing"
+            XCTAssertEqual(got, .completed, "\(what) (key catcher: \(seen); square: \(self.any(first).label))")
+        }
+        app.typeKey("b", modifierFlags: [])
+        until("typing b puts B in the first open square") { self.any(first).label.hasSuffix("your B") }
+        snap("10-keyboard-typed")
+    }
+
+    // MARK: iPad (skipped on iPhone, which stays upright)
+
+    /// Turning the iPad mid-game keeps the guess and the picked square; the game plays on sideways to its end, and the
+    /// results sheet and the menu show sideways too.
+    func testTabletTurnsMidGame() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone stays upright")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        snap("1-portrait")
+        let tile = try XCTUnwrap(firstBlankTile(), "no blank square on a fresh board")
+        let id = tile.identifier
+        tap(tile, "a blank square")
+        tap(key("B"), "letter B")
+        let picked = try XCTUnwrap(pickedTile(), "placing a letter moves the pick on").identifier
+        snap("2-portrait-midgame")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        snap("3-landscape-midgame")
+        XCTAssertTrue(any(id).label.contains("B"), "the guess is kept through the turn")
+        XCTAssertEqual(pickedTile()?.identifier, picked, "the picked square is kept through the turn")
+        // A wrong guess sideways: finishing the word with a made-up one shows the big card in the middle of the screen.
+        // The card shows for 2.4 seconds, so look often (waitForExistence looks once a second).
+        key("N").tap()
+        taps += 1
+        let byText = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "real word")).firstMatch
+        var card: XCUIElement?
+        for _ in 0..<40 where card == nil {
+            if any("toast").exists { card = any("toast") } else if byText.exists { card = byText }
+            if card == nil { usleep(150_000) }
+        }
+        snap("3b-landscape-wrong-word")
+        if card == nil { print("SCREEN WITHOUT THE BIG CARD:\n\(app.debugDescription)") }
+        let found = try XCTUnwrap(card, "a wrong word shows the big card sideways")
+        let window = app.windows.firstMatch.frame
+        XCTAssertLessThan(abs(found.frame.midX - window.midX), 40, "the big card sits in the middle of the screen sideways")
+        XCTAssertLessThan(abs(found.frame.midY - window.midY), 120, "the big card sits in the middle of the screen sideways")
+        sleep(3)
+        tap(any("menu"), "menu, sideways")
+        snap("4-landscape-menu")
+        tap(any("menu-done"), "done, sideways")
+        tap(any(picked), "the picked square, sideways (unpick)")
+        revealToTheEnd("sideways")
+        XCTAssertTrue(any("share").waitForExistence(timeout: 10), "the results sheet appears sideways")
+        sleep(1)
+        snap("5-landscape-results")
+        tap(any("close-finish"), "back to the board, sideways")
+        snap("6-landscape-finished")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        XCTAssertTrue(any("see-results").waitForExistence(timeout: 8), "the finished game is kept through the turn back")
+        snap("7-portrait-finished")
+        tap(any("see-results"), "see results, upright")
+        sleep(1)
+        snap("8-portrait-results")
+    }
+
+    /// Split screen at half a 13-inch iPad's width (507 points, from the debug switch -SlateNarrow: the simulator can't
+    /// split its screen from a test) gets the phone layout, and plays.
+    func testTabletNarrowWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+        app.launchArguments = ["-SlateDay", "2026-03-01", "-SlateReset", "-SlateNoGameCenter", "-SlateSkipTutorial", "-SlateNarrow", "507"]
+        app.launch()
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        snap("9-split-half")
+        let tile = try XCTUnwrap(firstBlankTile(), "no blank square on a fresh board")
+        tap(tile, "a blank square, in a narrow window")
+        tap(key("B"), "letter B, in a narrow window")
+        XCTAssertTrue(any(tile.identifier).label.contains("B"), "B is in the square")
     }
 
     func pickedTile() -> XCUIElement? {
@@ -167,14 +304,7 @@ final class TapTest: XCTestCase {
         tap(any("menu-done"), "done")
 
         // Hold to reveal, until the game ends (hard to win blind, so this plays the losing path to the end).
-        var guard_ = 0
-        for l in "TSRNLDCMPBGHKWYFVJXZQ" where !any("see-results").exists && guard_ < 21 {
-            guard_ += 1
-            let k = key(l)
-            if k.exists, k.isHittable, (k.value as? String) != "used" { hold(k, "hold \(l)") }
-            sleep(1)
-            if guard_ == 3 { snap("4-reveals") }
-        }
+        revealToTheEnd("")
         // The results sheet appears by itself at the end.
         let share = any("share")
         XCTAssertTrue(share.waitForExistence(timeout: 10), "the results sheet appears when the game ends")
