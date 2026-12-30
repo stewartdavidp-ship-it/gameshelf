@@ -355,7 +355,15 @@ class TapTest {
      */
     @Test fun hardwareKeyboardTypes() {
         launch(true, "quotleStoryFixture" to realStory)
-        if (isTablet) turn(portrait = false)
+        if (isTablet) {
+            turn(portrait = true)
+            settle()
+            key(KeyEvent.KEYCODE_ENTER)
+            waitFor("Return to open the list, upright") { exists("picker-close") }
+            key(KeyEvent.KEYCODE_ESCAPE)
+            waitFor("Escape to put the list away") { !exists("picker-close") }
+            turn(portrait = false)
+        }
         settle()
         if (!beside) { key(KeyEvent.KEYCODE_ENTER); waitFor("Return to open the list") { exists("search") } }
         if (!isFocused("search")) node("search").performClick()

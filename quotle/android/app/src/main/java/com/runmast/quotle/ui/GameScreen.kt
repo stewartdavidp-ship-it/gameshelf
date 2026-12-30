@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -99,9 +100,20 @@ enum class MenuItem { HowTo, Practice, Mode, Reminder, Haptics, Achievements, Ab
 @Composable
 fun GameScreen(model: GameModel, voice: Voice, onStats: () -> Unit, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit, onLink: (String) -> Unit) {
     var confirmGiveUp by remember { mutableStateOf(false) }
+    // Holds the focus when no box or button has it. Without it, Android spends the first Return after a touch on
+    // choosing something to focus, and the next one presses it. It draws nothing and screen readers don't see it.
+    val keys = remember { FocusRequester() }
     RoomBackground {
-        BoxWithConstraints(Modifier.fillMaxSize().systemBarsPadding()) {
+        BoxWithConstraints(Modifier.fillMaxSize().focusRequester(keys).onKeyEvent { e ->
+            val enter = e.key == Key.Enter || e.key == Key.NumPadEnter
+            if (enter && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) model.returnPressed()
+            enter
+        }.focusTarget().systemBarsPadding()) {
             val layout = GameLayout(maxWidth, maxHeight)
+            // Beside the quote the search box takes the focus instead (Picker.kt).
+            LaunchedEffect(layout.sideBySide, model.game.over, model.showPicker, model.showFinish) {
+                if (!layout.sideBySide || model.game.over) runCatching { keys.requestFocus() }
+            }
             SideEffect { model.listBeside = layout.sideBySide }
             // Turned upright with a guess half made: open the list so it's still in front of you.
             var wasSideBySide by rememberSaveable { mutableStateOf(layout.sideBySide) }

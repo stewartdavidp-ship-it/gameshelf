@@ -155,6 +155,9 @@ class GameModel(
 
     // A hardware keyboard. The search box is the system's own, so letters and Delete need nothing from us.
 
+    /** Return anywhere else on the game screen: opens the list, or the story once it's over. */
+    fun returnPressed() { if (listBeside && !game.over) keyReturn() else openPicker() }
+
     /** Return in the search box: picks the first match, then guesses. */
     fun keyReturn() {
         if (game.over || flipping != null) return

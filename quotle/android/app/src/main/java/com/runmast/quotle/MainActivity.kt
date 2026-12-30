@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
         if (super.dispatchKeyEvent(event)) return true
         if (!gameInFront || event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return false
         if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) return false
-        if (model.listBeside && !model.game.over) model.keyReturn() else model.openPicker()
+        model.returnPressed()
         return true
     }
 
