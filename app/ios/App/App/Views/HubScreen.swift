@@ -28,7 +28,10 @@ struct HubScreen<Content: View>: View {
                     Rectangle().fill(Theme.line).frame(width: 1).ignoresSafeArea()
                     ZStack {
                         Theme.ink.ignoresSafeArea()
-                        if let marked { PageView(model: model, page: marked).id(marked) }
+                        if let marked {
+                            PageView(model: model, page: marked).id(marked)
+                                .safeAreaPadding(.top, tab.hasNavigationBar ? HubLayout.navigationBar : 0)
+                        }
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 }
@@ -47,6 +50,12 @@ struct HubScreen<Content: View>: View {
         Binding(get: { layout.twoPanes ? [] : nav.picks[tab].flatMap { $0.isSheet ? nil : [$0] } ?? [] },
                 set: { new in if !layout.twoPanes { nav.choose(new.last, in: tab) } })
     }
+}
+
+private extension Tab {
+    /// Discover (its search box) and More have a navigation bar over the list. An iPad's floating tabs then sit in that
+    /// bar and add nothing to the safe area, so the right pane, which has no bar, has to keep clear of them itself.
+    var hasNavigationBar: Bool { self == .discover || self == .more }
 }
 
 /// What a page looks like, pushed or beside the list.
@@ -129,6 +138,16 @@ struct ListScroll: ViewModifier {
                 guard nav.tab == tab, let chosen else { return }
                 withAnimation { proxy.scrollTo(chosen.rowId) }
             }
+    }
+}
+
+/// On a wide screen the list scrolls under the search box and the iPad's floating tabs, which cover only part of it: a
+/// solid bar keeps rows from showing around them. A phone keeps the system's own bar.
+struct SolidBar: ViewModifier {
+    @Environment(\.hubLayout) private var layout
+    func body(content: Content) -> some View {
+        // One modifier at every width: a branch here would build the list again as the window changes.
+        content.toolbarBackground(layout.wide ? .visible : .automatic, for: .navigationBar)
     }
 }
 

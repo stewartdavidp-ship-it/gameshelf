@@ -110,6 +110,7 @@ struct TodayList: View {
                     .accessibilityIdentifier("reminder-no")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
 

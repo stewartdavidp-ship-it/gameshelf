@@ -33,6 +33,7 @@ struct KeyCatcher: UIViewRepresentable {
         var onKey: ((HubKey) -> Void)?
         var active = true
         private var held = false
+        private var typing = false
         private var heard = ""
 
         override init(frame: CGRect) {
@@ -40,8 +41,8 @@ struct KeyCatcher: UIViewRepresentable {
             let center = NotificationCenter.default
             center.addObserver(self, selector: #selector(stopListening), name: Self.letGo, object: nil)
             center.addObserver(self, selector: #selector(listenAgain), name: Self.takeBack, object: nil)
-            // Done typing in the search box: the arrows move the list again.
-            center.addObserver(self, selector: #selector(listenAgain), name: UITextField.textDidEndEditingNotification, object: nil)
+            center.addObserver(self, selector: #selector(typingBegan), name: UITextField.textDidBeginEditingNotification, object: nil)
+            center.addObserver(self, selector: #selector(typingEnded), name: UITextField.textDidEndEditingNotification, object: nil)
         }
         required init?(coder: NSCoder) { fatalError("not used") }
 
@@ -74,6 +75,13 @@ struct KeyCatcher: UIViewRepresentable {
             DispatchQueue.main.async { self.claim() }
         }
 
+        @objc private func typingBegan() { typing = true }
+        /// Done typing in the search box: the arrows move the list again.
+        @objc private func typingEnded() {
+            typing = false
+            DispatchQueue.main.async { self.claim() }
+        }
+
         /// First responder while its list is in front; never while a sheet is up or something is being typed.
         func claim() {
             defer { report() }
@@ -82,7 +90,7 @@ struct KeyCatcher: UIViewRepresentable {
                 if isFirstResponder { resignFirstResponder() }
                 return
             }
-            if !isFirstResponder, !(window.keyboardOwner is UITextInput) { becomeFirstResponder() }
+            if !isFirstResponder, !typing, !(window.keyboardOwner is UITextInput) { becomeFirstResponder() }
         }
 
         private static let keys: [(input: String, shift: Bool, key: HubKey)] = [
@@ -113,8 +121,8 @@ struct KeyCatcher: UIViewRepresentable {
 private extension UIView {
     /// The view under this one that has the keyboard, if any.
     var keyboardOwner: UIView? {
-        if isFirstResponder { return self }
+        // The innermost one: a search bar says it's first responder whenever the text field inside it is.
         for v in subviews { if let r = v.keyboardOwner { return r } }
-        return nil
+        return isFirstResponder ? self : nil
     }
 }

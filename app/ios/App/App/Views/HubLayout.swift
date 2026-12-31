@@ -23,6 +23,8 @@ struct HubLayout: Equatable {
     var listContentMax: CGFloat? { wide && !twoPanes ? Self.columnMax : nil }
     /// The same for a game's page: a reading width, whether it's pushed over the list or beside it.
     var detailContentMax: CGFloat? { twoPanes ? Self.detailMax : wide ? Self.columnMax : nil }
+    /// An iPad's navigation bar, where its floating tabs sit.
+    static let navigationBar: CGFloat = 50
     /// Side margins that keep a system list (Discover, More) to the centered column; nil leaves the system's own.
     var listMargin: CGFloat? { listContentMax.map { max(0, (width - $0) / 2) } }
 }

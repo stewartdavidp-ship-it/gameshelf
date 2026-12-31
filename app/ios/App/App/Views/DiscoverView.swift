@@ -51,7 +51,7 @@ struct DiscoverList: View {
                         .accessibilityIdentifier("new-count")
                         StatTile(value: "\(model.shelf.count)", label: "on your shelf")
                     }
-                    .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 8, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: 4, leading: edge, bottom: 8, trailing: edge))
                     .listRowBackground(Color.clear)
                     .id("top")
                     ScrollView(.horizontal, showsIndicators: false) {
@@ -59,6 +59,7 @@ struct DiscoverList: View {
                             chip("All", selected: category == nil) { category = nil }
                             ForEach(categories, id: \.self) { c in chip(c, selected: category == c) { category = c } }
                         }
+                        .padding(.horizontal, edge)
                     }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -82,6 +83,7 @@ struct DiscoverList: View {
             .refreshable { await model.loadCatalog() }
         }
         .navigationTitle("Discover")
+        .modifier(SolidBar())
         .sheet(item: gameSheet) { g in CatalogDetailView(model: model, game: g).presentationDetents([.medium, .large]).modifier(HoldsKeys()) }
     }
 
@@ -92,6 +94,9 @@ struct DiscoverList: View {
             return model.catalog.first { $0.id == id }
         }, set: { new in if !layout.twoPanes { nav.choose(new.map { .catalog($0.id) }, in: .discover) } })
     }
+
+    /// Beside another pane the tiles and categories keep the rows' own margin.
+    private var edge: CGFloat { layout.twoPanes ? 20 : 0 }
 
     private var newLabel: String {
         guard let v = model.previousVisit else { return "new" }

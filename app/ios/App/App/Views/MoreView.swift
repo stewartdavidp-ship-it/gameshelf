@@ -89,6 +89,7 @@ struct MoreList: View {
             .modifier(ListScroll(tab: .more, proxy: proxy))
         }
         .navigationTitle("More")
+        .modifier(SolidBar())
     }
 
     /// The chosen row, marked; nil is the system's own row color.
