@@ -14,9 +14,14 @@ final class TapTest: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-WordBoxingReset", "-WordBoxingNoGameCenter", "-WordBoxingSilent", "-WordBoxingFast", "-WordBoxingSeed", "42"]
         app.launch()
+        // A test run that was stopped partway leaves the window small, and iPadOS remembers it.
+        if isTablet && window.width < XCUIApplication(bundleIdentifier: "com.apple.springboard").frame.width - 1 { fullWindow() }
     }
 
-    override func tearDown() { print("TAPTEST taps: \(taps)") }
+    override func tearDown() {
+        print("TAPTEST taps: \(taps)")
+        if resized { fullWindow() }   // here, not in the test: a tap that finds nothing ends the test at once
+    }
 
     // MARK: Helpers
 
@@ -433,12 +438,7 @@ final class TapTest: XCTestCase {
         tap(any("menu"), "menu")
         let back = app.buttons["BackButton"].firstMatch
         let before = back.frame
-        continueAfterFailure = true   // so the window is always put back
-        defer {
-            fullWindow()
-            tap(any("menu"), "menu, full screen again")
-            XCTAssertEqual(back.frame, before, "in a full-screen window Back is where it was")
-        }
+        continueAfterFailure = true   // every size gets its picture and its checks
         func leaves(_ screen: String) {
             clearOfButtons(back, "Back on \(screen)")
             tap(back, "back from \(screen)")
@@ -475,6 +475,9 @@ final class TapTest: XCTestCase {
             tap(any("menu"), "menu again, \(size.name)")
         }
         tap(back, "back from the menu")
+        fullWindow()
+        tap(any("menu"), "menu, full screen again")
+        XCTAssertEqual(back.frame, before, "in a full-screen window Back is where it was")
     }
 
     // MARK: A really resized iPad window (iPadOS 26 and later)
@@ -483,6 +486,7 @@ final class TapTest: XCTestCase {
     /// in a thin column; this is iPadOS's own window, with its close, minimize and full-screen buttons over the top left
     /// corner. iPadOS keeps the window in the middle, so it shrinks from both sides. Skips on an iPad set to full-screen apps.
     func resizeWindow(width: CGFloat, height: CGFloat) throws {
+        resized = true
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let screen = board.frame
         func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
@@ -500,8 +504,9 @@ final class TapTest: XCTestCase {
     }
 
     var window: CGRect { app.windows.firstMatch.frame }
+    private var resized = false
 
-    /// The size is remembered between runs, so every test that changes it puts it back.
+    /// The size is remembered between runs, so tearDown puts it back after every test that changes it.
     func fullWindow() {
         let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
         try? resizeWindow(width: screen.width, height: screen.height)

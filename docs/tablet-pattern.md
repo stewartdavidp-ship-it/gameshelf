@@ -138,8 +138,9 @@ The numbers live in one small type per platform, with unit tests:
 **A resized iPad window can be tested for real.** `testTabletResizedWindow` (in the apps' `TapTest.swift`) drags the
 window's bottom right corner through SpringBoard's coordinates, checks that nothing the app draws is under the window
 buttons at three sizes (side by side, one wide column, phone width), then drags it back and checks that full screen is as
-it was. Two things to know: the window shrinks around the middle of the screen, so aim by its new frame, and iPadOS remembers
-the size between launches, so always put it back, even after a failure.
+it was. Three things to know: the window shrinks around the middle of the screen, so aim by its new frame, and iPadOS remembers
+the size between launches, so put it back in `tearDown` (a tap that finds nothing ends the test before its last lines).
+Put the on-screen keyboard away first: it covers the corner.
 
 Neither the iPad simulator nor the Pixel Tablet emulator can be put into split screen from a test. Slate adds a
 debug-only launch switch that draws the app in a column of a given width, the width split screen gives at half a 13-inch

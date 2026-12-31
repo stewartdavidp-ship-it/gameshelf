@@ -12,6 +12,12 @@ final class TapTest: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-SlateDay", "2026-03-01", "-SlateReset", "-SlateNoGameCenter", "-SlateSkipTutorial"]
         app.launch()
+        // A test run that was stopped partway leaves the window small, and iPadOS remembers it.
+        if isTablet && window.width < XCUIApplication(bundleIdentifier: "com.apple.springboard").frame.width - 1 { fullWindow() }
+    }
+
+    override func tearDown() {
+        if resized { fullWindow() }   // here, not in the test: a tap that finds nothing ends the test at once
     }
 
     /// Taps an element and fails if the screen's accessibility tree is the same afterwards. Waits up to 8 s: 3 s fails
@@ -201,8 +207,7 @@ final class TapTest: XCTestCase {
         sleep(1)
         let name = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'SLATE'")).firstMatch
         let before = name.frame
-        continueAfterFailure = true   // so the window is always put back
-        defer { fullWindow(); XCTAssertEqual(name.frame, before, "in a full-screen window the name is where it was") }
+        continueAfterFailure = true   // every size gets its picture and its checks
         // Two panes, one wide column and the phone layout: the header sits in a different place in each.
         let sizes: [(name: String, width: CGFloat, height: CGFloat)] = [("side-by-side", 800, 640), ("wide", 780, 1290), ("narrow", 400, 1290)]
         for size in sizes {
@@ -214,7 +219,10 @@ final class TapTest: XCTestCase {
         // Narrow, everything that opens over the board fills the window's width.
         tap(any("stats"), "statistics, in a resized window")
         sleep(1); snap("11-window-stats")
-        app.swipeDown(velocity: .fast)
+        // A tap on the board above the sheet closes it: a swipe in a window this tall doesn't always.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        sleep(1)
+        XCTAssertTrue(any("menu").isHittable, "the statistics closed")
         tap(any("menu"), "menu, in a resized window")
         sleep(1); snap("11-window-menu")
         tap(any("menu-about"), "about, in a resized window")
@@ -231,6 +239,8 @@ final class TapTest: XCTestCase {
         tap(any("tutorial-skip"), "Skip, in a resized window")
         XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the board shows")
         sleep(1)
+        fullWindow()
+        XCTAssertEqual(name.frame, before, "in a full-screen window the name is where it was")
     }
 
     // MARK: A really resized iPad window (iPadOS 26 and later)
@@ -239,6 +249,7 @@ final class TapTest: XCTestCase {
     /// in a thin column; this is iPadOS's own window, with its close, minimize and full-screen buttons over the top left
     /// corner. iPadOS keeps the window in the middle, so it shrinks from both sides. Skips on an iPad set to full-screen apps.
     func resizeWindow(width: CGFloat, height: CGFloat) throws {
+        resized = true
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let screen = board.frame
         func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
@@ -256,8 +267,9 @@ final class TapTest: XCTestCase {
     }
 
     var window: CGRect { app.windows.firstMatch.frame }
+    private var resized = false
 
-    /// The size is remembered between runs, so every test that changes it puts it back.
+    /// The size is remembered between runs, so tearDown puts it back after every test that changes it.
     func fullWindow() {
         let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
         try? resizeWindow(width: screen.width, height: screen.height)
