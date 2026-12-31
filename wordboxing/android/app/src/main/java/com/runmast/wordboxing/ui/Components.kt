@@ -220,17 +220,18 @@ enum class KeyState { normal, got, missed, off }
 fun LetterKeyboard(showPoints: Boolean = false, state: (Char) -> KeyState = { KeyState.normal }, onDelete: (() -> Unit)? = null,
                    enabled: Boolean = true, onKey: (Char) -> Unit) {
     val rows = listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
-        val w = minOf(38.dp, (maxWidth - 5.dp * 9 - 8.dp) / 10)
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val layout = LocalGameLayout.current
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = if (layout.wide) 0.dp else 6.dp)) {
+        val w = if (layout.wide) layout.key else minOf(38.dp, (maxWidth - 5.dp * 9 - 8.dp) / 10)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(layout.rowGap), horizontalAlignment = Alignment.CenterHorizontally) {
             rows.forEachIndexed { i, row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    for (ch in row) Key(ch, w, showPoints, state(ch), enabled, onKey)
+                Row(horizontalArrangement = Arrangement.spacedBy(layout.keyGap)) {
+                    for (ch in row) Key(ch, w, layout, showPoints, state(ch), enabled, onKey)
                     if (i == 2 && onDelete != null) {
-                        Box(Modifier.size(w * 1.5f + 5.dp, 48.dp).clip(RoundedCornerShape(9.dp)).background(WB.key.copy(alpha = 0.7f))
+                        Box(Modifier.size(w * 1.5f + layout.keyGap, layout.keyHeight).clip(RoundedCornerShape(9.dp)).background(WB.key.copy(alpha = 0.7f))
                             .clickable(enabled = enabled, role = Role.Button) { onDelete() }.testTag("key-delete")
                             .semantics { contentDescription = "Delete" }, contentAlignment = Alignment.Center) {
-                            Text("⌫", fontSize = 18.sp, color = WB.ink)
+                            Text("⌫", fontSize = if (layout.wide) 24.sp else 18.sp, color = WB.ink)
                         }
                     }
                 }
@@ -240,21 +241,21 @@ fun LetterKeyboard(showPoints: Boolean = false, state: (Char) -> KeyState = { Ke
 }
 
 @Composable
-private fun Key(ch: Char, w: Dp, showPoints: Boolean, s: KeyState, enabled: Boolean, onKey: (Char) -> Unit) {
+private fun Key(ch: Char, w: Dp, layout: GameLayout, showPoints: Boolean, s: KeyState, enabled: Boolean, onKey: (Char) -> Unit) {
     val bg = when (s) { KeyState.normal -> WB.key; KeyState.got -> WB.keyGot; else -> WB.keyUsed }
     val fg = when (s) { KeyState.normal -> WB.ink; KeyState.got -> Color(0xFFFFE9A8); else -> Color(0xFF4D525C) }
     // A letter already showing in their word (landed, or shared from the start) can't be jabbed again: jabbing it would waste
     // the turn or be refused.
     val usable = enabled && s == KeyState.normal
     Box(
-        Modifier.size(w, 48.dp).shadow(if (s == KeyState.normal) 1.dp else 0.dp, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp))
+        Modifier.size(w, layout.keyHeight).shadow(if (s == KeyState.normal) 1.dp else 0.dp, RoundedCornerShape(9.dp)).clip(RoundedCornerShape(9.dp))
             .background(bg).clickable(enabled = usable, role = Role.Button) { onKey(ch) }.testTag("key-$ch")
             .semantics { contentDescription = if (s == KeyState.normal) "$ch" else "$ch, ${s.name}" },
     ) {
-        Text(ch.toString(), color = fg, fontSize = 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
+        Text(ch.toString(), color = fg, fontSize = if (layout.wide) 26.sp else 19.sp, fontWeight = FontWeight.Bold, modifier = Modifier.align(Alignment.Center))
         if (showPoints) Words.shared.points[ch]?.let {
-            Text("$it", color = fg.copy(alpha = 0.6f), fontSize = 8.5.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.align(Alignment.TopEnd).padding(top = 2.dp, end = 4.dp))
+            Text("$it", color = fg.copy(alpha = 0.6f), fontSize = if (layout.wide) 12.sp else 8.5.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = if (layout.wide) 3.dp else 2.dp, end = if (layout.wide) 7.dp else 4.dp))
         }
     }
 }
@@ -309,10 +310,11 @@ fun HoldBar(label: String, color: Color, tag: String, enabled: Boolean = true, m
 /** A small panel: a big gold value over a label. */
 @Composable
 fun Stat(value: String, label: String, tag: String, modifier: Modifier = Modifier, small: Boolean = false) {
-    Column(modifier.heightIn(min = 58.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.05f)).padding(6.dp),
+    val scale = LocalGameLayout.current.textScale
+    Column(modifier.heightIn(min = if (scale > 1f) 72.dp else 58.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = 0.05f)).padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-        Text(value, style = WB.text(if (small) 17.sp else 26.sp, FontWeight.Black), color = WB.gold, maxLines = 1,
+        Text(value, style = WB.text(((if (small) 17 else 26) * scale).sp, FontWeight.Black), color = WB.gold, maxLines = 1,
             modifier = Modifier.testTag(tag))
-        Text(label, style = WB.label(10.sp), color = WB.muted, maxLines = 1)
+        Text(label, style = WB.label((10 * scale).sp), color = WB.muted, maxLines = 1)
     }
 }

@@ -1,6 +1,8 @@
 package com.runmast.wordboxing
 
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -10,18 +12,24 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.runmast.wordboxing.data.Store
@@ -63,7 +71,24 @@ class MainActivity : ComponentActivity() {
     private fun flag(name: String) = BuildConfig.DEBUG && intent.getBooleanExtra(name, false)
     private val seed: Long? get() = if (BuildConfig.DEBUG) intent.getStringExtra("wbSeed")?.toLongOrNull() else null
 
+    /**
+     * Phones stay upright; tablets (smallest width 600dp and up) turn every way and fill the screen. Decided at runtime,
+     * not in the manifest, so a foldable switches as it opens and closes. Android 16 honors this for a game
+     * (appCategory="game"); without that it would ignore the phone lock on tablets anyway.
+     */
+    private fun pickOrientation(config: Configuration = resources.configuration) {
+        val want = if (config.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                   else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        pickOrientation(newConfig)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        pickOrientation()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         store = Store(this)
@@ -74,7 +99,27 @@ class MainActivity : ComponentActivity() {
         val info = packageManager.getPackageInfo(packageName, 0)
         val version = info.versionName ?: "?"
         services = MatchServices(this, store, haptics, lifecycleScope, version, fast = flag("wbFast"), onFinished = ::finished)
-        setContent { WordBoxingTheme { Arena { App(version, info.longVersionCode.toString()) } } }
+        // Debug builds only: wbNarrow=507 shows the app in a column that many dp wide, as split screen at half a tablet does
+        // (the emulator can't split its screen from a test). Release builds ignore it.
+        val narrow = if (BuildConfig.DEBUG) intent.getStringExtra("wbNarrow")?.toIntOrNull() ?: 0 else 0
+        val app = @Composable { WithGameLayout { Arena { App(version, info.longVersionCode.toString()) } } }
+        setContent {
+            WordBoxingTheme {
+                if (narrow > 0) Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                    Box(Modifier.width(narrow.dp).fillMaxHeight()) { app() }
+                } else app()
+            }
+        }
+    }
+
+    /** A hardware keyboard: the match screen in front gets its letters, Delete, Enter, Escape and up/down. */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        val target = HardwareKeys.target
+        if (target != null && event.action == KeyEvent.ACTION_DOWN && !event.isCtrlPressed && !event.isAltPressed && !event.isMetaPressed) {
+            val key = HardwareKeys.key(event.keyCode)
+            if (key != null && target(key)) return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     /** The Game Shelf hub opens gameshelf-wordboxing://today. Word Boxing has no daily game, so it opens the home screen,

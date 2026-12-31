@@ -347,13 +347,29 @@
         "state": "has"
       },
       "ios": {
-        "state": "not-here",
-        "why": "Phone apps use the on-screen keyboard"
+        "state": "has",
+        "note": "Picking, planning and fighting: letters type, Delete erases, Return submits. In the fight Return opens the knockout and throws it once the blanks are full; Escape closes it"
       },
       "android": {
-        "state": "not-here",
-        "why": "Phone apps use the on-screen keyboard"
+        "state": "has",
+        "note": "Same as iOS"
       }
+    },
+    {
+      "id": "tablet-layouts",
+      "what": "Made for tablets: one layout by width. Under 600 points/dp (768px on the web) the phone layout; from there the tiles and keys grow to a top size (their word's tiles 112, keys 62) in a centered column, and sideways the words sit left and the keyboard right. Turning mid-match keeps the match and the typed word; split screen falls back to the phone layout (docs/tablet-pattern.md)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has",
+        "note": "iPhone and iPad app (TARGETED_DEVICE_FAMILY 1,2); the iPhone stays upright, the iPad turns every way"
+      },
+      "android": {
+        "state": "has",
+        "note": "Phones stay upright; tablets (smallest width 600dp and up) turn and fill the screen, set at runtime; appCategory=game kept"
+      },
+      "service": "tablets"
     },
     {
       "id": "round-summary",

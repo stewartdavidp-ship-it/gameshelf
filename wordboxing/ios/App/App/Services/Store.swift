@@ -1,4 +1,4 @@
-import Foundation
+import UIKit
 
 /// What Word Boxing keeps on the phone: the record and the last choices made.
 @MainActor
@@ -41,5 +41,7 @@ final class Store: ObservableObject {
 enum AppInfo {
     static var version: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?" }
     static var build: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "?" }
+    /// What to call what the player is holding: "iPad" or "phone".
+    @MainActor static var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "phone" }
     static var versionLine: String { "Version \(version) (\(build))" }
 }

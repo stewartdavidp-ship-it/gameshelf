@@ -8,6 +8,7 @@ struct WordBoxingApp: App {
     var body: some Scene {
         WindowGroup {
             RootView(store: store, account: account)
+                .modifier(DebugNarrow())
                 .preferredColorScheme(.dark)
                 .tint(Theme.gold)
                 .onAppear {
@@ -21,6 +22,25 @@ struct WordBoxingApp: App {
     }
 }
 
+/// Debug builds only: `-WordBoxingNarrow 507` shows the app in a column that many points wide, the width iPad split screen
+/// gives at half a 13-inch screen. The simulator can't split its screen from a test, so the tap test uses this to check
+/// the narrow-window layout. Release builds ignore it.
+struct DebugNarrow: ViewModifier {
+    @ViewBuilder func body(content: Content) -> some View {
+        #if DEBUG
+        let args = ProcessInfo.processInfo.arguments
+        if let i = args.firstIndex(of: "-WordBoxingNarrow"), i + 1 < args.count, let w = Double(args[i + 1]) {
+            content.frame(width: w).environment(\.horizontalSizeClass, .compact)
+                .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.black.ignoresSafeArea())
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
+    }
+}
+
 /// Which screen is up. A plain switch rather than a navigation stack: every screen draws its own back button.
 struct RootView: View {
     @ObservedObject var store: Store
@@ -31,6 +51,16 @@ struct RootView: View {
     @ObservedObject private var gameCenter = GameCenter.shared
 
     var body: some View {
+        GeometryReader { g in
+            screens
+                .frame(width: g.size.width, height: g.size.height)
+                .environment(\.gameLayout, GameLayout(width: g.size.width, height: g.size.height))
+                .environment(\.keysLive, gameCenter.nameCard == nil)
+        }
+        .onOpenURL(perform: open)
+    }
+
+    private var screens: some View {
         ZStack {
             Arena()
             switch route {
@@ -56,7 +86,6 @@ struct RootView: View {
             }
             if let name = gameCenter.nameCard { GameCenterNameCard(name: name, answer: gameCenter.answerNameCard) }
         }
-        .onOpenURL(perform: open)
     }
 
     /// The Game Shelf hub opens gameshelf-wordboxing://today (servicehouse ios-apps.md 11). Word Boxing has no daily
@@ -103,6 +132,7 @@ struct GameCenterNameCard: View {
             .background(Color(hex: 0x1B1E26), in: RoundedRectangle(cornerRadius: 22))
             .overlay(RoundedRectangle(cornerRadius: 22).strokeBorder(Theme.gold.opacity(0.35)))
             .padding(.horizontal, 28)
+            .frame(maxWidth: 480)
         }
         .transition(.opacity)
     }

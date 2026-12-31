@@ -3,6 +3,13 @@ package com.runmast.wordboxing
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -26,12 +33,15 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.runmast.wordboxing.engine.Bot
 import org.hamcrest.Matchers.not
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * The tap test: taps every control in Word Boxing and fails on any tap that changes nothing, the way wordboxing/ios
@@ -101,6 +111,15 @@ class TapTest {
 
     private fun node(tag: String): SemanticsNodeInteraction = compose.onNode(hasTestTag(tag), useUnmergedTree = true)
 
+    /** On a tablet the menus and buttons sit in the middle of the screen, not against one side. */
+    private fun centered(tag: String) {
+        waitFor("$tag to appear") { exists(tag) }
+        val screen = compose.onAllNodes(isRoot(), useUnmergedTree = true).fetchSemanticsNodes().first().boundsInRoot
+        val b = node(tag).fetchSemanticsNode().boundsInRoot
+        assertEquals("$tag is in the middle of the screen", screen.center.x, b.center.x, screen.width * 0.02f)
+        assertTrue("$tag keeps to a reading width", b.width < screen.width * 0.85f)
+    }
+
     /** Taps a control and fails if nothing changed within 8 seconds. */
     private fun tap(tag: String, action: (SemanticsNodeInteraction) -> Unit = { it.performClick() }) {
         // A message that's about to fade would count as a change, so wait for it to go first.
@@ -157,6 +176,268 @@ class TapTest {
                 }
             }
         }
+    }
+
+    // Tablets: `android.py tap-test wordboxing --tablet` passes tablet=1
+
+    private val isTablet get() = InstrumentationRegistry.getArguments().getString("tablet") == "1"
+
+    /**
+     * Saves a screenshot to the app's files/snaps folder; ServiceHouse's tap test brings them back with the log. On a
+     * tablet the names start with "tablet-".
+     */
+    private fun snap(name: String) {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        compose.waitForIdle()
+        val bmp = inst.uiAutomation.takeScreenshot() ?: return
+        val dir = inst.targetContext.getExternalFilesDir("snaps") ?: return
+        dir.mkdirs()
+        File(dir, (if (isTablet) "tablet-" else "") + "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Turns the device until the app's window is upright (portrait) or sideways, whichever way round the screen is. */
+    private fun turn(portrait: Boolean) {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        for (r in listOf(Surface.ROTATION_0, Surface.ROTATION_90, Surface.ROTATION_270)) {
+            ui.setRotation(r)
+            Thread.sleep(1500); compose.waitForIdle()
+            var upright = false
+            scenario.onActivity { upright = it.window.decorView.height > it.window.decorView.width }
+            if (upright == portrait) return
+        }
+        fail("Couldn't turn the tablet ${if (portrait) "upright" else "sideways"}")
+    }
+
+    private fun letRotationGo() =
+        InstrumentationRegistry.getInstrumentation().uiAutomation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
+
+    /** What a tile shows: one letter, or "blank" / "hidden". */
+    private fun desc(tag: String) = node(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.ContentDescription)?.firstOrNull() ?: ""
+
+    private fun waitMySwing() = waitFor("my swing", 30000) { enabled("knockout") }
+
+    /** Width in dp of what's on screen. */
+    private fun widthDp(tag: String): Float {
+        val n = node(tag).fetchSemanticsNode()
+        return n.size.width / InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
+    }
+
+    /**
+     * A tablet turns mid-match: a half-typed word, a jab and a half-filled knockout are kept, the match plays on sideways
+     * to its end, and the finish shows both ways round. Skipped on phones, which stay upright.
+     */
+    @Test fun tabletTurnsMidMatch() {
+        assumeTrue("tablet only: phones stay upright", isTablet)
+        launch()
+        try {
+            turn(portrait = true)
+            snap("t01-home"); centered("home-computer")
+            tap("home-computer"); snap("t02-setup"); centered("setup-start")
+            tap("setup-start")
+            typeWord("CRA")
+            snap("t03-pick")
+            turn(portrait = false)
+            assertEquals("the typed letters are kept through the turn", "CRA", (0..2).joinToString("") { desc("pick-$it") })
+            snap("t04-pick-side")
+            typeWord("NE"); tap("pick-submit")
+            waitMySwing()
+            tap("key-S"); waitMySwing()
+            snap("t05-fight-side")
+            hold("knockout")
+            val blank = (0 until 5).first { theirLetter(it) == null }
+            tap("key-P")
+            snap("t06-knockout-side")
+            turn(portrait = true)
+            assertTrue("the knockout stays open through the turn", exists("solve-throw"))
+            assertEquals("the letter in the blank is kept through the turn", "P", desc("their-$blank"))
+            snap("t07-knockout")
+            tap("solve-cancel")
+            assertTrue("the jab is kept through the turn", desc("key-S") != "S")
+            snap("t08-fight")
+            tap("leave"); snap("t09-leave"); tap("forfeit-no")
+            turn(portrait = false)
+            playComputerRoundsUntilOver(firstKnockoutPractice = false)
+            Thread.sleep(3000)
+            snap("t11-finish-side")
+            turn(portrait = true)
+            assertTrue("the finish is kept through the turn", exists("finish-title"))
+            snap("t12-finish")
+            turn(portrait = false)
+            tap("finish-home")
+            snap("t13-home-side"); centered("home-computer")
+        } finally { letRotationGo() }
+    }
+
+    /** The other screens, both ways round: the three-word plan (kept through a turn), the hand-off, the menu and its pages. */
+    @Test fun tabletOtherScreens() {
+        assumeTrue("tablet only", isTablet)
+        launch()
+        try {
+            turn(portrait = true)
+            tap("home-passplay"); tap("mode-advanced"); snap("t20-setup-passplay")
+            tap("setup-start")
+            typeWord("CRANE"); typeWord("SPLI")
+            snap("t21-plan")
+            turn(portrait = false)
+            assertEquals("the plan is kept through the turn", "SPLI", (0..3).joinToString("") { desc("plan1-$it") })
+            snap("t22-plan-side")
+            typeWord("T"); typeWord("DOUGH"); tap("plan-submit")
+            snap("t23-handoff-side")
+            turn(portrait = true)
+            snap("t24-handoff")
+            tap("leave")
+            if (exists("forfeit-yes")) tap("forfeit-yes")
+            if (exists("finish-home")) tap("finish-home")
+            for (side in listOf("", "-side")) {
+                turn(portrait = side.isEmpty())
+                tap("menu"); snap("t25-menu$side"); centered("menu-howto")
+                tap("menu-howto"); snap("t26-howto$side"); tap("back")
+                tap("menu-about"); snap("t27-about$side"); tap("back")
+                tap("back")
+            }
+        } finally { letRotationGo() }
+    }
+
+    /** Split screen at half a tablet's width (507dp, from the debug switch wbNarrow) gets the phone layout, and plays. */
+    @Test fun tabletNarrowWindow() {
+        assumeTrue("tablet only", isTablet)
+        launch("wbNarrow" to "507")
+        try {
+            turn(portrait = true)
+            snap("t30-narrow-home")
+            tap("home-computer"); tap("setup-start")
+            assertEquals("the phone's keys", 38f, widthDp("key-Q"), 1f)
+            typeWord("CRANE"); tap("pick-submit")
+            waitMySwing()
+            assertEquals("the phone's tiles", 58f, widthDp("their-0"), 1f)
+            snap("t31-narrow-fight")
+            tap("key-S")
+        } finally { letRotationGo() }
+    }
+
+    /**
+     * A real keyboard to Android: a USB one made by the system's `uinput` tool, so the device's configuration changes the
+     * way it does when someone connects or removes one. Closing it is pulling it out.
+     */
+    private class PluggedKeyboard : AutoCloseable {
+        private val ends = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommandRw("uinput -")
+        private val out = ParcelFileDescriptor.AutoCloseOutputStream(ends[1])
+        private val codes = mapOf('Q' to 16, 'W' to 17, 'E' to 18, 'R' to 19, 'T' to 20, 'Y' to 21, 'U' to 22, 'I' to 23, 'O' to 24, 'P' to 25,
+            'A' to 30, 'S' to 31, 'D' to 32, 'F' to 33, 'G' to 34, 'H' to 35, 'J' to 36, 'K' to 37, 'L' to 38,
+            'Z' to 44, 'X' to 45, 'C' to 46, 'V' to 47, 'B' to 48, 'N' to 49, 'M' to 50, '\n' to 28)
+
+        init {
+            // 100 = the kinds of event it sends (1: keys); 101 = its keys: letters, Return, Delete, space, Escape, the arrows.
+            // No OK key: with one, Android takes the arrows for a direction pad and doesn't count this as a keyboard.
+            val keys = codes.values + listOf(1, 14, 57, 103, 105, 106, 108)
+            send("""{"id":1,"command":"register","name":"Word Boxing test keyboard","vid":6353,"pid":11538,"bus":"usb",
+                "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}""")
+        }
+
+        private fun send(json: String) { out.write((json + "\n").toByteArray()); out.flush() }
+        fun press(c: Char) { val k = codes.getValue(c); send("""{"id":1,"command":"inject","events":[1,$k,1,0,0,0,1,$k,0,0,0,0]}""") }
+        override fun close() { out.close(); ends[0].close() }
+    }
+
+    private fun keyboardAttached(): Boolean {
+        var kind = 0
+        scenario.onActivity { kind = it.resources.configuration.keyboard }
+        return kind == Configuration.KEYBOARD_QWERTY
+    }
+
+    private fun plugIn(): PluggedKeyboard {
+        val k = PluggedKeyboard()
+        try { waitFor("Android to see the keyboard") { keyboardAttached() } } catch (e: AssertionError) { throw AssertionError(e.message + why(), e) }
+        Thread.sleep(1000); compose.waitForIdle()
+        return k
+    }
+
+    /** For the failure message: what Android thinks is plugged in (type 2 is a letter keyboard). */
+    private fun why() = ". It has: " + InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }
+        .joinToString { "${it.name} (type ${it.keyboardType})" }
+
+    private fun PluggedKeyboard.pullOut() {
+        close()
+        waitFor("Android to see the keyboard go") { !keyboardAttached() }
+        Thread.sleep(1000); compose.waitForIdle()
+    }
+
+    /** Connecting or removing a keyboard mid-match keeps the match and what's typed. */
+    @Test fun keyboardPluggedInMidMatchKeepsIt() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch()
+        assertTrue("no keyboard to begin with, so connecting one is a change", !keyboardAttached())
+        tap("home-computer"); tap("setup-start")
+        typeWord("CRA")
+        val picking = plugIn()
+        assertTrue("connecting a keyboard keeps the match", exists("pick-title"))
+        assertEquals("connecting a keyboard keeps the letters", "CRA", (0..2).joinToString("") { desc("pick-$it") })
+        picking.press('N'); picking.press('E')
+        waitFor("the keyboard to type N and E") { (0 until 5).joinToString("") { desc("pick-$it") } == "CRANE" }
+        snap("t50-keyboard-plugged-in")
+        picking.pullOut()
+        assertTrue("removing the keyboard keeps the match", exists("pick-title"))
+        assertEquals("removing the keyboard keeps the letters", "CRANE", (0 until 5).joinToString("") { desc("pick-$it") })
+        tap("pick-submit"); waitMySwing()
+        tap("key-S"); waitMySwing()
+        val fighting = plugIn()
+        assertTrue("connecting a keyboard keeps the fight", exists("fight-banner"))
+        assertTrue("and the jabs", desc("key-S") != "S")
+        fighting.pullOut()
+        assertTrue("removing the keyboard keeps the fight", exists("fight-banner"))
+        assertTrue("and the jabs", desc("key-S") != "S")
+    }
+
+    /** Tap the letters, then press Return on the keyboard: the first press counts. */
+    @Test fun returnWorksRightAfterATouch() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch()
+        tap("home-computer"); tap("setup-start")
+        typeWord("CRANE")
+        val keyboard = plugIn()
+        try {
+            val inst = InstrumentationRegistry.getInstrumentation()
+            inst.setInTouchMode(true); Thread.sleep(500)
+            keyboard.press('\n')
+            waitFor("the first Return after a touch to lock the word in", 6000) { exists("fight-banner") }
+            waitMySwing()
+            inst.setInTouchMode(true); Thread.sleep(500)
+            keyboard.press('\n')
+            waitFor("the first Return after a touch to open the knockout", 6000) { exists("solve-throw") }
+        } finally { keyboard.pullOut(); InstrumentationRegistry.getInstrumentation().setInTouchMode(true) }
+    }
+
+    /** A hardware keyboard (a tablet's, mostly, but any phone can have one): letters type, Delete erases, Enter submits. */
+    @Test fun hardwareKeyboardTypes() {
+        launch()
+        val inst = InstrumentationRegistry.getInstrumentation()
+        fun press(c: Char) = inst.sendKeyDownUpSync(KeyEvent.KEYCODE_A + (c - 'A'))
+        tap("home-computer"); tap("setup-start")
+        waitFor("the pick screen") { exists("pick-title") }
+        for (c in "CRANX") press(c)
+        waitFor("typing CRANX to fill the tiles") { (0 until 5).joinToString("") { desc("pick-$it") } == "CRANX" }
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DEL)
+        waitFor("Delete to take the X back out") { desc("pick-4") == "blank" }
+        press('E')
+        waitFor("E in the last tile") { desc("pick-4") == "E" }
+        snap("t40-keyboard-pick")
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+        waitFor("Enter to lock the word in") { exists("fight-banner") }
+        waitMySwing()
+        press('S')
+        waitFor("typing S to jab S") { desc("key-S") != "S" }
+        waitMySwing()
+        // The knockout: Enter opens it, letters fill the blanks, Delete takes one back, Escape closes it.
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
+        waitFor("Enter to open the knockout") { exists("solve-throw") }
+        val blank = (0 until 5).first { theirLetter(it) == null }
+        press('P')
+        waitFor("P in the first blank") { desc("their-$blank") == "P" }
+        snap("t41-keyboard-knockout")
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_DEL)
+        waitFor("Delete to take the P back out") { desc("their-$blank") != "P" }
+        inst.sendKeyDownUpSync(KeyEvent.KEYCODE_ESCAPE)
+        waitFor("Escape to close the knockout") { !exists("solve-throw") }
     }
 
     // The tests
