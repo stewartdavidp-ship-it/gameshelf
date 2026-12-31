@@ -485,6 +485,47 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(any("month-title").isHittable)
     }
 
+    /// A real resized window (an iPad set to windowed apps), dragged smaller by its corner: the layout follows its width, and
+    /// the window's own buttons, top left, don't cover the titles of Today and History, which have no navigation bar.
+    /// Then it is dragged back to the full screen, because the iPad remembers the size. From Parity's test.
+    func testTabletResizedWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        turn(.portrait)
+        XCTAssertTrue(any("today-title").waitForExistence(timeout: 5))
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let screen = board.frame
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        }
+        func window() -> CGRect { app.windows.firstMatch.frame }
+        func dragCorner(to x: CGFloat, _ y: CGFloat) {
+            at(window().maxX - 6, window().maxY - 6).press(forDuration: 0.3, thenDragTo: at(x, y), withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(2)
+        }
+        func clear(_ title: String) {
+            XCTAssertGreaterThan(any(title).frame.minX - window().minX, 56, "\(title) is clear of the window's buttons")
+        }
+        defer {
+            dragCorner(to: screen.width - 2, screen.height - 2)
+            print("WINDOW PUT BACK: \(window())")
+        }
+        dragCorner(to: screen.width * 0.8, screen.height * 0.95)
+        print("RESIZED WINDOW, wide: \(window()) on a screen of \(screen)")
+        try XCTSkipUnless(window().width < screen.width - 40, "this iPad doesn't resize windows (Settings, Multitasking: Full Screen Apps)")
+        XCTAssertTrue(any("detail-slate").exists, "still wide enough for two panes")
+        snap("16-window-wide")
+        dragCorner(to: screen.width * 0.52, screen.height * 0.95)
+        print("RESIZED WINDOW, narrow: \(window())")
+        XCTAssertLessThan(window().width, 600)
+        XCTAssertFalse(any("detail-slate").exists, "the phone layout: only the list")
+        snap("17-window-today")
+        clear("today-title")
+        tap(tab("History"), "History tab, in a resized window")
+        XCTAssertTrue(any("history-title").waitForExistence(timeout: 3))
+        snap("18-window-history")
+        clear("history-title")
+    }
+
     /// A hardware keyboard: an arrow moves to the next game, Escape closes a sheet. Everything the keys mean is checked in
     /// HubNavTests, because XCUITest doesn't deliver every key to the simulator (Slate measured Return and Delete missing);
     /// what arrived is printed as KEYS HEARD.

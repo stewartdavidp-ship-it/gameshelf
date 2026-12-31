@@ -51,13 +51,14 @@ struct TodayList: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.today.date.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                Text("Today").font(.system(size: 34, weight: .heavy))
+                Text("Today").font(.system(size: 34, weight: .heavy)).accessibilityIdentifier("today-title")
                 streakLine
             }
             Spacer()
             GoalRing(done: model.shelfPlayedToday.count, goal: model.goalCount)
         }
         .padding(.top, 8)
+        .clearOfWindowControls()
     }
 
     private var streakLine: some View {

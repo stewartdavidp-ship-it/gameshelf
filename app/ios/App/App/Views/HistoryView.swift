@@ -33,7 +33,10 @@ struct HistoryList: View {
         ScrollViewReader { proxy in
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("History").font(.system(size: 34, weight: .heavy)).id("top")
+                    Text("History").font(.system(size: 34, weight: .heavy))
+                        .accessibilityIdentifier("history-title")
+                        .clearOfWindowControls()
+                        .id("top")
                     HStack(spacing: 8) {
                         StatTile(value: "🔥 \(model.shelfStreak)", label: "shelf streak")
                         StatTile(value: "\(model.history.bestShelfStreak(today: model.today))", label: "best streak")

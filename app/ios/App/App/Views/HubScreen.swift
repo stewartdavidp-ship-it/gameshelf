@@ -151,6 +151,16 @@ struct SolidBar: ViewModifier {
     }
 }
 
+extension View {
+    /// In a resized iPad window, iPadOS draws its close, minimize and full-screen buttons over the window's top left
+    /// corner. A title there, on a screen with no navigation bar, moves over to make room. In a full-screen window
+    /// there are no buttons, and nothing moves.
+    @ViewBuilder func clearOfWindowControls() -> some View {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad { containerCornerOffset(.leading, sizeToFit: true) }
+        else { self }
+    }
+}
+
 /// What this device is called in a sentence.
 enum Device {
     @MainActor static var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
