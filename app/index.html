@@ -7,7 +7,7 @@
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
-    <meta name="version" content="1.17.2">
+    <meta name="version" content="1.18.0">
     <meta name="gs-app-id" content="gameshelf">
     <meta name="theme-color" content="#667eea">
     <meta name="description" content="Track your daily puzzle games, build streaks, compete with friends!">
@@ -11316,6 +11316,134 @@
             margin-left: 6px;
         }
 
+
+        /* ============ TABLETS AND WIDE WINDOWS (docs/tablet-pattern.md) ============
+           One layout by width, the phone apps' numbers (HubLayout.swift and .kt). Under 768px: the phone layout, unchanged.
+           From there the tabs are a rail on the left and the app fills the window. From 800px (720px beside the rail) the
+           list and the chosen game sit side by side; body.two-panes is set by layoutPanes(), so CSS and taps agree. */
+        .game-pane { display: none; }
+        .game-card:focus-visible, .game-mini-card:focus-visible, .stats-game-row:focus-visible, .game-category-header:focus-visible {
+            outline: 3px solid var(--accent-purple);
+            outline-offset: 2px;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                left: 0;
+                right: 0;
+                width: auto;
+                max-width: none;
+                transform: none;
+                box-shadow: none;
+                border: none;
+                display: grid;
+                grid-template-columns: 80px minmax(0, 1fr);
+                grid-template-rows: auto minmax(0, 1fr);
+            }
+            body.two-panes { grid-template-columns: 80px clamp(340px, calc((100vw - 80px) * 0.42), 420px) minmax(0, 1fr); }
+            .desktop-banner { display: none; }
+            .header { grid-column: 1 / -1; grid-row: 1; padding-left: 20px; padding-right: 20px; }
+
+            .nav-bar {
+                position: static;
+                grid-column: 1;
+                grid-row: 2;
+                flex-direction: column;
+                justify-content: flex-start;
+                gap: 6px;
+                padding: 12px 6px calc(12px + var(--safe-bottom));
+                border-top: none;
+                border-right: 1px solid var(--border);
+            }
+            .nav-tab { flex: none; width: 100%; margin: 0; padding: 10px 4px; }
+
+            .main-content { grid-column: 2; grid-row: 2; padding-top: 12px; padding-bottom: calc(24px + var(--safe-bottom)); }
+            /* One column: a reading width, and as many games across as fit. */
+            .screen { max-width: 640px; margin: 0 auto; }
+            .games-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }
+
+            body.two-panes .game-pane {
+                display: block;
+                grid-column: 3;
+                grid-row: 2;
+                overflow-y: auto;
+                border-left: 1px solid var(--border);
+                padding: 24px 24px calc(32px + var(--safe-bottom));
+            }
+            .game-pane-inner { max-width: 720px; margin: 0 auto; }
+            .game-pane-title { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+            .game-pane-icon { font-size: 2.6rem; line-height: 1; }
+            .game-pane h2 { font-size: 1.8rem; line-height: 1.15; }
+            .game-pane h3 { font-size: 1.05rem; margin: 28px 0 4px; }
+            .game-pane-sub { color: var(--text-secondary); font-size: 0.9rem; margin-top: 2px; }
+            .game-pane-inner { container-type: inline-size; }
+            @container (min-width: 460px) { .game-pane .game-stats-grid { grid-template-columns: repeat(4, 1fr) !important; } }
+            .game-pane-actions { display: flex; gap: 10px; }
+            .game-pane-actions button {
+                flex: 1;
+                padding: 14px;
+                border-radius: 12px;
+                border: 1px solid var(--border);
+                background: var(--bg-tertiary);
+                color: var(--text-primary);
+                font-size: 1rem;
+                font-weight: 600;
+                cursor: pointer;
+            }
+            .game-pane-actions button.play { background: var(--accent-purple); border-color: var(--accent-purple); color: #fff; }
+            .game-pane-results { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); column-gap: 28px; }
+            .game-pane-result { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+            .game-pane-result .score { color: var(--text-secondary); font-size: 0.85rem; margin-top: 2px; }
+            .game-pane-result pre { font: inherit; font-size: 0.8rem; line-height: 1.2; margin-top: 4px; }
+            .game-pane-result .won { color: var(--accent-green); font-weight: 700; }
+            .game-pane-result .lost { color: var(--accent-red); font-weight: 700; }
+            .game-pane-empty { color: var(--text-secondary); font-size: 0.95rem; padding: 6px 0; }
+
+            body.two-panes .game-card.chosen, body.two-panes .game-mini-card.chosen, body.two-panes .stats-game-row.chosen {
+                border-color: var(--accent-purple);
+                box-shadow: 0 0 0 2px var(--accent-purple);
+            }
+            body.two-panes .screen { padding-top: 4px; }
+            body.two-panes .game-mini-card.on-shelf { opacity: 0.75; }
+
+            /* Sheets are cards in the middle, not stretched along the bottom. */
+            .bottom-sheet, .instant-share-sheet {
+                top: 50%;
+                bottom: auto;
+                left: 50%;
+                right: auto;
+                width: min(520px, 90vw);
+                max-height: 85vh;
+                padding-bottom: 20px;
+                border-radius: 20px;
+                border: 1px solid var(--border);
+                opacity: 0;
+                transform: translate(-50%, -46%);
+                transition: transform 0.2s ease-out, opacity 0.2s ease-out;
+            }
+            .instant-share-sheet { pointer-events: none; }
+            .bottom-sheet-overlay.active .bottom-sheet, .modal-overlay.active .bottom-sheet, .instant-share-sheet.active {
+                opacity: 1;
+                pointer-events: auto;
+                transform: translate(-50%, -50%);
+            }
+            .bottom-sheet-handle { display: none; }
+
+            /* The menu slides in over the left side, as on a phone. */
+            .settings-overlay { left: 0; width: auto; max-width: none; transform: none; background: rgba(0, 0, 0, 0.6); }
+            .settings-menu {
+                left: -320px;
+                transform: none;
+                opacity: 1;
+                pointer-events: auto;
+                border-radius: 0;
+            }
+            .settings-menu.active { left: 0; transform: none; }
+
+            .setup-screen { width: 100%; max-width: 640px; margin: 0 auto; }
+            #screen-stats { padding-left: 16px; padding-right: 16px; }
+            .install-banner { left: max(12px, calc(50vw - 260px)); right: max(12px, calc(50vw - 260px)); bottom: calc(20px + var(--safe-bottom)); }
+        }
     </style>
 </head>
 <body class="gs-simplified">
@@ -11371,7 +11499,7 @@
             </svg>
             <div style="display: flex; flex-direction: column; line-height: 1.2;">
                 <span>Game Shelf</span>
-                <span id="header-version-badge" style="font-size: 0.55rem; color: var(--accent-orange); font-weight: 600;">v1.17.2</span>
+                <span id="header-version-badge" style="font-size: 0.55rem; color: var(--accent-orange); font-weight: 600;">v1.18.0</span>
             </div>
             <a href="https://gameshelf.co/beta/" class="beta-badge-link" target="_blank">BETA</a>
         </div>
@@ -11827,6 +11955,9 @@
             </div>
         </div>
     </main>
+    
+    <!-- The chosen game, beside the list on a wide window. Filled by renderGamePane() -->
+    <aside class="game-pane" id="game-pane" aria-label="The chosen game"></aside>
     
     <!-- Floating Share Button -->
     <button class="share-fab" id="share-fab" onclick="quickShareRecap()" title="Share Today's Results">
@@ -13366,6 +13497,7 @@
             } else if (tabName === 'discover') {
                 renderBrowseCategories();
             }
+            dressCards();
         }
         
         // Stats Tab Switching (v1.3.19)
@@ -19207,10 +19339,13 @@
         }
         
         // ============ WHAT'S NEW SYSTEM ============
-        const APP_VERSION = '1.17.2';
+        const APP_VERSION = '1.18.0';
         { const v = document.querySelector('.settings-version'); if (v) v.textContent = 'Game Shelf v' + APP_VERSION; }
 
         const RELEASE_NOTES = {
+            '1.18.0': [
+                { icon: '💻', title: 'Made for tablets and computers', desc: 'On a wide screen your games sit beside the one you pick, with its stats and recent results. Arrow keys move, Enter plays and Esc closes.' }
+            ],
             '1.17.2': [
                 { icon: '🔗', title: 'Shares link back', desc: 'A shared day now ends with "Try it:" and a link, so friends can tap straight to Game Shelf.' }
             ],
@@ -21114,6 +21249,7 @@
                 renderRecommendations();
                 restoreRecommendationsState();
                 restoreCategoryExpandedState(); // v1.3.0: Restore category accordion state
+                layoutPanes();
             });
         }
         
@@ -21545,7 +21681,7 @@
                 const avgTimeStr = g.timing ? formatDuration(g.timing.avgSeconds) : null;
                 
                 return `
-                    <div class="stats-game-row" onclick="showGameStatsDetail('${g.id}')" style="
+                    <div class="stats-game-row" data-game-id="${g.id}" onclick="showGameStatsDetail('${g.id}')" style="
                         background: var(--bg-secondary);
                         border-radius: 12px;
                         padding: 14px 16px;
@@ -21579,14 +21715,207 @@
             }).join('');
         }
         
+        // ============ TWO PANES (tablets and wide windows) ============
+        // The list on the left, the chosen game on the right. Under 800px none of this shows and a tap plays, as before.
+        const PANES_QUERY = window.matchMedia('(min-width: 800px)');
+        const CARDS = '.game-card[data-game-id], .game-mini-card[data-game-id], .stats-game-row[data-game-id], .game-category-header';
+        let chosenGame = null;
+        // Playing a game leaves this page, so the choice is kept for the way back (this visit only).
+        try { chosenGame = sessionStorage.getItem('gameshelf_chosen_game'); } catch (e) {}
+        
+        function currentTab() { return document.querySelector('.nav-tab.active')?.dataset.tab || 'home'; }
+        /** Sharing has no list of games, so it keeps one column. */
+        function twoPanes() { return PANES_QUERY.matches && currentTab() !== 'share'; }
+        /** What the right pane shows: the choice, or the first game until there is one. */
+        function paneGame() { return GAMES[chosenGame] ? chosenGame : getHomeGames().map(g => g.id).find(id => GAMES[id]) || null; }
+        
+        /** A tap on a card: with two panes it chooses the game (true); on a phone the card does what it always did. "+ Add" always adds. */
+        function choseInPane(event, gameId) {
+            if (!twoPanes() || event.target.closest('.game-mini-add, .game-add')) return false;
+            chooseGame(gameId);
+            return true;
+        }
+        
+        function chooseGame(gameId) {
+            if (!GAMES[gameId]) return;
+            chosenGame = gameId;
+            try { sessionStorage.setItem('gameshelf_chosen_game', gameId); } catch (e) {}
+            layoutPanes();
+        }
+        
+        function layoutPanes() {
+            document.body.classList.toggle('two-panes', twoPanes());
+            renderGamePane();
+            dressCards();
+        }
+        PANES_QUERY.addEventListener('change', () => { layoutPanes(); renderAll(); });
+        
+        /** Marks the chosen card and makes every card reachable from a keyboard. Runs after each list is drawn. */
+        function dressCards() {
+            const chosen = twoPanes() ? paneGame() : null;
+            document.querySelectorAll('.main-content ' + CARDS.split(', ').join(', .main-content ')).forEach(card => {
+                card.tabIndex = 0;
+                card.setAttribute('role', 'button');
+                const on = !!chosen && card.dataset.gameId === chosen;
+                card.classList.toggle('chosen', on);
+                if (card.dataset.gameId) card.setAttribute('aria-pressed', on);
+            });
+            // Drawing a list again drops the keyboard's place in it: put it back.
+            if (keyboardAt && document.activeElement === document.body) visibleCards().find(c => cardKey(c) === keyboardAt)?.focus({ preventScroll: true });
+        }
+        
+        function renderGamePane() {
+            const pane = document.getElementById('game-pane');
+            if (!pane) return;
+            const id = twoPanes() ? paneGame() : null;
+            if (!id) {
+                pane.innerHTML = '<div class="game-pane-inner game-pane-empty">Add a game to your shelf and its results show here.</div>';
+                pane.dataset.game = '';
+                return;
+            }
+            const game = GAMES[id];
+            const onShelf = appData.games.some(g => g.id === id);
+            const played = getTodayHistory()[id];
+            const results = Object.keys(appData.history || {}).filter(day => appData.history[day]?.[id]).sort().reverse().slice(0, 60);
+            let site = '';
+            try { site = new URL(game.url, location.href).hostname.replace(/^www\./, ''); } catch (e) {}
+            pane.innerHTML = `
+                <div class="game-pane-inner">
+                    <div class="game-pane-title">
+                        <span class="game-pane-icon">${game.icon}</span>
+                        <div><h2>${escapeHtml(game.name)}</h2><div class="game-pane-sub">${escapeHtml(site)}</div></div>
+                    </div>
+                    ${gameStatsHtml(id)}
+                    <div class="game-pane-actions">
+                        <button class="play" onclick="playGame('${id}', ${!!played})">${played ? 'Play again' : 'Play'}</button>
+                        ${onShelf ? `<button onclick="showGameOptions('${id}')">Options</button>`
+                                  : `<button onclick="addToShelf('${id}')">Add to shelf</button>`}
+                    </div>
+                    <h3>Recent results</h3>
+                    ${results.length ? `<div class="game-pane-results">${results.map(day => paneResultHtml(day, appData.history[day][id])).join('')}</div>`
+                                     : '<div class="game-pane-empty">Nothing yet. Play it, then paste your result on Home.</div>'}
+                </div>`;
+            if (pane.dataset.game !== id) pane.scrollTop = 0;
+            pane.dataset.game = id;
+        }
+        
+        function paneResultHtml(day, r) {
+            const date = new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+            const grid = typeof r.grid === 'string' && r.grid.trim().split('\n').length <= 10 ? r.grid.trim() : '';
+            return `<div class="game-pane-result">
+                <div><div>${date}</div><div class="score">${escapeHtml(String(r.score ?? ''))}</div>${grid ? `<pre>${escapeHtml(grid)}</pre>` : ''}</div>
+                ${r.won === false ? '<span class="lost" aria-label="Not solved">✗</span>' : '<span class="won" aria-label="Solved">✓</span>'}
+            </div>`;
+        }
+        
+        // ============ HARDWARE KEYBOARD ============
+        // Arrows move through the cards, Enter plays the chosen game (or does what a tap does, on one pane), Esc closes
+        // whatever is on top. Tab works as everywhere on the web.
+        let keyboardAt = null;
+        function cardKey(card) { return card.dataset.gameId || card.id; }
+        function visibleCards() { return [...document.querySelectorAll('.screen.active')].flatMap(s => [...s.querySelectorAll(CARDS)]).filter(c => c.offsetParent !== null); }
+        
+        /** The open sheet, dialog or menu in front of everything else. */
+        function topOverlay() {
+            const open = [...document.querySelectorAll('[class*="overlay"].active, .instant-share-backdrop.active, .times-up-modal.active')]
+                .filter(el => { const s = getComputedStyle(el); return s.display !== 'none' && s.visibility !== 'hidden'; });
+            return open.reduce((top, el) => !top || (+getComputedStyle(el).zIndex || 0) >= (+getComputedStyle(top).zIndex || 0) ? el : top, null);
+        }
+        
+        /** Closes it the way a tap outside does, or with its own way out if a tap outside does nothing. */
+        function closeOverlay(el) {
+            if (el.onclick) { el.click(); return; }
+            el.querySelector('[onclick^="close"], [onclick^="dismiss"], [onclick^="cancel"], [onclick^="skip"]')?.click();
+        }
+        
+        /** The card an arrow key goes to from this one, by where the cards are on screen. */
+        function nextCard(cards, from, key) {
+            const i = cards.indexOf(from);
+            if (i < 0) return key === 'ArrowDown' || key === 'ArrowRight' ? cards[0] : cards[cards.length - 1];
+            if (key === 'ArrowLeft') return cards[Math.max(0, i - 1)];
+            if (key === 'ArrowRight') return cards[Math.min(cards.length - 1, i + 1)];
+            const at = from.getBoundingClientRect(), down = key === 'ArrowDown';
+            const beyond = cards.map(c => ({ c, r: c.getBoundingClientRect() })).filter(x => down ? x.r.top >= at.bottom - 2 : x.r.bottom <= at.top + 2);
+            const away = x => (down ? x.r.top - at.bottom : at.top - x.r.bottom);
+            const row = Math.min(...beyond.map(away));
+            const middle = at.left + at.width / 2;
+            return beyond.filter(x => away(x) < row + 8)
+                .sort((a, b) => Math.abs(a.r.left + a.r.width / 2 - middle) - Math.abs(b.r.left + b.r.width / 2 - middle))[0]?.c || from;
+        }
+        
+        document.addEventListener('keydown', e => {
+            if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
+            const at = document.activeElement;
+            const typing = at && at.matches('input, textarea, select, [contenteditable="true"]');
+            if (e.key === 'Escape') {
+                const top = topOverlay();
+                if (top) { e.preventDefault(); closeOverlay(top); }
+                else if (typing) at.blur();
+                return;
+            }
+            if (topOverlay() || document.getElementById('setup-container')?.classList.contains('active')) return;
+            if (typing && !(e.key === 'ArrowDown' && at.id === 'games-search-input')) return;
+            const cards = visibleCards();
+            const onCard = cards.includes(at);
+            if (e.key.startsWith('Arrow')) {
+                if (!cards.length || at?.closest('.game-pane, .nav-bar, .header')) return;
+                e.preventDefault();
+                const from = typing ? null : onCard ? at : cards.find(c => twoPanes() && c.dataset.gameId === paneGame());
+                const to = nextCard(cards, from, e.key);
+                keyboardAt = cardKey(to);
+                to.focus({ preventScroll: true });
+                to.scrollIntoView({ block: 'nearest' });
+                if (twoPanes() && to.dataset.gameId) chooseGame(to.dataset.gameId);
+            } else if (e.key === 'Enter' || (e.key === ' ' && onCard)) {
+                if (onCard) {
+                    e.preventDefault();
+                    if (twoPanes() && at.dataset.gameId && e.key === 'Enter') playGame(at.dataset.gameId);
+                    else at.click();
+                } else if (twoPanes() && at === document.body && paneGame()) { e.preventDefault(); playGame(paneGame()); }
+            }
+        });
+        document.addEventListener('pointerdown', () => { keyboardAt = null; }, true);
+        
         // Show detailed stats for a single game
         function showGameStatsDetail(gameId) {
+            const game = GAMES[gameId];
+            if (!game) return;
+            if (twoPanes()) { chooseGame(gameId); return; }
+            showGenericSheet({
+                title: `${game.icon} ${game.name} Stats`,
+                content: `
+                    <div style="padding: 20px;">
+                        ${gameStatsHtml(gameId)}
+                        
+                        <!-- Action Buttons -->
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <button onclick="closeGenericSheet(); playGame('${gameId}')" style="
+                                width: 100%;
+                                padding: 14px;
+                                background: var(--accent-purple);
+                                border: none;
+                                border-radius: 10px;
+                                color: white;
+                                font-size: 1rem;
+                                font-weight: 600;
+                                cursor: pointer;
+                            ">
+                                ${getTodayHistory()[gameId] ? '🔄 Play Again' : '▶️ Play Now'}
+                            </button>
+                        </div>
+                    </div>
+                `
+            });
+        }
+        
+        /** A game's status today and its numbers: in the sheet on a phone, in the right pane on a wide window. */
+        function gameStatsHtml(gameId) {
             const game = GAMES[gameId];
             const stats = appData.stats[gameId] || {};
             const todayResult = getTodayHistory()[gameId];
             const timing = getGameTimingStats(gameId);  // v1.5.0
             
-            if (!game) return;
+            if (!game) return '';
             
             const winRate = stats.gamesPlayed > 0 ? Math.round((stats.gamesWon / stats.gamesPlayed) * 100) : 0;
             
@@ -21624,10 +21953,7 @@
                 todayTimeStr = ` in <strong>${formatDuration(todayResult.timing.sessionDurationSeconds)}</strong>`;
             }
             
-            showGenericSheet({
-                title: `${game.icon} ${game.name} Stats`,
-                content: `
-                    <div style="padding: 20px;">
+            return `
                         <!-- Current Status -->
                         ${todayResult ? `
                             <div style="background: var(--accent-green); color: white; padding: 12px; border-radius: 10px; text-align: center; margin-bottom: 20px;">
@@ -21640,7 +21966,7 @@
                         `}
                         
                         <!-- Stats Grid -->
-                        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px;">
+                        <div class="game-stats-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 20px;">
                             <div style="background: var(--bg-tertiary); border-radius: 10px; padding: 16px; text-align: center;">
                                 <div style="font-size: 1.8rem; font-weight: 700; color: var(--accent-orange);">🔥 ${stats.currentStreak || 0}</div>
                                 <div style="font-size: 0.75rem; color: var(--text-muted);">Current Streak</div>
@@ -21660,26 +21986,7 @@
                         </div>
                         
                         ${timingSection}
-                        
-                        <!-- Action Buttons -->
-                        <div style="display: flex; flex-direction: column; gap: 10px;">
-                            <button onclick="closeGenericSheet(); playGame('${gameId}')" style="
-                                width: 100%;
-                                padding: 14px;
-                                background: var(--accent-purple);
-                                border: none;
-                                border-radius: 10px;
-                                color: white;
-                                font-size: 1rem;
-                                font-weight: 600;
-                                cursor: pointer;
-                            ">
-                                ${todayResult ? '🔄 Play Again' : '▶️ Play Now'}
-                            </button>
-                        </div>
-                    </div>
-                `
-            });
+            `;
         }
         
         function renderQuickGames() {
@@ -21857,7 +22164,7 @@
                 let status = streak > 0 ? `🔥 ${streak}` : 'Play';
                 if (done) status = `✓ ${done.score}`;
                 
-                return `<div class="game-card ${done ? 'done' : ''}" onclick="playGame('${g.id}')" data-game-id="${g.id}">
+                return `<div class="game-card ${done ? 'done' : ''}" onclick="choseInPane(event, '${g.id}') || playGame('${g.id}')" data-game-id="${g.id}">
                     ${showInsightIcon ? '<span class="insight-available" title="Insight available">💡</span>' : ''}
                     <div class="game-icon">${game.icon}</div>
                     <div class="game-name">${game.name}</div>
@@ -22223,7 +22530,7 @@
                 
                 const heartHtml = showHearts ? `<span class="game-fav-heart ${isFav ? 'favorited' : ''}" data-fav-game="${g.id}" title="${isFav ? 'Remove from home' : 'Add to home'}">${isFav ? '❤️' : '🤍'}</span>` : '';
                 
-                return `<div class="game-card ${done ? 'done' : ''}" onclick="playGame('${g.id}')" data-game-id="${g.id}">
+                return `<div class="game-card ${done ? 'done' : ''}" onclick="choseInPane(event, '${g.id}') || playGame('${g.id}')" data-game-id="${g.id}">
                     ${showInsightIcon ? '<span class="insight-available" title="Insight available">💡</span>' : ''}
                     <div class="game-icon">${game.icon}</div>
                     <div class="game-name">${game.name}</div>
@@ -22291,12 +22598,12 @@
                                 if (!game) return '';
                                 const isOnShelf = onShelf.has(gameId);
                                 return `
-                                    <div class="game-mini-card ${isOnShelf ? 'on-shelf' : ''}" 
-                                         onclick="${isOnShelf ? `showToast('${game.name} already on shelf')` : `addToShelf('${gameId}')`}">
+                                    <div class="game-mini-card ${isOnShelf ? 'on-shelf' : ''}" data-game-id="${gameId}"
+                                         onclick="choseInPane(event, '${gameId}') || ${isOnShelf ? `showToast('${game.name} already on shelf')` : `addToShelf('${gameId}')`}">
                                         <span class="game-mini-icon">${game.icon}</span>
                                         <div class="game-mini-info">
                                             <div class="game-mini-name">${game.name}</div>
-                                            <div class="game-mini-status ${isOnShelf ? 'on-shelf' : ''}">${isOnShelf ? '✓ On shelf' : 'Tap to add'}</div>
+                                            <div class="game-mini-status ${isOnShelf ? 'on-shelf' : ''}">${isOnShelf ? '✓ On shelf' : twoPanes() ? 'Not on your shelf' : 'Tap to add'}</div>
                                         </div>
                                         ${!isOnShelf ? '<span class="game-mini-add">+ Add</span>' : ''}
                                     </div>
@@ -22449,11 +22756,11 @@
                 }
                 
                 return `<div class="game-card ${done ? 'done' : ''}" 
-                            onclick="${isOnShelf ? `playGame('${game.id}')` : `addToShelf('${game.id}')`}"
+                            onclick="choseInPane(event, '${game.id}') || ${isOnShelf ? `playGame('${game.id}')` : `addToShelf('${game.id}')`}"
                             data-game-id="${game.id}">
                     <div class="game-icon">${game.icon}</div>
                     <div class="game-name">${game.name}</div>
-                    <div class="game-status">${status}</div>
+                    <div class="game-status${isOnShelf ? '' : ' game-add'}">${status}</div>
                 </div>`;
             }).join('');
             
@@ -22461,6 +22768,7 @@
             resultsGrid.querySelectorAll('.game-card[data-game-id]').forEach(card => {
                 setupLongPress(card, card.dataset.gameId);
             });
+            dressCards();
         }
         
         // Suggest a game functions
@@ -25348,6 +25656,7 @@
             if (tab === 'games') {
                 renderShelfGames();
             }
+            layoutPanes();
         }
         
         // ============ LOG SHEET (Manual Entry) ============
@@ -30576,7 +30885,7 @@
             // v1.10.0: Start day-change detection interval
             startDayCheckInterval();
             
-            console.log('🧩 Game Shelf PWA v1.17.2 initialized');
+            console.log('🧩 Game Shelf PWA v1.18.0 initialized');
             console.log('🌅 Day-change engine active. Current day:', _lastKnownDay);
             console.log('Setup complete:', isSetupComplete());
             console.log('Standalone:', isStandalone(), 'iOS:', isIOS());
