@@ -183,6 +183,43 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(any("rung-0").label.contains(p[0].0), "the pair is on the bottom rung")
     }
 
+    /// A real resized window (an iPad set to windowed apps), dragged smaller by its corner mid-game: it gets the phone layout,
+    /// the game is kept, and the window's own buttons, top left, don't cover the game's name. Then it is dragged back, since
+    /// iPadOS remembers the size between runs. (From Parity's tap test.)
+    func testTabletResizedWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        XCUIDevice.shared.orientation = .portrait
+        relaunch("-RungsDay", "2026-12-30")
+        let p = Self.hits
+        tap(word(p[0].0), p[0].0); tap(word(p[0].1), p[0].1)
+        tap(word(p[1].0), p[1].0)
+        let home = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let whole = home.frame
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            home.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        }
+        func window() -> CGRect { app.windows.firstMatch.frame }
+        func dragCorner(to x: CGFloat, _ y: CGFloat) {
+            at(window().maxX - 6, window().maxY - 6).press(forDuration: 0.3, thenDragTo: at(x, y), withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(2)
+        }
+        dragCorner(to: whole.width * 0.52, whole.height * 0.95)
+        print("RESIZED WINDOW: \(window()) on a screen of \(whole)")
+        try XCTSkipUnless(window().width < 600, "this iPad doesn't resize windows (Settings, Multitasking: Full Screen Apps)")
+        defer {
+            dragCorner(to: whole.width - 2, whole.height - 2)
+            print("WINDOW PUT BACK: \(window())")
+        }
+        snap("16-resized-window")
+        XCTAssertEqual(word(p[1].0).frame.height, 52, accuracy: 2, "the phone's tiles")
+        XCTAssertTrue(any("rung-0").label.contains(p[0].0), "the ladder is kept as the window shrinks")
+        XCTAssertTrue(word(p[1].0).isSelected, "and the picked word")
+        XCTAssertGreaterThan(app.staticTexts["Rungs"].firstMatch.frame.minX - window().minX, 56, "the name is clear of the window's buttons")
+        XCTAssertLessThanOrEqual(any("menu").frame.maxX, window().maxX, "the menu button still fits")
+        tap(any("menu"), "menu, in a resized window")
+        tap(any("menu-done"), "done, in a resized window")
+    }
+
     /// A hardware keyboard: a letter moves the outline to the next word that starts with it.
     ///
     /// Only a letter, and only on the iPad, because that is all XCUITest delivers (Slate's TapTest.swift has the

@@ -127,6 +127,7 @@ struct GameView: View {
             }
         }
         .padding(.top, 6)
+        .clearOfWindowControls()
     }
 
     private var subtitle: String {
@@ -294,6 +295,15 @@ struct GameView: View {
                 .id(t.id)
                 .accessibilityIdentifier("toast")
         }
+    }
+}
+
+private extension View {
+    /// In a resized iPad window, iPadOS draws its close, minimize and full-screen buttons over the window's top left corner:
+    /// the game's name moves over to make room. A full-screen window has none, and nothing moves. (Parity's fix.)
+    @ViewBuilder func clearOfWindowControls() -> some View {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad { containerCornerOffset(.leading, sizeToFit: true) }
+        else { self }
     }
 }
 
