@@ -8,6 +8,7 @@ struct HomeView: View {
     var onPassPlay: () -> Void
     var onOnline: () -> Void
     var onMenu: () -> Void
+    @Environment(\.gameLayout) private var layout
 
     var body: some View {
         ScrollView {
@@ -22,25 +23,27 @@ struct HomeView: View {
                     .accessibilityLabel("Menu")
                 }
                 .padding(.horizontal, 10)
+                if layout.wide { Spacer(minLength: 0) }
 
                 VStack(spacing: 2) {
-                    Text("🥊").font(.system(size: 64)).shadow(color: Theme.red.opacity(0.35), radius: 18, y: 6)
-                    Text("WORD BOXING").font(Theme.title(38)).tracking(3)
+                    Text("🥊").font(.system(size: 64 * layout.textScale)).shadow(color: Theme.red.opacity(0.35), radius: 18, y: 6)
+                    Text("WORD BOXING").font(Theme.title(38 * layout.textScale * layout.textScale)).tracking(3)
                         .foregroundStyle(LinearGradient(colors: [.white, Color(hex: 0xD9CFB8)], startPoint: .top, endPoint: .bottom))
                         .accessibilityIdentifier("home-title")
-                    Text("FIVE LETTERS · THREE ROUNDS").font(Theme.label(13)).tracking(2).foregroundStyle(Theme.muted)
+                    Text("FIVE LETTERS · THREE ROUNDS").font(Theme.label(13 * layout.textScale)).tracking(2).foregroundStyle(Theme.muted)
                 }
                 Ropes().padding(.vertical, 20)
 
                 VStack(spacing: 12) {
                     ChoiceCard(icon: "🤖", title: "Spar the computer", detail: "\(store.level.name): \(store.level.blurb)",
                                tint: Theme.red, hot: true, id: "home-computer", action: onComputer)
-                    ChoiceCard(icon: "📱", title: "Pass & Play", detail: "Two players, one phone. Hold to reveal, so nobody peeks.",
+                    ChoiceCard(icon: "📱", title: "Pass & Play", detail: "Two players, one \(AppInfo.device). Hold to reveal, so nobody peeks.",
                                tint: Theme.blue, id: "home-passplay", action: onPassPlay)
                     ChoiceCard(icon: "🌐", title: "Box online", detail: "Invite a friend with a code, or find a match. iPhone and web players meet here.",
                                tint: Theme.gold, chip: account.signedIn ? "\(account.profile.rating)" : nil, id: "home-online", action: onOnline)
                 }
                 .padding(.horizontal, 20)
+                .readingWidth()
 
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -57,7 +60,10 @@ struct HomeView: View {
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .background(Color.black.opacity(0.3), in: RoundedRectangle(cornerRadius: 16))
                 .padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 30)
+                .readingWidth()
+                if layout.wide { Spacer(minLength: 0); Spacer(minLength: 0) }
             }
+            .frame(minHeight: layout.wide ? layout.height : 0)
         }
     }
 }
@@ -92,6 +98,7 @@ struct SetupView: View {
                     BigButton(title: "Ding ding!", id: "setup-start", action: onStart).padding(.top, 14)
                 }
                 .padding(.horizontal, 20).padding(.bottom, 30)
+                .readingWidth()
             }
         }
     }

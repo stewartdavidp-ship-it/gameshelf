@@ -7,6 +7,7 @@ import Foundation
 ///   -GSDay yyyy-MM-dd  pretend today is that day
 ///   -GSNoGameCenter, -GSNoOpen, -GSOffline
 ///   -GSNameCard <name> show the one-time Game Center name card with a made-up name
+///   -GSNarrow <points> draw the app that wide (DebugNarrow in GameShelfApp.swift); -GSKeyProbe says what keys arrived
 ///   -GSShots           (with -GSFixtures) App Store screenshots: only Game Shelf's own games on the shelf, Rungs played today
 enum DebugSetup {
     static func apply() {

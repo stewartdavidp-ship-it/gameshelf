@@ -14,6 +14,7 @@ struct RoundOverView: View {
     var button: String?
     var waiting: String?
     var onNext: () -> Void
+    @Environment(\.gameLayout) private var layout
 
     var body: some View {
         VStack(spacing: 16) {
@@ -29,17 +30,18 @@ struct RoundOverView: View {
             .padding(.top, 10)
             Text("\(redName) \(redWins) – \(blueWins) \(blueName)").font(Theme.text(18, .heavy)).foregroundStyle(Theme.ink)
                 .padding(.top, 6)
-            Spacer()
+            if layout.wide { Spacer().frame(height: 24) } else { Spacer() }
             if let button { BigButton(title: button, id: "next-round", action: onNext).padding(.horizontal, 20) }
             if let waiting { Text(waiting).font(Theme.text(15, .semibold)).foregroundStyle(Theme.muted) }
-            Spacer().frame(height: 30)
+            if layout.wide { Spacer() } else { Spacer().frame(height: 30) }
         }
+        .readingWidth()
     }
 
     private func word(_ name: String, _ w: String, _ c: Corner) -> some View {
         VStack(spacing: 6) {
             Text(name.uppercased()).font(Theme.label()).tracking(1.6).foregroundStyle(Theme.corner(c))
-            TileRow(letters: Array(w).map { Optional($0) }, looks: Array(repeating: .plain, count: 5), size: 44, points: true, id: "final-\(c.rawValue)")
+            TileRow(letters: Array(w).map { Optional($0) }, looks: Array(repeating: .plain, count: 5), size: layout.roundTile, points: true, id: "final-\(c.rawValue)")
         }
     }
 }
@@ -64,6 +66,7 @@ struct FinishView: View {
 
     @State private var confetti = false
     @State private var sharing = false
+    @Environment(\.gameLayout) private var layout
 
     var body: some View {
         ScrollView {
@@ -118,6 +121,8 @@ struct FinishView: View {
                 }
                 .padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 30)
             }
+            .readingWidth()
+            .frame(minHeight: layout.wide ? layout.height : 0)
         }
         .overlay(alignment: .top) { if won { Confetti(on: confetti).allowsHitTesting(false) } }
         .onAppear { confetti = true }
@@ -126,7 +131,7 @@ struct FinishView: View {
     private func words(_ name: String, _ w: String, _ c: Corner) -> some View {
         VStack(spacing: 6) {
             Text(name.uppercased()).font(Theme.label()).tracking(1.4).foregroundStyle(Theme.corner(c)).lineLimit(1)
-            TileRow(letters: Array(w).map { Optional($0) }, looks: Array(repeating: .plain, count: 5), size: 28, id: "end-\(c.rawValue)")
+            TileRow(letters: Array(w).map { Optional($0) }, looks: Array(repeating: .plain, count: 5), size: layout.finishTile, id: "end-\(c.rawValue)")
         }
     }
 
@@ -143,6 +148,7 @@ struct FinishView: View {
 /// A burst of gold, red and blue paper.
 struct Confetti: View {
     var on: Bool
+    @Environment(\.gameLayout) private var layout
     var body: some View {
         GeometryReader { g in
             ForEach(0..<46, id: \.self) { i in
@@ -156,7 +162,7 @@ struct Confetti: View {
                     .animation(.easeIn(duration: 1.6 + Double(i % 5) * 0.25).delay(Double(i % 9) * 0.05), value: on)
             }
         }
-        .frame(height: 700)
+        .frame(height: layout.wide ? layout.height : 700)
         .accessibilityHidden(true)
     }
 }

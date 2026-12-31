@@ -8,6 +8,12 @@ final class GameModel: ObservableObject {
     @Published private(set) var toast: Toast?
     @Published var showFinish = false
     @Published var showPicker = false
+    /// What's typed in the list's search box and who's picked there. Kept here, not in the list, so turning an iPad
+    /// (which moves the list from its sheet to beside the quote) loses neither.
+    @Published var query = ""
+    @Published private(set) var chosen: String?
+    /// What was typed when `chosen` was picked: once it changes, Return picks again instead of guessing.
+    private var chosenFor = ""
     @Published var mixup: String?
     /// The newest guess whose clue tiles are turning over, and how many have turned.
     @Published private(set) var flipping: (guess: Guess, shown: Int)?
@@ -19,6 +25,8 @@ final class GameModel: ObservableObject {
     @Published private(set) var storyLoading = false
     /// Bumped when a new quote should ink in word by word.
     @Published private(set) var inkKey = 0
+    /// The quote that has already been written in, so turning an iPad doesn't write it in again.
+    var inkedKey = -1
 
     struct Toast: Equatable, Identifiable { let id = UUID(); let text: String; let tone: Tone; enum Tone { case info, good, bad } }
 
@@ -82,6 +90,7 @@ final class GameModel: ObservableObject {
     func load(_ g: Game) {
         game = g; showFinish = false; standing = nil; mixup = nil; flipping = nil; quillsEarned = 0; story = nil
         savedForShelf = ShelfStore.has(g.day)
+        clearPick()
         inkKey += 1
         Task { await loadStory() }
     }
@@ -111,12 +120,58 @@ final class GameModel: ObservableObject {
     func openPicker() {
         guard !game.over else { showFinish = true; return }
         haptics.select()
+        clearPick()
         showPicker = true
+    }
+
+    struct Era: Identifiable { let id: String; let names: [String] }
+
+    /// Everyone the list shows for what's typed, in its order: by era, then by name.
+    var listed: [Era] {
+        let typed = query.trimmingCharacters(in: .whitespaces)
+        let all = game.candidates(library)
+        let shown = typed.isEmpty ? all : all.filter { $0.localizedStandardContains(typed) }
+        let groups = Dictionary(grouping: shown) { library.profile(of: $0)?.period ?? "2000s" }
+        return Theme.eras.compactMap { era in groups[era].map { Era(id: era, names: $0) } }
+    }
+
+    private func clearPick() { query = ""; chosen = nil; chosenFor = "" }
+
+    /// Tapping someone in the list picks them; tapping again unpicks.
+    func pick(_ name: String) {
+        guard !game.alreadyGuessed(name) else { say("You already guessed \(name).", .info); haptics.nudge(); return }
+        chosen = chosen == name ? nil : name
+        chosenFor = query
+        haptics.select()
+    }
+
+    // MARK: A hardware keyboard. The search box is the system's own, so letters and Delete need nothing from us.
+
+    /// Return: picks the first match for what's typed, and guesses once someone is picked.
+    func keyReturn() {
+        if mixup != nil { mixup = nil; return }
+        guard !game.over, flipping == nil else { return }
+        let open = listed.flatMap(\.names).filter { !game.alreadyGuessed($0) }
+        if let chosen, chosenFor == query { guess(chosen); return }
+        guard !query.trimmingCharacters(in: .whitespaces).isEmpty, let first = open.first else { haptics.nudge(); return }
+        chosen = first; chosenFor = query
+        haptics.select()
+    }
+
+    /// Up and down arrows: move the pick through the list, past anyone already guessed.
+    func keyMove(_ step: Int) {
+        let open = listed.flatMap(\.names).filter { !game.alreadyGuessed($0) }
+        guard !open.isEmpty else { return }
+        if let chosen, let i = open.firstIndex(of: chosen) { self.chosen = open[min(open.count - 1, max(0, i + step))] }
+        else { chosen = step > 0 ? open.first : open.last }
+        chosenFor = query
+        haptics.select()
     }
 
     func guess(_ author: String) {
         guard flipping == nil else { return }
         showPicker = false
+        clearPick()
         switch game.guess(author, library: library, mixups: source.mixups(for: game.quote)) {
         case .over:
             showFinish = true
@@ -169,6 +224,7 @@ final class GameModel: ObservableObject {
         guard store.quills >= Game.narrowCost else { haptics.nudge(); say("Not enough quills. Win a day to earn more.", .info); return }
         guard game.useNarrow(library: library, using: &rng) else { return }
         store.quills -= Game.narrowCost
+        if let chosen, !game.candidates(library).contains(chosen) { clearPick() }
         haptics.spend()
         persist()
     }

@@ -12,10 +12,22 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -25,6 +37,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.runmast.gameshelf.data.ShelfGame
 import kotlinx.coroutines.delay
 
@@ -60,6 +74,36 @@ fun ShelfTheme(content: @Composable () -> Unit) {
         ),
         content = content,
     )
+}
+
+/** Marks the chosen row. */
+fun Modifier.chosen(on: Boolean, radius: Dp = 16.dp) = if (on) border(2.dp, Palette.lavender, RoundedCornerShape(radius)) else this
+
+/**
+ * Something that opens over the list: a sheet from the bottom on a phone, a card in the middle of a wider window (Slate's
+ * results card), not a sheet stretched along the bottom.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun HubSheet(tag: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    if (LocalLayout.current.wide) {
+        val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
+        Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.widthIn(max = 520.dp).fillMaxWidth(0.9f).heightIn(max = maxH).clip(RoundedCornerShape(28.dp))
+                .background(Palette.ink).border(1.dp, Palette.line, RoundedCornerShape(28.dp)).padding(top = 20.dp).testTag(tag)) {
+                // A plain box doesn't set the text color the way the phone's bottom sheet does.
+                CompositionLocalProvider(LocalContentColor provides Palette.text) { content() }
+            }
+        }
+    } else ModalBottomSheet(onClose, Modifier.testTag(tag), containerColor = Palette.ink) {
+        // Android's dialog takes Escape and asks the sheet to cancel, and Compose's sheet ignores that. So the sheet listens
+        // for the key itself, holding the focus so the key arrives.
+        val keys = remember { FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
+        Box(Modifier.onPreviewKeyEvent {
+            (it.key == Key.Escape).also { esc -> if (esc && it.type == KeyEventType.KeyDown) onClose() }
+        }.focusRequester(keys).focusTarget()) { content() }
+    }
 }
 
 fun Modifier.card() = this

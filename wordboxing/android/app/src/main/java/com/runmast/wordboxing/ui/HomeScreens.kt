@@ -42,18 +42,21 @@ fun HomeScreen(stats: Stats, level: Bot.Level, onComputer: () -> Unit, onPassPla
             IconButton(onClick = onTrophy, modifier = Modifier.testTag("leaderboards")) { Text("🏆", fontSize = 20.sp) }
             IconButton(onClick = onMenu, modifier = Modifier.testTag("menu")) { Icon(Icons.Default.Menu, contentDescription = "Menu", tint = WB.ink) }
         }
+        val layout = LocalGameLayout.current
+        val t = layout.textScale
+        if (layout.wide) Spacer(Modifier.weight(1f))
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("🥊", fontSize = 62.sp)
-            Text("WORD BOXING", style = WB.title(38.sp).copy(letterSpacing = 3.sp,
+            Text("🥊", fontSize = (62 * t).sp)
+            Text("WORD BOXING", style = WB.title((38 * t * t).sp).copy(letterSpacing = 3.sp,
                 brush = Brush.verticalGradient(listOf(Color.White, Color(0xFFD9CFB8)))), modifier = Modifier.testTag("home-title"))
-            Text("FIVE LETTERS · THREE ROUNDS", style = WB.label(13.sp).copy(letterSpacing = 2.sp), color = WB.muted)
+            Text("FIVE LETTERS · THREE ROUNDS", style = WB.label((13 * t).sp).copy(letterSpacing = 2.sp), color = WB.muted)
         }
         Ropes(Modifier.padding(vertical = 20.dp))
-        Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.readingWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             ChoiceCard("🤖", "Spar the computer", "${level.label}: ${level.blurb}", WB.red, "home-computer", hot = true, onClick = onComputer)
-            ChoiceCard("📱", "Pass & Play", "Two players, one phone. Hold to reveal, so nobody peeks.", WB.blue, "home-passplay", onClick = onPassPlay)
+            ChoiceCard("📱", "Pass & Play", "Two players, one ${deviceWord()}. Hold to reveal, so nobody peeks.", WB.blue, "home-passplay", onClick = onPassPlay)
         }
-        Row(Modifier.padding(20.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.3f))
+        Row(Modifier.readingWidth().padding(20.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.Black.copy(alpha = 0.3f))
             .padding(horizontal = 16.dp, vertical = 12.dp)) {
             Column(Modifier.weight(1f)) {
                 Text("Your record", style = WB.text(14.sp), color = WB.muted)
@@ -64,6 +67,7 @@ fun HomeScreen(stats: Stats, level: Bot.Level, onComputer: () -> Unit, onPassPla
                 Text(if (stats.streak > 0) "🔥 ${stats.streak}" else "0", style = WB.text(20.sp, FontWeight.Black), color = WB.gold)
             }
         }
+        if (layout.wide) Spacer(Modifier.weight(2f))
     }
 }
 
@@ -76,7 +80,7 @@ fun SetupScreen(store: Store, passPlay: Boolean, onStart: () -> Unit, onBack: ()
     var blue by remember { mutableStateOf(store.blueName) }
     Column(Modifier.fillMaxSize().systemBarsPadding().imePadding()) {
         Row(Modifier.padding(horizontal = 12.dp)) { BackButton(onClick = onBack) }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).readingWidth().padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(if (passPlay) "Pass & Play" else "Spar the computer", style = WB.title(32.sp), color = WB.ink, modifier = Modifier.testTag("setup-title"))
             if (passPlay) {
                 Section("CORNERS")
@@ -181,7 +185,7 @@ fun AboutScreen(version: String, build: String, onLink: (String) -> Unit, onBack
             Text(label, color = WB.gold, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { onLink(url) }.padding(16.dp).testTag(tag))
         }
     }
-    Text("Word Boxing by GameShelf keeps your record on this phone. It collects nothing, and has no sign-in or ads. Leaderboards are Google Play Games.",
+    Text("Word Boxing by GameShelf keeps your record on this ${deviceWord()}. It collects nothing, and has no sign-in or ads. Leaderboards are Google Play Games.",
         style = WB.text(13.sp), color = WB.muted)
 }
 
@@ -195,7 +199,7 @@ private fun AboutRow(k: String, v: String, tag: String) {
 fun Page(title: String, tag: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().systemBarsPadding().testTag(tag)) {
         Row(Modifier.padding(horizontal = 12.dp)) { BackButton(onClick = onBack) }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 30.dp),
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).readingWidth(640.dp).padding(horizontal = 20.dp).padding(bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(title, style = WB.title(30.sp), color = WB.ink)
             content()

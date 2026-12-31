@@ -4,21 +4,23 @@ import SwiftUI
 /// back (undo) and forward again (redo); the dot marks your best.
 struct PathView: View {
     @ObservedObject var model: GameModel
+    /// On a tablet the chart is taller and the words a little bigger.
+    var wide = false
 
     var body: some View {
         if let g = model.game {
             VStack(spacing: 4) {
                 HStack {
-                    Text("Your path · drag back to undo").font(Theme.text(12)).foregroundStyle(Theme.muted)
+                    Text("Your path · drag back to undo").font(Theme.text(wide ? 14.5 : 12)).foregroundStyle(Theme.muted)
                     Spacer()
-                    Button { model.backToBest() } label: { Label("Best", systemImage: "scope").font(Theme.text(12, .semibold)) }
+                    Button { model.backToBest() } label: { Label("Best", systemImage: "scope").font(Theme.text(wide ? 14.5 : 12, .semibold)) }
                         .foregroundStyle(Theme.ok).accessibilityIdentifier("path-best")
                 }
                 HStack(spacing: 8) {
-                    Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward").frame(width: 34, height: 44) }
+                    Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward").frame(width: wide ? 44 : 34, height: 44) }
                         .accessibilityLabel("Undo").accessibilityIdentifier("undo")
                     PathChart(dists: g.dists, cursor: g.moves, par: g.par)
-                        .frame(height: 54)
+                        .frame(height: wide ? 80 : 54)
                         .contentShape(Rectangle())
                         .gesture(DragGesture(minimumDistance: 0).onChanged { v in scrub(v.location.x, g) })
                         .background(GeometryReader { geo in Color.clear.preference(key: WidthKey.self, value: geo.size.width) })
@@ -28,7 +30,7 @@ struct PathView: View {
                         .accessibilityValue("Move \(g.moves) of \(g.lineLength), \(g.distance) from home")
                         .accessibilityAdjustableAction { d in d == .increment ? model.redo() : model.undo() }
                         .accessibilityIdentifier("path")
-                    Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward").frame(width: 34, height: 44) }
+                    Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward").frame(width: wide ? 44 : 34, height: 44) }
                         .accessibilityLabel("Redo").accessibilityIdentifier("redo")
                 }
                 .foregroundStyle(Theme.ink)

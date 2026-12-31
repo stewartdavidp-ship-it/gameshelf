@@ -58,7 +58,7 @@ struct MenuView: View {
                         }), displayedComponents: .hourAndMinute)
                     }
                 } header: { Text("Settings") } footer: {
-                    Text("Haptics include a crisp tick when a move takes you closer to home and a flat one when it takes you further. The reminder is set on your phone and skipped on days you’ve played.")
+                    Text("Haptics include a crisp tick when a move takes you closer to home and a flat one when it takes you further. The reminder is set on this device and skipped on days you’ve played.")
                 }
                 Section {
                     NavigationLink { AboutView() } label: { Label("About Parity", systemImage: "info.circle") }
@@ -69,7 +69,7 @@ struct MenuView: View {
             .background(ParityBackground())
             .navigationTitle("Menu")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("menu-done") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("menu-done") } }
         }
     }
 
@@ -143,7 +143,7 @@ struct AboutView: View {
                 Link("More games: Game Shelf", destination: URL(string: "https://gameshelf.co")!)
                 Link("Privacy", destination: URL(string: "https://gameshelf.co/privacy/")!)
             } footer: {
-                Text("Parity keeps your games on this phone. It collects nothing, and has no sign-in or ads. Leaderboards are Apple's Game Center.")
+                Text("Parity keeps your games on this device. It collects nothing, and has no sign-in or ads. Leaderboards are Apple's Game Center.")
             }
         }
         .scrollContentBackground(.hidden)

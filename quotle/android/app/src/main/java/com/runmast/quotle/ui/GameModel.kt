@@ -58,6 +58,8 @@ class GameModel(
     var storyLoading by mutableStateOf(false); private set
     /** Bumped when a new quote should ink in word by word. */
     var inkKey by mutableIntStateOf(0); private set
+    /** The quote that has already been written in, so turning a tablet doesn't write it in again. */
+    var inkedKey = -1
     /** The Play Games name card: shown once, after a finished game, if Play Games signed in. */
     var nameCard by mutableStateOf<String?>(null)
     /** Asks for the reminder after the first win. */
@@ -79,6 +81,10 @@ class GameModel(
     }
 
     val library: Library get() = source.library
+    /** What's typed and who's picked, kept here so a turn doesn't lose it. */
+    val picking = Picking({ game }, { source.library })
+    /** The list is open beside the quote (a tablet held sideways), so there's nothing to open. */
+    var listBeside = false
     val isPractice get() = game.practice
     val hasStarted get() = game.hasStarted
     val streak get() = store.stats.liveStreak(startDay())
@@ -105,6 +111,7 @@ class GameModel(
     fun load(g: Game) {
         game = g; showFinish = false; standing = null; mixup = null; flipping = null; quillsEarned = 0; story = null
         savedForShelf = ShelfResults.has(context, g.day.toString())
+        picking.clear()
         inkKey++
         scope.launch { loadStory() }
     }
@@ -134,12 +141,39 @@ class GameModel(
     fun openPicker() {
         if (game.over) { showFinish = true; return }
         haptics.select()
+        picking.clear()
         showPicker = true
     }
+
+    /** Tapping someone in the list. False if they were already guessed. */
+    fun pick(name: String): Boolean {
+        if (game.alreadyGuessed(name)) { say("You already guessed $name.", Toast.Tone.info); haptics.nudge(); return false }
+        picking.toggle(name)
+        haptics.select()
+        return true
+    }
+
+    // A hardware keyboard. The search box is the system's own, so letters and Delete need nothing from us.
+
+    /** Return anywhere else on the game screen: opens the list, or the story once it's over. */
+    fun returnPressed() { if (listBeside && !game.over) keyReturn() else openPicker() }
+
+    /** Return in the search box: picks the first match, then guesses. */
+    fun keyReturn() {
+        if (game.over || flipping != null) return
+        when (val r = picking.keyReturn()) {
+            is Picking.Return.Guess -> guess(r.name)
+            Picking.Return.Picked -> haptics.select()
+            Picking.Return.Nothing -> haptics.nudge()
+        }
+    }
+
+    fun keyMove(step: Int) { if (picking.keyMove(step)) haptics.select() }
 
     fun guess(author: String) {
         if (flipping != null) return
         showPicker = false
+        picking.clear()
         val (next, outcome) = game.guess(author, library, source.mixups(game.quote))
         game = next
         when (outcome) {
@@ -188,6 +222,7 @@ class GameModel(
     fun spendNarrow() {
         if (store.quills < Game.NARROW_COST) { haptics.nudge(); say("Not enough quills. Win a day to earn more.", Toast.Tone.info); return }
         game = game.useNarrow(library) ?: return
+        picking.refresh()
         store.quills -= Game.NARROW_COST; quills = store.quills
         haptics.spend()
         persist()

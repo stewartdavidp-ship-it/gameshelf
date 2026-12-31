@@ -100,7 +100,7 @@ struct CardBackground: ViewModifier {
 struct GoldButton: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .font(.system(size: 18, weight: .semibold))
+            .bodyFont(18, .semibold)
             .frame(maxWidth: .infinity, minHeight: 54)
             .foregroundStyle(Color(red: 0.11, green: 0.086, blue: 0.06))
             .background(LinearGradient(colors: [Theme.gold, Theme.goldDeep], startPoint: .top, endPoint: .bottom),

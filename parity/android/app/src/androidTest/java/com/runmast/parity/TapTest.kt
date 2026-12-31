@@ -4,7 +4,14 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -36,6 +43,7 @@ import com.runmast.parity.engine.Swap
 import com.runmast.parity.engine.Tables
 import org.hamcrest.Matchers.not
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -140,6 +148,222 @@ class TapTest {
     private fun play(board: List<Int>, m: Swap): List<Int> {
         tap("tile-${board[m.a]}"); tap("tile-${board[m.b]}")
         return m.applied(board)
+    }
+
+    // Tablets: `android.py tap-test parity --tablet` passes tablet=1
+
+    private val isTablet get() = InstrumentationRegistry.getArguments().getString("tablet") == "1"
+
+    /**
+     * Saves a screenshot to the app's files/snaps folder; ServiceHouse's tap test brings them back with the log. On a
+     * tablet the names start with "tablet-".
+     */
+    private fun snap(name: String) {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        compose.waitForIdle()
+        val bmp = inst.uiAutomation.takeScreenshot() ?: return
+        val dir = inst.targetContext.getExternalFilesDir("snaps") ?: return
+        dir.mkdirs()
+        File(dir, (if (isTablet) "tablet-" else "") + "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Turns the device until the app's window is upright (portrait) or sideways, whichever way round the screen is. */
+    private fun turn(portrait: Boolean) {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        for (r in listOf(Surface.ROTATION_0, Surface.ROTATION_90, Surface.ROTATION_270)) {
+            ui.setRotation(r)
+            Thread.sleep(1500); compose.waitForIdle()
+            var upright = false
+            scenario.onActivity { upright = it.window.decorView.height > it.window.decorView.width }
+            if (upright == portrait) return
+        }
+        fail("Couldn't turn the tablet ${if (portrait) "upright" else "sideways"}")
+    }
+
+    private fun stopTurning() {
+        InstrumentationRegistry.getInstrumentation().uiAutomation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
+    }
+
+    private fun bounds(tag: String) = node(tag).fetchSemanticsNode().boundsInRoot
+    private fun isSelected(tag: String) = node(tag).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Selected) == true
+    private fun pathState() = node("path").fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription) ?: ""
+
+    /** Everything a turn must keep: which board, where every tile is, the picked tile, and the moves made and left. */
+    private fun boardState() = (listOf(text("chip"), text("distance"), pathState()) +
+        (1..9).map { desc("tile-$it") + if (isSelected("tile-$it")) " picked" else "" }).joinToString(" | ")
+
+    /**
+     * A tablet turns mid-game: the level, the board, the picked tile and the move count are kept, the game plays on sideways
+     * to its end, and the result shows sideways and upright. Skipped on phones, which stay upright.
+     */
+    @Test fun tabletTurnsMidGame() {
+        assumeTrue("tablet only: phones stay upright", isTablet)
+        launch(true, "parityLevel" to "easy")
+        waitFor("today's board") { exists("tile-1") }
+        try {
+            turn(portrait = true)
+            snap("1-portrait")
+            val table = Tables.get(Rules.easy)
+            var b = Daily.deal(day, Rules.easy, table).board
+            repeat(2) { b = play(b, table.bestMove(b)!!) }
+            tap("tile-${b[table.bestMove(b)!!.a]}")
+            val before = boardState()
+            assertTrue("two moves made and a tile picked: $before", before.contains("Move 2 of 2") && before.contains("picked"))
+            snap("2-portrait-midgame")
+
+            turn(portrait = false)
+            snap("3-landscape-midgame")
+            assertEquals("the board, the picked tile and the move count are kept through the turn", before, boardState())
+            assertTrue("sideways, the buttons sit beside the board", bounds("hint").left >= bounds("board").right)
+            assertTrue("and so does the number", bounds("distance").left >= bounds("board").right)
+
+            tap("menu"); snap("4-landscape-menu"); tap("back")
+            tap("tile-${b[table.bestMove(b)!!.a]}")   // put it down again
+            while (b != Parity.goal) b = play(b, table.bestMove(b)!!)
+            waitFor("the result, sideways", 10000) { exists("finish") }
+            Thread.sleep(800)
+            snap("5-landscape-result")
+            tap("close-finish")
+            tap("ask-reminder-no")
+            Thread.sleep(800)   // the question fades out
+            snap("6-landscape-finished")
+
+            turn(portrait = true)
+            waitFor("the finished board, upright") { exists("see-results") }
+            assertTrue("upright, the buttons are under the board", bounds("see-results").top >= bounds("board").bottom)
+            snap("7-portrait-finished")
+            tap("see-results")
+            Thread.sleep(800)
+            snap("8-portrait-result")
+            tap("close-finish")
+            tap("menu"); tap("menu-how")
+            snap("11-portrait-howto")
+        } finally { stopTurning() }
+    }
+
+    /** Split screen at half a tablet's width (507dp, from the debug switch parityNarrow) gets the phone layout, and plays. */
+    @Test fun tabletNarrowWindow() {
+        assumeTrue("tablet only", isTablet)
+        launch(true, "parityLevel" to "easy", "parityNarrow" to "507")
+        waitFor("today's board") { exists("tile-1") }
+        try {
+            turn(portrait = true)
+            snap("9-split-half")
+            assertTrue("the phone layout: the buttons under the board", bounds("hint").top >= bounds("board").bottom)
+            var width = 0f
+            scenario.onActivity { width = 507 * it.resources.displayMetrics.density }
+            assertTrue("the board fits the narrow window", bounds("board").width <= width)
+            val table = Tables.get(Rules.easy)
+            val b = Daily.deal(day, Rules.easy, table).board
+            play(b, table.bestMove(b)!!)
+            assertTrue("the move counts", pathState().startsWith("Move 1 of 1"))
+        } finally { stopTurning() }
+    }
+
+    private fun key(code: Int, meta: Int = 0) {
+        val now = SystemClock.uptimeMillis()
+        val inst = InstrumentationRegistry.getInstrumentation()
+        inst.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_DOWN, code, 0, meta))
+        inst.sendKeySync(KeyEvent(now, now, KeyEvent.ACTION_UP, code, 0, meta))
+        compose.waitForIdle()
+    }
+
+    /** A touch the way the screen sends it, through Android itself: Compose's own test clicks skip Android's "touch mode". */
+    private fun touch(tag: String) {
+        val b = bounds(tag)
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val down = SystemClock.uptimeMillis()
+        for ((what, at) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 60)) {
+            val e = MotionEvent.obtain(down, at, what, b.center.x, b.center.y, 0)
+            inst.sendPointerSync(e); e.recycle()
+        }
+        compose.waitForIdle()
+    }
+
+    /**
+     * A hardware keyboard (a tablet's, mostly, but any phone can have one): the arrows move around the board, Enter or Space
+     * picks a tile up and swaps it, Z takes the move back and Shift and Z plays it again. It starts with
+     * touches, because Android can use up the first key after one (MainActivity.holdKeyFocus).
+     */
+    @Test fun hardwareKeyboard() {
+        launch(true, "parityLevel" to "easy")
+        waitFor("today's board") { exists("tile-1") }
+        val table = Tables.get(Rules.easy)
+        val b = Daily.deal(day, Rules.easy, table).board
+        val m = table.bestMove(b)!!
+        fun go(from: Int, to: Int) {
+            repeat(maxOf(0, to / 3 - from / 3)) { key(KeyEvent.KEYCODE_DPAD_DOWN) }
+            repeat(maxOf(0, from / 3 - to / 3)) { key(KeyEvent.KEYCODE_DPAD_UP) }
+            repeat(maxOf(0, to % 3 - from % 3)) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
+            repeat(maxOf(0, from % 3 - to % 3)) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
+        }
+        // Right after a touch, the first Enter counts: it shows the place, on the picked-up tile, so the second puts it down.
+        // The second time round, Tab had moved the focus to a button before the touch.
+        for (tabFirst in listOf(false, true)) {
+            if (tabFirst) key(KeyEvent.KEYCODE_TAB)
+            touch("tile-${b[m.a]}")
+            waitFor("a touch to pick up the ${b[m.a]}") { isSelected("tile-${b[m.a]}") }
+            key(KeyEvent.KEYCODE_ENTER); key(KeyEvent.KEYCODE_ENTER)
+            waitFor("two Enters right after a touch to put it down (Tab first: $tabFirst)") { !isSelected("tile-${b[m.a]}") }
+        }
+        touch("tile-${b[m.a]}"); touch("tile-${b[m.a]}")   // picked up and put down again: the arrows start in the center
+        waitFor("two touches to put it down") { !isSelected("tile-${b[m.a]}") }
+        key(KeyEvent.KEYCODE_DPAD_UP)   // the first arrow shows the place, in the center
+        go(4, m.a)
+        key(KeyEvent.KEYCODE_ENTER)
+        waitFor("Enter to pick up the ${b[m.a]}") { isSelected("tile-${b[m.a]}") }
+        go(m.a, m.b)
+        snap("10-keyboard")
+        key(KeyEvent.KEYCODE_SPACE)
+        waitFor("Space to swap it") { pathState().startsWith("Move 1 of 1") }
+        assertTrue("the tile moved", desc("tile-${b[m.a]}").contains("row ${m.b / 3 + 1} column ${m.b % 3 + 1}"))
+        key(KeyEvent.KEYCODE_Z)
+        waitFor("Z to take the move back") { pathState().startsWith("Move 0 of 1") }
+        key(KeyEvent.KEYCODE_Z, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON)
+        waitFor("Shift and Z to play it again") { pathState().startsWith("Move 1 of 1") }
+        key(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
+        waitFor("Control and Z to take it back") { pathState().startsWith("Move 0 of 1") }
+    }
+
+    /**
+     * A real keyboard to Android, as in Word Boxing's tap test: a USB one made by the system's `uinput` tool, so the device's
+     * configuration changes the way it does when someone connects or removes one. Closing it is pulling it out.
+     * No OK key: with one, Android takes the arrows for a direction pad and doesn't count this as a keyboard.
+     */
+    private class PluggedKeyboard : AutoCloseable {
+        private val ends = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommandRw("uinput -")
+        private val out = ParcelFileDescriptor.AutoCloseOutputStream(ends[1])
+        init {
+            val keys = listOf(1, 14, 57, 103, 105, 106, 108, 28) + (16..25) + (30..38) + (44..50)
+            out.write("""{"id":1,"command":"register","name":"Parity test keyboard","vid":6353,"pid":11538,"bus":"usb",
+                "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}
+""".toByteArray())
+            out.flush()
+        }
+        override fun close() { out.close(); ends[0].close() }
+    }
+
+    /** Connecting or removing a keyboard mid-game doesn't restart the screen: the picked-up tile stays picked up. */
+    @Test fun keyboardPluggedInKeepsTheGame() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch(true, "parityLevel" to "easy")
+        waitFor("today's board") { exists("tile-1") }
+        fun attached(): Boolean {
+            var kind = 0
+            scenario.onActivity { kind = it.resources.configuration.keyboard }
+            return kind == Configuration.KEYBOARD_QWERTY
+        }
+        assertTrue("no keyboard to begin with, so connecting one is a change", !attached())
+        tap("tile-1")
+        assertTrue("the 1 is picked up", isSelected("tile-1"))
+        PluggedKeyboard().use {
+            waitFor("Android to see the keyboard") { attached() }
+            Thread.sleep(1000); compose.waitForIdle()
+            assertTrue("still picked up with a keyboard connected", isSelected("tile-1"))
+        }
+        waitFor("Android to see the keyboard go") { !attached() }
+        Thread.sleep(1000); compose.waitForIdle()
+        assertTrue("still picked up with the keyboard gone", isSelected("tile-1"))
     }
 
     // The tests

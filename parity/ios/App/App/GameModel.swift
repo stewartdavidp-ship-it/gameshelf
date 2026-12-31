@@ -9,6 +9,8 @@ final class GameModel: ObservableObject {
     @Published private(set) var game: Game?
     /// A tile picked by tapping (tap-then-tap), by square.
     @Published private(set) var selected: Int?
+    /// Where a hardware keyboard's arrow keys are on the board, by square. Nil until an arrow is pressed, and again after a touch.
+    @Published private(set) var cursor: Int?
     /// The tile being dragged, by square, and the square under the finger.
     @Published private(set) var dragging: Int?
     @Published private(set) var hover: Int?
@@ -83,7 +85,7 @@ final class GameModel: ObservableObject {
 
     private func load(_ g: Game) {
         stopPlayback(quiet: true)
-        game = g; selected = nil; dragging = nil; hover = nil; hintSquares = []; showFinish = false
+        game = g; selected = nil; cursor = nil; dragging = nil; hover = nil; hintSquares = []; showFinish = false
         standing = nil; suggestion = nil; cascade = g.over ? 9 : 0
         savedForShelf = g.kind.day.map { ShelfStore.has($0, g.rules) } ?? false
     }
@@ -167,8 +169,9 @@ final class GameModel: ObservableObject {
         return all
     }
 
-    func tap(_ i: Int) {
+    func tap(_ i: Int, byKey: Bool = false) {
         guard let g = game else { return }
+        if !byKey { cursor = nil }
         if g.over { showFinishIfDone(); return }
         if playing { return }
         if let s = selected {
@@ -189,7 +192,7 @@ final class GameModel: ObservableObject {
     func dragChanged(_ i: Int, over square: Int?) {
         guard let g = game, !g.over, !playing else { return }
         if dragging != i {
-            dragging = i; selected = nil
+            dragging = i; selected = nil; cursor = nil
             haptics.lift()
             let t = targets(of: i)
             if t.isEmpty { say("\(g.board[i]) has nowhere to go right now.", .warn) }
@@ -205,6 +208,35 @@ final class GameModel: ObservableObject {
         if let s = square, s != i, targets(of: i).contains(s) { move(i, s); return }
         if square != i { haptics.bump() }
     }
+
+    /// The screen turned: puts a tile being dragged back, and stops a held "Show me", since the finger's view is gone.
+    func letGo() {
+        dragging = nil; hover = nil
+        stopPlayback()
+    }
+
+    // MARK: A hardware keyboard (only what a finger can already do)
+
+    /// Arrows: the first shows where you are (the picked tile, or the center); the next ones move it, stopping at the edges.
+    func keyMove(rows: Int, cols: Int) {
+        guard let g = game, !g.over, !playing else { return }
+        guard let c = cursor else { cursor = selected ?? 4; return }
+        let r = c / 3 + rows, k = c % 3 + cols
+        if (0..<3).contains(r), (0..<3).contains(k) { cursor = r * 3 + k }
+    }
+
+    /// Return or Space: the same as tapping the tile the arrows are on. On a finished board, the result.
+    func keyAct() {
+        guard let g = game, !playing else { return }
+        if g.over { showFinishIfDone(); return }
+        guard let c = cursor else { cursor = selected ?? 4; return }
+        tap(c, byKey: true)
+    }
+
+    /// Z, and Shift and Z. Not in a lesson, which has no undo.
+    func keyUndo() { if canStep { undo() } }
+    func keyRedo() { if canStep { redo() } }
+    private var canStep: Bool { game?.over == false && !playing && !inLesson }
 
     private func move(_ a: Int, _ b: Int) {
         guard var g = game, let swap = g.partners(of: a).first(where: { $0.involves(b) }) else { return }

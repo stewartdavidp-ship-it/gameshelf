@@ -20,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -88,12 +89,18 @@ fun QuotleTheme(content: @Composable () -> Unit) {
 /** The room: dark leather with a warm lamp glow from above and a fine grain, drawn once. */
 @Composable
 fun RoomBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
+    val lamp = listOf(Color(0x29D99E52), Color.Transparent); val glow = listOf(Color(0x1AA33A3A), Color.Transparent)
     Box(
         modifier
             .fillMaxSize()
             .background(Brush.verticalGradient(listOf(Color(0xFF211A17), Color(0xFF141110), Color(0xFF0E0C0B))))
-            .background(Brush.radialGradient(listOf(Color(0x29D99E52), Color.Transparent), center = Offset(540f, -80f), radius = 1300f))
-            .background(Brush.radialGradient(listOf(Color(0x1AA33A3A), Color.Transparent), center = Offset(1200f, 2400f), radius = 1200f)),
+            .then(if (LocalWide.current) Modifier.drawBehind {
+                // A tablet: the lamp hangs over the middle, whichever way up it is.
+                drawRect(Brush.radialGradient(lamp, center = Offset(this.size.width / 2, -80f), radius = this.size.width * 0.75f))
+                drawRect(Brush.radialGradient(glow, center = Offset(this.size.width, this.size.height), radius = this.size.width * 0.7f))
+            } else Modifier
+                .background(Brush.radialGradient(lamp, center = Offset(540f, -80f), radius = 1300f))
+                .background(Brush.radialGradient(glow, center = Offset(1200f, 2400f), radius = 1200f))),
     ) {
         Grain()
         content()

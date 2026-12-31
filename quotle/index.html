@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
-    <meta name="version" content="1.5.17">
+    <meta name="version" content="1.5.18">
     <title>Quotle - Daily Quote Puzzle</title>
     
     <!-- Early initialization: Set defaults and apply dark mode BEFORE any CSS renders -->
@@ -1733,7 +1733,7 @@
         }
         
         /* Mobile Responsiveness */
-        @media (max-width: 768px) {
+        @media (max-width: 767.98px) {
             html {
                 height: 100%;
                 height: -webkit-fill-available;
@@ -2946,6 +2946,90 @@
         [data-theme="dark"] .game-over div[style*="background: var(--cream)"] { background: var(--cream) !important; border: 1px solid #284236 !important; }
         /* the answer's name links to its quotle.info author page */
         .reveal a.author-link { color: inherit !important; font-weight: 700; text-decoration: underline !important; text-underline-offset: 3px; }
+
+        .guess-pane { display: contents; }
+
+        /* Tablets (docs/tablet-pattern.md): the same width rules as the iPhone and Android apps, from 768px across.
+           The column and the quote grow to a top size instead of stretching. Narrower than 768 (split screen) is the
+           phone layout. */
+        @media (min-width: 768px) {
+            .container { max-width: 800px; padding: 28px 40px 40px; }
+            .header { padding-bottom: 22px; margin-bottom: 30px; }
+            .quote-display { font-size: clamp(1.6rem, 3.4vw, 2rem); line-height: 1.55; padding: 34px 38px; }
+            .quote-display.long-quote { font-size: clamp(1.35rem, 2.8vw, 1.7rem); }
+            #author-input { font-size: 1.15rem; padding: 17px 20px; }
+            .autocomplete-dropdown { max-height: min(440px, 45vh); }
+            .autocomplete-item { font-size: 1.1rem; padding: 13px 20px; }
+            .feedback-author { font-size: 1.2rem; }
+            .hint-tag { font-size: 0.92rem; }
+            .hint-text { font-size: 1.12rem; }
+            .hint-token-btn { font-size: 1rem; padding: 13px 16px; }
+            #give-up-btn { font-size: 0.95rem !important; padding: 10px 20px !important; }
+            /* The story after the game keeps a reading width (about 70 characters) with larger type. */
+            #game-over-screen { max-width: 680px; margin-left: auto; margin-right: auto; }
+            #deep-dive-content, #deep-dive-content p { font-size: 1.05rem !important; line-height: 1.65 !important; }
+        }
+
+        /* Sideways: the quote and what you know on the left; the list of people, always open, on the right. */
+        @media (min-width: 1024px) and (orientation: landscape) {
+            .container {
+                max-width: 1240px;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                grid-template-rows: auto 1fr auto;
+                column-gap: 44px;
+                align-items: start;
+            }
+            .header, .container > footer { grid-column: 1 / -1; }
+            .header { padding-bottom: 14px; margin-bottom: 24px; }
+            .title { font-size: 2.8rem; margin-bottom: 4px; }
+            #game-area { grid-column: 1 / -1; }
+            #game-area:not([style*="display: none"]) {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                grid-auto-rows: auto;
+                grid-template-rows: repeat(6, auto) 1fr;
+                column-gap: 44px;
+                align-items: start;
+            }
+            #game-area > * { grid-column: 1; min-width: 0; }
+            #game-area > .guess-pane { display: block; grid-column: 2; grid-row: 1 / span 7; }
+            .quote-display { font-size: clamp(1.5rem, 2.3vw, 2rem); margin-bottom: 20px; }
+            .quote-display.long-quote { font-size: clamp(1.3rem, 1.9vw, 1.65rem); }
+            .quote-container { margin-bottom: 20px; }
+            .attempts { margin-bottom: 18px; }
+            .guess-section { margin-bottom: 0; }
+            /* The list runs the full width of its side, under both the box and the button. */
+            .input-group { display: block; position: relative; margin-bottom: 0; }
+            #author-input { width: calc(100% - 104px); }
+            #submit-btn { position: absolute; top: 0; right: 0; width: 88px; }
+            /* The list is part of the page here, not a menu that drops down over it. */
+            #autocomplete-dropdown {
+                display: block !important;
+                position: static;
+                margin-top: 10px;
+                border-top: 2px solid var(--ink);
+                box-shadow: none;
+                max-height: max(200px, calc(100vh - 330px));
+                max-height: max(200px, calc(100dvh - 330px));
+                overscroll-behavior: contain;
+            }
+            [data-theme="dark"] #autocomplete-dropdown { border-top-color: var(--border-subtle); }
+            .autocomplete-item.picked { background: var(--cream); color: var(--burgundy); font-weight: 700; }
+            .autocomplete-item.picked::after { content: '✓'; float: right; }
+            #author-input:disabled ~ #autocomplete-dropdown { display: none !important; }
+
+            /* After the game: the quote and your guesses stay on the left, the story goes on the right. Come back to a
+               finished day and there is only the result, in the middle. */
+            #game-over-screen { grid-column: 1 / -1; width: 100%; }
+            .container:has(#game-over-screen[style*="display: block"]) #game-area:not([style*="display: none"]) {
+                grid-column: 1;
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .container:has(#game-over-screen[style*="display: block"]) #game-area > .guess-pane { display: none; }
+            .container:has(#game-area:not([style*="display: none"])) #game-over-screen[style*="display: block"] { grid-column: 2; grid-row: 2; }
+            .container:has(#game-area:not([style*="display: none"])) .game-over { margin-top: 0; }
+        }
     </style>
     
     <!-- Firebase SDK (required for cloud sync) -->
@@ -3444,6 +3528,8 @@
             </div>
             <button class="tts-btn" type="button" id="tts-btn" onclick="speakQuote()" title="Listen to quote" aria-label="Listen to quote">🔊 Listen to Quote</button>
             
+            <!-- On a wide screen lying down this is the right-hand side; everywhere else the wrapper isn't there (display: contents). -->
+            <div class="guess-pane" id="guess-pane">
             <div class="attempts" id="attempts-display"></div>
             
             <div class="guess-section" id="guess-section">
@@ -3468,6 +3554,7 @@
                     cursor: pointer;
                     transition: all 0.2s;
                 " title="Reveal the answer">🏳️ Give Up</button>
+            </div>
             </div>
             
             <div class="hint-section" id="hint-section" style="display: none;">
@@ -3642,7 +3729,7 @@
                     <p><strong>Quote #:</strong> <span id="current-quote-number">Loading...</span></p>
                     <p><strong>Total Quotes:</strong> 365</p>
                     <p><strong>Days Live:</strong> <span id="days-since-launch">Loading...</span></p>
-                    <p><strong>Version:</strong> v1.5.17</p>
+                    <p><strong>Version:</strong> v1.5.18</p>
                 </div>
                 <p style="margin-top: 10px; font-size: 0.85rem; color: var(--slate); line-height: 1.5;">
                     A daily quote guessing game featuring wisdom from ancient philosophers to modern thinkers - spanning over 2,500 years of human thought.
@@ -11458,6 +11545,7 @@ const allQuotes = [
             
             // Update UI
             document.getElementById('quote-display').textContent = currentQuote.text;
+            markLongQuote(currentQuote.text);
             
             const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             document.getElementById('subtitle-text').innerHTML =
@@ -11752,7 +11840,7 @@ const allQuotes = [
         
         // Check if on mobile
         function isMobile() {
-            return window.innerWidth <= 768;
+            return window.innerWidth < 768;
         }
         
         // Debug helper - console only
@@ -11869,7 +11957,7 @@ const allQuotes = [
             
             // Keyboard navigation
             input.addEventListener('keydown', function(e) {
-                if (!dropdown.classList.contains('active')) return;
+                if (!dropdown.classList.contains('active') && !(twoPanes.matches && !hiddenSelect.value)) return;
                 
                 if (e.key === 'ArrowDown') {
                     e.preventDefault();
@@ -11925,6 +12013,27 @@ const allQuotes = [
             debugLog('Setup complete');
         }
         
+        // A quote over 30 words gets the smaller of the two tablet sizes, as in the apps.
+        function markLongQuote(text) {
+            document.getElementById('quote-display').classList.toggle('long-quote', text.split(/\s+/).length > 30);
+        }
+
+        // On a wide screen lying down (the CSS's two-pane layout) the list of people is always open beside the quote.
+        const twoPanes = window.matchMedia('(min-width: 1024px) and (orientation: landscape)');
+        function refreshPeopleList() {
+            if (twoPanes.matches) renderDropdown(document.getElementById('author-select').value ? '' :
+                document.getElementById('author-input').value.toLowerCase().trim());
+        }
+        // Turning the screen: draw the list when it opens; put it away when it's a drop-down again.
+        twoPanes.addEventListener('change', () => {
+            const dropdown = document.getElementById('autocomplete-dropdown');
+            if (twoPanes.matches) { refreshPeopleList(); return; }
+            if (document.getElementById('author-select').value || document.activeElement !== document.getElementById('author-input')) {
+                dropdown.classList.remove('active');
+                dropdown.style.display = 'none';
+            }
+        });
+
         function renderDropdown(query) {
             const dropdown = document.getElementById('autocomplete-dropdown');
             debugLog('renderDropdown: query=' + query + ', authors=' + currentAuthors.length);
@@ -11946,6 +12055,9 @@ const allQuotes = [
                 if (index === highlightedIndex) {
                     item.classList.add('highlighted');
                 }
+                if (author === document.getElementById('author-select').value) {
+                    item.classList.add('picked');
+                }
                 
                 // Highlight matching text
                 if (query) {
@@ -11963,7 +12075,9 @@ const allQuotes = [
                     item.textContent = author;
                 }
                 
-                item.addEventListener('mouseenter', () => {
+                // Only a mouse that really moves: a list redrawn under a resting mouse must not change what Return picks.
+                item.addEventListener('mousemove', (e) => {
+                    if (highlightedIndex === index || (!e.movementX && !e.movementY)) return;
                     highlightedIndex = index;
                     updateHighlight();
                 });
@@ -12069,6 +12183,11 @@ const allQuotes = [
             input.value = author;
             input.classList.add('has-value');
             hiddenSelect.value = author;
+            const listAt = dropdown.scrollTop;
+            refreshPeopleList();
+            dropdown.scrollTop = listAt;
+            const picked = twoPanes.matches && dropdown.querySelector('.autocomplete-item.picked');
+            if (picked) picked.scrollIntoView({ block: 'nearest' });
             
             // Force hide dropdown
             dropdown.classList.remove('active');
@@ -12098,6 +12217,7 @@ const allQuotes = [
             // Reset to eligible authors (maintains Easy mode filtering)
             currentAuthors = [...eligibleAuthors];
             highlightedIndex = -1;
+            refreshPeopleList();
         }
         
         function resetAllAuthors() {
@@ -12174,6 +12294,7 @@ const allQuotes = [
             const count = eligibleAuthors.length;
             input.placeholder = `🔍 Filtered: ${count} author${count === 1 ? '' : 's'} remaining`;
             input.classList.add('filtered');
+            refreshPeopleList();
             return true;
         }
 
@@ -12220,6 +12341,7 @@ const allQuotes = [
                 return;
             }
             quoteDisplay.textContent = quoteText;
+            markLongQuote(quoteText);
             debugLog('Quote displayed');
             
             // Initialize autocomplete
@@ -12373,7 +12495,9 @@ const allQuotes = [
             // Smooth scroll to game-over screen
             setTimeout(() => {
                 const gameOverScreen = document.getElementById('game-over-screen');
-                if (gameOverScreen) {
+                if (twoPanes.matches) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' }); // the results are already beside the quote
+                } else if (gameOverScreen) {
                     gameOverScreen.scrollIntoView({
                         behavior: 'smooth',
                         block: 'start'
@@ -13290,7 +13414,7 @@ const allQuotes = [
                 
                 // Scroll hint into view
                 setTimeout(() => {
-                    hintSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    hintSection.scrollIntoView({ behavior: 'smooth', block: twoPanes.matches ? 'nearest' : 'center' });
                 }, 100);
             }
         }
@@ -13311,7 +13435,7 @@ const allQuotes = [
                 
                 // Scroll into view
                 setTimeout(() => {
-                    locationSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    locationSection.scrollIntoView({ behavior: 'smooth', block: twoPanes.matches ? 'nearest' : 'center' });
                 }, 100);
             }
         }
@@ -13852,7 +13976,9 @@ const allQuotes = [
             // Smooth scroll to game-over screen
             setTimeout(() => {
                 const gameOverScreen = document.getElementById('game-over-screen');
-                if (gameOverScreen) {
+                if (twoPanes.matches) {
+                    window.scrollTo({ top: 0, behavior: 'smooth' }); // the results are already beside the quote
+                } else if (gameOverScreen) {
                     gameOverScreen.scrollIntoView({
                         behavior: 'smooth',
                         block: 'start'
@@ -13942,7 +14068,7 @@ const allQuotes = [
             name: 'Quotle',
             icon: '💬',
             url: 'quotle.game',
-            version: '1.0.9',
+            version: '1.5.18',
             type: 'daily'
         });
         

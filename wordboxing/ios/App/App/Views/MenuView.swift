@@ -50,7 +50,7 @@ struct MenuView: View {
                         Button("Delete my online profile", role: .destructive) { confirmDelete = true }
                             .accessibilityIdentifier("menu-delete-profile")
                     } else {
-                        Text(deleted ? "Your online profile was deleted." : "You haven't played online on this phone.")
+                        Text(deleted ? "Your online profile was deleted." : "You haven't played online on this \(AppInfo.device).")
                             .foregroundStyle(.secondary).accessibilityIdentifier("menu-no-profile")
                     }
                 } header: { Text("Online profile") } footer: {
@@ -61,6 +61,7 @@ struct MenuView: View {
                 }
             }
             .scrollContentBackground(.hidden)
+            .readingWidth(640)
         }
         .confirmationDialog("Delete your online profile?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete", role: .destructive) { Task { deleted = await account.deleteEverything() } }
@@ -88,6 +89,7 @@ struct HowToView: View {
                 para("🌐", "Online, your rating goes up when you win and down when you lose, by more when the other boxer is rated higher.")
             }
             .padding(20)
+            .readingWidth(640)
         }
         .accessibilityIdentifier("howto")
     }
@@ -115,6 +117,7 @@ struct AboutView: View {
             }
         }
         .scrollContentBackground(.hidden)
+        .readingWidth(640)
     }
 }
 
@@ -144,6 +147,7 @@ struct OnlineLeadersView: View {
                 Spacer()
             }
         }
+        .readingWidth(640)
         .task { if account.signedIn { rows = await account.leaders() } }
     }
 }

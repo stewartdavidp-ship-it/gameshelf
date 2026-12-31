@@ -557,6 +557,39 @@
       "android": {
         "state": "has"
       }
+    },
+    {
+      "id": "keyboard-controls",
+      "what": "Hardware keyboard: arrows move through the list of games, Return opens or plays the chosen one, Esc closes what is on top, Tab reaches the controls",
+      "web": {
+        "state": "has",
+        "note": "Enter plays the chosen game when it shows beside the list; Tab is the browser's own"
+      },
+      "ios": {
+        "state": "has",
+        "note": "Tab also moves through the list; Command 1 to 4 switch tabs and Command R refreshes"
+      },
+      "android": {
+        "state": "has",
+        "note": "Tab is Android's own and walks every button; Ctrl 1 to 4 switch tabs"
+      }
+    },
+    {
+      "id": "tablet-layouts",
+      "what": "Made for tablets: one layout by width. Under 600 points/dp (768px on the web) the phone layout; from 720 beside any side rail, the list of games sits next to the chosen game's details and history; between the two, one centered column. Grids show more across, text keeps a reading width, and sheets are centered cards. Turning keeps the chosen game, the scroll position and what was typed; a narrow window gets the phone layout (docs/tablet-pattern.md)",
+      "web": {
+        "state": "has",
+        "note": "Tabs are a rail on the left from 768px; two panes from 800px. Sharing has no list, so it keeps one column"
+      },
+      "ios": {
+        "state": "has",
+        "note": "iPhone and iPad app (TARGETED_DEVICE_FAMILY 1,2); the iPhone stays upright, the iPad turns every way"
+      },
+      "android": {
+        "state": "has",
+        "note": "Phones stay upright; tablets (smallest width 600dp and up) turn and fill the screen, set at runtime; appCategory=game kept. Tabs are a rail on the left on a tablet"
+      },
+      "service": "tablets"
     }
   ]
 }

@@ -60,7 +60,7 @@ struct MenuView: View {
                         }), displayedComponents: .hourAndMinute)
                     }
                 } header: { Text("Settings") } footer: {
-                    Text("The reminder is set on your phone. It's skipped on days you've already played. Hold the quote to hear it read aloud.")
+                    Text("The reminder is set on your \(Device.name). It's skipped on days you've already played. Hold the quote to hear it read aloud.")
                 }
                 Section {
                     NavigationLink { AboutView(quotePage: model.finishedQuotePage) } label: { Label("About Quotle", systemImage: "info.circle") }
@@ -71,7 +71,7 @@ struct MenuView: View {
             .background(RoomBackground())
             .navigationTitle("Menu")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("menu-done") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("menu-done") } }
         }
     }
 }
@@ -171,7 +171,7 @@ struct AboutView: View {
                 Link("More games: Game Shelf", destination: URL(string: "https://gameshelf.co")!)
                 Link("Privacy", destination: URL(string: "https://gameshelf.co/privacy/")!)
             } footer: {
-                Text("Quotle keeps your games on this phone. It collects nothing, and has no sign-in or ads. It asks quotle.info for new quotes and their stories. Leaderboards are Apple's Game Center.")
+                Text("Quotle keeps your games on this \(Device.name). It collects nothing, and has no sign-in or ads. It asks quotle.info for new quotes and their stories. Leaderboards are Apple's Game Center.")
             }
         }
         .scrollContentBackground(.hidden)
@@ -186,6 +186,8 @@ struct AboutView: View {
 }
 
 struct HowToPlayView: View {
+    @Environment(\.wide) private var wide
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -195,6 +197,9 @@ struct HowToPlayView: View {
                 section("Popular mix-ups", "Some quotes get pinned on the wrong person all the time. Guess one of them and you're told so, with a clue, and it doesn't use a try.")
                 section("Quills", "Win to earn quills: 3 for a first-try win, 2 for a second, 1 after that, and 1 more on a 7-day streak. Hold a clue button to spend them: the first letter costs 1, narrowing it to five people costs 2.")
                 section("After the game", "Read the story behind the quote from quotle.info: where it really comes from and who it gets wrongly credited to. Hold the quote to hear it read aloud.")
+                if wide {
+                    section("With a keyboard", "Type a name and press Return to pick the first match, or move the pick with the up and down arrows. Press Return again to guess.")
+                }
             }
             .padding(20)
         }
@@ -216,13 +221,15 @@ struct HowToPlayView: View {
 struct TutorialView: View {
     let done: () -> Void
     @State private var page = 0
+    @Environment(\.wide) private var wide
 
-    private let pages: [(String, String, String)] = [
+    private var pages: [(String, String, String)] { [
         ("Who said it?", "One quote a day, the same for everyone. Name the person in 4 tries.", "quote.opening"),
         ("Every miss is a clue", "A wrong guess tells you if that person matches on gender, field and era. It all stays on the What You Know card.", "lightbulb.fill"),
-        ("No typing", "Tap Who Said It, then pick from a list sorted by era. In Easy mode your clues take people out of it.", "hand.tap.fill"),
+        // Sideways on an iPad the list is always open, so there's no button to name.
+        ("No typing", (wide ? "Pick a person" : "Tap Who Said It, then pick") + " from a list sorted by era. In Easy mode your clues take people out of it.", "hand.tap.fill"),
         ("Watch for mix-ups", "Guess someone a quote is famously misattributed to and you'll get a clue, free.", "exclamationmark.bubble.fill"),
-    ]
+    ] }
 
     var body: some View {
         VStack(spacing: 24) {
@@ -249,6 +256,8 @@ struct TutorialView: View {
             Button("Skip") { done() }.foregroundStyle(Theme.muted).accessibilityIdentifier("tutorial-skip")
                 .padding(.bottom, 12)
         }
+        .frame(maxWidth: 560)   // on an iPad the cards keep a phone's reading width, in the middle of the screen
+        .frame(maxWidth: .infinity)
         .background(RoomBackground())
     }
 }

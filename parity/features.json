@@ -315,6 +315,38 @@
       }
     },
     {
+      "id": "keyboard-controls",
+      "what": "Hardware keyboard: the arrows move around the board, Return or Space picks a tile up or swaps it, Z takes a move back, Escape closes what is open",
+      "web": {
+        "state": "has",
+        "note": "No key for redo, since the website has no redo (see redo)"
+      },
+      "ios": {
+        "state": "has",
+        "note": "Also Shift and Z to redo, and Command and comma for the menu"
+      },
+      "android": {
+        "state": "has",
+        "note": "Also Shift and Z to redo"
+      }
+    },
+    {
+      "id": "tablet-layouts",
+      "what": "Made for tablets: one layout by width. Under 600 points/dp (768px on the web) the phone layout; from there the board grows to a top size of 680 in a centered column, and sideways the board sits left and the number, path and buttons right. The result shows as a centered card; turning mid-game keeps the board; split screen falls back to the phone layout (docs/tablet-pattern.md)",
+      "web": {
+        "state": "has"
+      },
+      "ios": {
+        "state": "has",
+        "note": "iPhone and iPad app (TARGETED_DEVICE_FAMILY 1,2); the iPhone stays upright, the iPad turns every way"
+      },
+      "android": {
+        "state": "has",
+        "note": "Phones stay upright; tablets (smallest width 600dp and up) turn and fill the screen, set at runtime; appCategory=game kept"
+      },
+      "service": "tablets"
+    },
+    {
       "id": "stats",
       "what": "Stats: played, solved, perfect, streak",
       "web": {

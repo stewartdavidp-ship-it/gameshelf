@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="version" content="1.0.36">
+    <meta name="version" content="1.0.37">
     <title>Word Boxing 🥊</title>
     <meta name="description" content="Guess their five-letter word before they guess yours. Best of three rounds, against the computer or a friend.">
     <meta property="og:type" content="website">
@@ -3096,6 +3096,120 @@
             opacity: 0.4;
             margin: 0 6px;
         }
+
+        /* ------------------------------------------------------------------
+           Tablets and wide windows. Under 768px nothing here applies: phones and narrow windows keep the layout above.
+           768px up: one centered column with bigger tiles and keys. 1024px up and wider than tall: the match splits in
+           two, the words on the left and the keyboard on the right. The same rule as the iPad and Android apps' GameLayout.
+           ------------------------------------------------------------------ */
+        @media (min-width: 768px) {
+            :root {
+                /* Tiles and keys grow with the screen's height and stop at a top size. */
+                --tile: clamp(50px, 8.6vh, 112px);
+                --plan-tile: clamp(42px, 6vh, 62px);
+                --key-w: 62px;
+                --key-h: clamp(48px, 6.2vh, 76px);
+                --key-gap: 8px;
+            }
+
+            /* The page fills the window; the column inside it is what stays narrow. */
+            body {
+                left: 0;
+                right: 0;
+                width: auto;
+                max-width: none;
+                transform: none;
+                box-shadow: none;
+                border-left: 0;
+                border-right: 0;
+                padding-top: calc(env(safe-area-inset-top, 0px) + max(64px, 16vh - 60px));
+            }
+
+            /* "Best on mobile" is no longer true at these sizes. */
+            .desktop-banner { display: none; }
+            body.desktop-banner-visible { padding-top: calc(env(safe-area-inset-top, 0px) + max(64px, 16vh - 60px)); }
+            body.desktop-banner-visible .user-bar,
+            body.desktop-banner-visible .menu-btn { top: calc(env(safe-area-inset-top, 0px) + 10px); }
+            body.desktop-banner-visible .connection-status { top: calc(env(safe-area-inset-top, 0px) + 14px); }
+
+            .container { max-width: 720px; padding: 0 20px; }
+
+            /* Menus and messages keep a reading width; only the match uses the whole column. */
+            .lobby, .waiting, .round-result, .match-result { max-width: 520px; margin-left: auto; margin-right: auto; }
+            .find-lobby { max-width: 600px; }
+            .lobby-header { font-size: 2.8rem; margin-bottom: 28px; }
+            .lobby-title { font-size: 1.5rem; }
+            .lobby-btn { padding: 18px 24px; font-size: 1.15rem; }
+            .lobby-btn.local, .lobby-btn.leaderboard { font-size: 1.05rem; }
+            .lobby-options { gap: 14px; }
+            .lobby-divider { margin: 20px 0; font-size: 0.85rem; }
+
+            .scoreboard { padding: 16px 28px; }
+            .player-name { font-size: 1.1rem; }
+            .round-wins { font-size: 2.4rem; }
+            .phase-title { font-size: 1.7rem; }
+            .instruction, .word-label, .revealed-count, .word-score { font-size: 1rem; }
+
+            .letter-box, .letter-input, .solve-letter, .code-letter {
+                width: var(--tile);
+                height: calc(var(--tile) * 1.2);
+                font-size: calc(var(--tile) * 0.56);
+                border-radius: 10px;
+            }
+            .word-display, .word-input, .solve-input, .code-input { gap: 12px; }
+            .plan-input .letter-input {
+                width: var(--plan-tile);
+                height: calc(var(--plan-tile) * 1.2);
+                font-size: calc(var(--plan-tile) * 0.56);
+            }
+            .plan-round { gap: 24px; }
+            .plan-label { width: 90px; font-size: 1.15rem; }
+            .letters-used { max-width: 600px; margin-left: auto; margin-right: auto; }
+            .letter-chip { width: 34px; height: 34px; font-size: 1rem; }
+
+            /* Every key is one tenth of the row, up to its top size, so the three rows line up. */
+            .keyboard-row { gap: var(--key-gap); margin-bottom: var(--key-gap); }
+            .key {
+                width: min(var(--key-w), calc((100% - 9 * var(--key-gap)) / 10));
+                height: var(--key-h);
+                font-size: 1.35rem;
+                border-radius: 8px;
+            }
+            .btn { padding: 14px 34px; font-size: 1.1rem; }
+            #match-result-buttons .btn { margin-left: 6px; margin-right: 6px; }
+        }
+
+        @media (min-width: 1024px) and (orientation: landscape) {
+            :root { --tile: clamp(50px, min(10vh, 6.6vw), 92px); --key-h: clamp(48px, 6.2vh, 64px); }
+            body, body.desktop-banner-visible { padding-top: calc(env(safe-area-inset-top, 0px) + 64px); }
+            .container { max-width: 1180px; padding: 0 32px; }
+
+            /* The match: words on the left, keyboard and answer on the right. */
+            #phase-battle .battle-area, #phase-waiting-turn .battle-area {
+                display: grid;
+                grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+                grid-template-rows: auto auto 1fr;
+                grid-template-areas:
+                    "status action"
+                    "word action"
+                    "leave action";
+                column-gap: 48px;
+                margin-top: clamp(0px, 14vh - 80px, 90px);
+            }
+            .battle-area .status-bar { grid-area: status; }
+            .battle-area .opponent-word { grid-area: word; margin-top: 12px; }
+            .battle-area .action-section { grid-area: action; margin-top: 0; }
+            .battle-area .forfeit-btn { grid-area: leave; align-self: start; justify-self: center; margin-top: 10px; }
+            /* While the other player moves there is no keyboard: the message takes its place and the word stays put. */
+            #phase-waiting-turn .battle-area { grid-template-rows: 68px auto 1fr; }
+            #phase-waiting-turn .status-bar { grid-area: action; align-self: center; margin: 0; padding: 28px 20px; }
+            .solve-section { margin-top: 30px; }
+            .plan-round { margin: 8px 0; }
+            .letters-used { margin: 12px auto; padding: 10px; }
+            #phase-word-planning .forfeit-btn, #phase-word-input .forfeit-btn { margin-top: 12px !important; }
+            .version { margin-top: 16px; }
+            .scoreboard, .word-input-section, .word-planning-section { max-width: 720px; margin-left: auto; margin-right: auto; }
+        }
     </style>
     <!-- Visit counter without cookies (GoatCounter). See /privacy -->
     <script data-goatcounter="https://gameshelf.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
@@ -3773,7 +3887,7 @@
 
             <!-- 6. GAME INFO -->
             <div class="settings-version">
-                Word Boxing v1.0.36<br>
+                Word Boxing v1.0.37<br>
                 <span style="font-size: 0.7rem;">© 2026 RB Games</span>
             </div>
         </div>
@@ -3876,7 +3990,7 @@
         </div>
     </div>
 
-    <div class="version">v1.0.36 &bull; Word Boxing</div>
+    <div class="version">v1.0.37 &bull; Word Boxing</div>
 
     <script>
         // ============ GAME SHELF INTEGRATION MODULE v1.0.13 ============
@@ -7981,7 +8095,7 @@
             // Build debug report (sanitized - no actual words)
             const report = {
                 timestamp: Date.now(),
-                version: '1.0.22',
+                version: '1.0.37',
                 gameCode: gameState.gameCode || null,
                 
                 // User info
@@ -9576,7 +9690,7 @@ Try it: https://gameshelf.co/wordboxing/`;
 
         // Initialize
         document.addEventListener('DOMContentLoaded', () => {
-            console.log('Word Boxing v1.0.36 - Network-first SW for auto-updates');
+            console.log('Word Boxing v1.0.37 - Network-first SW for auto-updates');
             console.log('Device ID:', deviceId);
             console.log('Firebase ready:', isFirebaseReady);
 
@@ -9585,7 +9699,7 @@ Try it: https://gameshelf.co/wordboxing/`;
                 name: 'Word Boxing',
                 icon: '🥊',
                 url: 'wordboxing.com',
-                version: '1.0.22',
+                version: '1.0.37',
                 type: 'multiplayer'
             });
 

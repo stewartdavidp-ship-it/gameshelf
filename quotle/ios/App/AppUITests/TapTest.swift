@@ -15,8 +15,35 @@ final class TapTest: XCTestCase {
      "context": {"heading": "The story behind it", "lead": ["Made-up story for the tap test."]}}
     """
 
+    /// quotle.info's own record for the test day's quote (shortened), so the tablet screenshots read like the real app.
+    static let realStory = #"""
+    {
+     "dayNumber": 53,
+     "confidence": "verified",
+     "answer": {
+      "authorName": "Emily Dickinson",
+      "sourceLine": "This is the genuine opening of Dickinson&rsquo;s poem &mdash; catalogued J254 (Johnson) / Fr314 (Franklin) &mdash; copied into her hand-sewn Fascicle&nbsp;13 around 1861 and first printed in <a href=\"https://en.wikipedia.org/wiki/%22Hope%22_is_the_thing_with_feathers\" target=\"_blank\" rel=\"noopener\">Poems by Emily Dickinson, Second Series</a> in 1891. Her own text reads &ldquo;Hope&rdquo; in quotation marks and joins the two lines with a dash, not a hyphen."
+     },
+     "misattribution": {
+      "heading": "It&rsquo;s really hers &mdash; but the wording gets tidied up",
+      "intro": "Unusually for a famous quotation, the attribution here is correct: these are Dickinson&rsquo;s own words. What travels online is a lightly altered rendering."
+     },
+     "context": {
+      "heading": "Why it endures",
+      "lead": [
+       "Written around 1861, the poem casts hope as a small bird that &ldquo;perches in the soul&rdquo; and sings on regardless of the storm, never asking anything in return. Its plain ballad meter and gentle metaphor have made it one of the most quoted consolations in English."
+      ]
+     },
+     "author": {
+      "name": "Emily Dickinson",
+      "bio": "<strong>Emily Dickinson</strong> (1830&ndash;1886) was an American poet who lived much of her life in near-seclusion in Amherst, Massachusetts, and published almost nothing while alive. After her death her sister found some 1,800 poems, many stitched into hand-sewn booklets called fascicles. Her compressed lines, slant rhyme and idiosyncratic dashes &mdash; on display in this poem &mdash; made her, posthumously, one of the central figures of American poetry."
+     }
+    }
+    """#
+
     override func setUp() {
         continueAfterFailure = false
+        if isTablet { XCUIDevice.shared.orientation = .portrait }
         app = XCUIApplication()
         app.launchArguments = ["-QuotleDay", "2026-03-01", "-QuotleReset", "-QuotleNoGameCenter", "-QuotleSkipTutorial", "-QuotleOffline", "-QuotleSilent"]
         app.launchEnvironment["QUOTLE_STORY_FIXTURE"] = Self.story
@@ -60,10 +87,41 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, "\(what): holding it changed nothing", file: file, line: line)
     }
 
-    /// Saves a screenshot when QUOTLE_SNAP_DIR is set (xcodebuild: TEST_RUNNER_QUOTLE_SNAP_DIR=/some/dir).
+    /// Saves a screenshot when TAP_SNAP_DIR (the ServiceHouse tap-test tool) or QUOTLE_SNAP_DIR is set
+    /// (xcodebuild: TEST_RUNNER_QUOTLE_SNAP_DIR=/some/dir). iPad ones start with "ipad-".
     func snap(_ name: String) {
-        guard let dir = ProcessInfo.processInfo.environment["QUOTLE_SNAP_DIR"] else { return }
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["TAP_SNAP_DIR"] ?? env["QUOTLE_SNAP_DIR"] else { return }
+        guard let shot = UIImage(data: XCUIScreen.main.screenshot().pngRepresentation) else { return }
+        try? upright(shot).pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(isTablet ? "ipad-" : "")\(name).png"))
+    }
+
+    /// With the iPad on its side the screen's picture still comes out tall, the game lying down in it: turn it upright.
+    /// Goes by the picture's own pixels (UIImage.size is already turned), as Slate's does.
+    func upright(_ shot: UIImage) -> UIImage {
+        let o = XCUIDevice.shared.orientation
+        guard let cg = shot.cgImage, cg.width < cg.height else { return shot }
+        let window = app.windows.firstMatch.frame
+        guard o.isLandscape || window.width > window.height else { return shot }
+        let turned = UIImage(cgImage: cg, scale: 1, orientation: o == .landscapeRight ? .right : .left)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: turned.size, format: format).image { _ in turned.draw(in: CGRect(origin: .zero, size: turned.size)) }
+    }
+
+    /// On an iPad (the tap-test tool's --tablet sets TAP_TABLET).
+    var isTablet: Bool { ProcessInfo.processInfo.environment["TAP_TABLET"] == "1" || UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Types in the list's search box. With a hardware keyboard on an iPad the box is ready without a tap, so a tap there
+    /// changes nothing: only tap it when it isn't.
+    func search(_ text: String, _ what: String) {
+        let box = any("search")
+        reach(box)
+        XCTAssertTrue(box.waitForExistence(timeout: 5), "\(what): not on screen")
+        if (box.value(forKey: "hasKeyboardFocus") as? Bool) != true {
+            if isTablet { box.tap(); usleep(500_000) } else { tap(box, what) }
+        }
+        box.typeText(text)
     }
 
     /// The first-launch tutorial: four cards, each Next changes the card, and Let's play opens the game.
@@ -119,17 +177,16 @@ final class TapTest: XCTestCase {
         tap(any("who-said-it"), "Who said it?")
         snap("4-picker")
         tap(any("rail-1900s"), "era rail 1900s")
-        tap(any("search"), "search box")
-        any("search").typeText("Twain")
+        search("Twain", "search box")
         tap(any("clear-search"), "clear search")
         // While typing, the sheet slides up for the keyboard and Close goes off the top; Done on the keyboard comes first.
-        tap(app.keyboards.buttons["Done"].firstMatch, "keyboard Done")
+        // (An iPad's list is a card with Close always in view, and its keyboard may be a hardware one.)
+        if !isTablet { tap(app.keyboards.buttons["Done"].firstMatch, "keyboard Done") }
         tap(any("picker-close"), "close the list")
 
         // A famous mix-up: a clue, and no try used.
         tap(any("who-said-it"), "Who said it? again")
-        tap(any("search"), "search box again")
-        any("search").typeText("Twain")
+        search("Twain", "search box again")
         tap(any("person-Mark Twain"), "pick Mark Twain")
         tap(any("person-Mark Twain"), "unpick Mark Twain")
         tap(any("person-Mark Twain"), "pick Mark Twain again")
@@ -141,8 +198,7 @@ final class TapTest: XCTestCase {
 
         // A wrong guess turns the clue tiles over.
         tap(any("who-said-it"), "Who said it? third time")
-        tap(any("search"), "search box third time")
-        any("search").typeText("Wilde")
+        search("Wilde", "search box third time")
         tap(any("person-Oscar Wilde"), "pick Oscar Wilde")
         tap(any("guess-button"), "guess Oscar Wilde")
         XCTAssertTrue(any("know-card").waitForExistence(timeout: 3), "What you know shows after a guess")
@@ -152,7 +208,8 @@ final class TapTest: XCTestCase {
         // The five-people clue, then give up.
         hold(any("quill-five"), "hold Down to five")
         tap(any("give-up"), "give up")
-        tap(any("confirm-give-up"), "confirm give up")
+        snap("6b-give-up")
+        tap(giveUpAnswer, "confirm give up")
 
         // The after-game sheet appears by itself.
         let share = any("share")
@@ -203,4 +260,117 @@ final class TapTest: XCTestCase {
     }
 
     func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
+
+    /// An iPad asks in an alert, whose buttons don't always carry the identifier.
+    var giveUpAnswer: XCUIElement {
+        let byID = any("confirm-give-up")
+        return byID.waitForExistence(timeout: 2) ? byID : app.buttons["Give up and see who said it"].firstMatch
+    }
+
+    // MARK: Tablets (docs/tablet-pattern.md)
+
+    func launchTablet(_ extra: [String] = []) {
+        app.terminate()
+        app.launchArguments = ["-QuotleDay", "2026-03-01", "-QuotleReset", "-QuotleNoGameCenter", "-QuotleSkipTutorial",
+                               "-QuotleOffline", "-QuotleSilent"] + extra
+        app.launchEnvironment["QUOTLE_STORY_FIXTURE"] = Self.realStory
+        app.launch()
+        XCTAssertTrue(any("quote").waitForExistence(timeout: 10), "today's quote shows")
+        sleep(3)   // let the quote finish inking in
+    }
+
+    func turn(_ o: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = o
+        sleep(2)
+    }
+
+    /// Half a guess survives a turn both ways, a guess is made sideways, and the game ends and stays ended through a turn.
+    func testTabletTurnsMidGame() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone stays upright")
+        launchTablet()
+        snap("t1-upright")
+        tap(any("who-said-it"), "Who said it?, upright")
+        search("Wild", "search box, upright")
+        XCTAssertTrue(any("picker-close").exists, "typing keeps the upright layout: the keyboard doesn't make it look sideways")
+        tap(any("person-Oscar Wilde"), "pick Oscar Wilde")
+        snap("t2-upright-list")
+
+        turn(.landscapeLeft)
+        snap("t3-sideways-midguess")
+        XCTAssertFalse(any("picker-close").exists, "sideways, the list is beside the quote, not in a sheet")
+        XCTAssertFalse(any("who-said-it").exists, "sideways there's no button to open the list")
+        XCTAssertEqual(any("search").value as? String, "Wild", "what was typed is kept through the turn")
+        XCTAssertTrue(any("guess-button").label.contains("Oscar Wilde"), "the pick is kept through the turn")
+
+        turn(.portrait)
+        XCTAssertTrue(any("picker-close").waitForExistence(timeout: 5), "turned back upright, the list opens with the guess still in it")
+        XCTAssertTrue(any("guess-button").label.contains("Oscar Wilde"), "the pick is kept through the turn back")
+
+        turn(.landscapeLeft)
+        tap(any("guess-button"), "guess Oscar Wilde, sideways")
+        XCTAssertTrue(any("know-card").waitForExistence(timeout: 5), "What you know shows beside the list")
+        sleep(3)
+        XCTAssertTrue(any("tries").label.contains("3 tries left"), "one try used")
+        XCTAssertNotEqual(any("search").value as? String, "Wild", "the search box is empty again after a guess")
+        snap("t4-sideways-guessed")
+
+        // The on-screen keyboard is up sideways: Return picks, and Guess is above the keyboard.
+        search("Whit", "search box, sideways")
+        snap("t5-sideways-typing")
+        any("search").typeText("\n")
+        let guess = any("guess-button")
+        XCTAssertTrue(guess.waitForExistence(timeout: 5), "Return picks the first match")
+        XCTAssertTrue(guess.isHittable, "Guess is in reach, not under the keyboard")
+        sleep(1)
+        snap("t6-sideways-return")
+        tap(any("clear-search"), "clear the search, sideways")
+        hold(any("quill-letter"), "hold First letter, sideways")
+        tap(any("menu"), "menu, sideways")
+        snap("t7-sideways-menu")
+        tap(any("menu-done"), "done, sideways")
+
+        search("Dickin", "search box, for the answer")
+        tap(any("person-Emily Dickinson"), "pick Emily Dickinson")
+        tap(any("guess-button"), "guess Emily Dickinson")
+        XCTAssertTrue(any("share").waitForExistence(timeout: 12), "the results appear sideways")
+        sleep(1)
+        snap("t8-sideways-results")
+        tap(any("finish-x"), "close the results, sideways")
+        XCTAssertTrue(any("story").waitForExistence(timeout: 5), "the story shows beside the quote")
+        snap("t9-sideways-finished")
+        turn(.portrait)
+        XCTAssertTrue(any("see-story").waitForExistence(timeout: 5), "the finished game is kept through the turn back")
+        snap("t10-upright-finished")
+        tap(any("see-story"), "the story behind it, upright")
+        sleep(1)
+        snap("t11-upright-results")
+    }
+
+    /// Half of a 13-inch iPad (split screen) gets the phone layout, even with the iPad on its side.
+    func testTabletNarrowWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        turn(.landscapeLeft)
+        launchTablet(["-QuotleNarrow", "507"])
+        snap("t12-half-width")
+        XCTAssertFalse(any("search").exists, "the list isn't open beside the quote")
+        tap(any("who-said-it"), "Who said it?, in a narrow window")
+        XCTAssertTrue(any("search").waitForExistence(timeout: 5), "the list opens as a sheet")
+        tap(any("picker-close"), "close the list, in a narrow window")
+    }
+
+    /// A hardware keyboard types a name in the search box. Return, the arrows and Delete are checked on the model too
+    /// (PickTests): XCUITest's Return and Delete don't always reach an iPad simulator (docs/tablet-pattern.md).
+    func testHardwareKeyboardTypes() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone simulator doesn't deliver typeKey to the app")
+        turn(.landscapeLeft)
+        launchTablet()
+        let box = any("search")
+        XCTAssertTrue(box.waitForExistence(timeout: 5), "the search box is on screen without opening anything")
+        if (box.value(forKey: "hasKeyboardFocus") as? Bool) != true { box.tap(); usleep(500_000) }
+        for k in ["t", "w", "a"] { app.typeKey(k, modifierFlags: []) }
+        let typed = expectation(for: NSPredicate { _, _ in (self.any("search").value as? String)?.lowercased() == "twa" }, evaluatedWith: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [typed], timeout: 8), .completed, "the keys arrive in the search box: \(box.value ?? "")")
+        XCTAssertTrue(any("person-Mark Twain").exists, "the list shows the match")
+        snap("t13-keyboard")
+    }
 }

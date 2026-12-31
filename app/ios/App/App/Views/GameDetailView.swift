@@ -4,6 +4,8 @@ import SwiftUI
 struct GameDetailView: View {
     @ObservedObject var model: HubModel
     let id: String
+    @EnvironmentObject private var nav: HubNav
+    @Environment(\.hubLayout) private var layout
     @State private var sharing: String?
 
     var body: some View {
@@ -31,6 +33,8 @@ struct GameDetailView: View {
                         .buttonStyle(.borderedProminent).tint(Theme.violet).controlSize(.large)
                         .accessibilityIdentifier("detail-open")
                     Button {
+                        // Beside the list, stay on this game when taking it off changes what's first in the list.
+                        if layout.twoPanes, nav.tab == .today { nav.choose(.game(id), in: .today) }
                         if model.onShelf(id) { model.remove(id); model.toast = "\(g.name) is off your shelf." }
                         else { model.add(id); model.toast = "\(g.name) is on your shelf." }
                     } label: {
@@ -43,24 +47,33 @@ struct GameDetailView: View {
                 Text("Recent").font(.headline).padding(.top, 4)
                 if results.isEmpty {
                     Text(Original.find(id)?.hasApp == true
-                         ? "Play \(g.name) on this iPhone and its results appear here by themselves."
+                         ? "Play \(g.name) on this \(Device.name) and its results appear here by themselves."
                          : "Paste \(g.name)'s share text on Today to log a result.")
                         .font(.subheadline).foregroundStyle(Theme.muted)
                 }
-                VStack(spacing: 0) {
-                    ForEach(results.prefix(60)) { r in
-                        row(r)
-                        Divider().overlay(Theme.line)
+                if layout.twoPanes {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 240), spacing: 24, alignment: .top)], spacing: 0) {
+                        ForEach(results.prefix(60)) { r in
+                            VStack(spacing: 0) { row(r); Divider().overlay(Theme.line) }
+                        }
+                    }
+                } else {
+                    VStack(spacing: 0) {
+                        ForEach(results.prefix(60)) { r in
+                            row(r)
+                            Divider().overlay(Theme.line)
+                        }
                     }
                 }
             }
-            .padding(16)
+            .padding(layout.twoPanes ? 20 : 16)
+            .reading(layout.detailContentMax)
         }
         .background(Theme.ink)
         .navigationTitle(g.name)
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: Binding(get: { sharing.map { ShareText(text: $0) } }, set: { sharing = $0?.text })) { s in
-            ShareSheet(items: [s.text]).presentationDetents([.medium, .large])
+            ShareSheet(items: [s.text]).presentationDetents([.medium, .large]).modifier(HoldsKeys())
         }
         .accessibilityIdentifier("detail-\(id)")
     }

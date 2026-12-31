@@ -746,13 +746,30 @@
         "state": "has"
       },
       "ios": {
-        "state": "not-here",
-        "why": "Phones have no hardware keyboard to drive the game"
+        "state": "has",
+        "note": "For an iPad's (or any) hardware keyboard: type part of a name in the search box, Return picks the first match and Return again guesses, up and down move the pick, Esc closes what's open. No letter shortcuts for the menu: letters type a name"
       },
       "android": {
-        "state": "not-here",
-        "why": "Phones have no hardware keyboard to drive the game"
+        "state": "has",
+        "note": "As on the iPad: type part of a name, Return picks the first match and Return again guesses, up and down move the pick, Esc closes what's open"
       }
+    },
+    {
+      "id": "tablet-layouts",
+      "what": "Made for tablets: one layout by width. Under 600 points/dp (768px on the web) the phone layout; from there a centered column (at most 720) with the quote grown to a top size of 32, and sideways the quote and clues sit left with the list of people always open on the right, then the story there after the game. The list and results open as centered cards; turning mid-game keeps what's typed and who's picked; split screen falls back to the phone layout (docs/tablet-pattern.md)",
+      "web": {
+        "state": "has",
+        "note": "Two panes from 1024px across when it's wider than tall"
+      },
+      "ios": {
+        "state": "has",
+        "note": "iPhone and iPad app (TARGETED_DEVICE_FAMILY 1,2); the iPhone stays upright, the iPad turns every way"
+      },
+      "android": {
+        "state": "has",
+        "note": "Phones stay upright; tablets (smallest width 600dp and up) turn and fill the screen, set at runtime; appCategory=game kept"
+      },
+      "service": "tablets"
     },
     {
       "id": "menu",

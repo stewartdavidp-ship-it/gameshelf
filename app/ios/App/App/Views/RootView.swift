@@ -1,27 +1,22 @@
 import SwiftUI
 
-enum Tab: Hashable { case today, history, discover, more }
-
 /// Four tabs. Tapping the tab you're on goes back to its top.
 struct RootView: View {
     @ObservedObject var model: HubModel
-    @State private var tab: Tab = .today
-    @State private var top: [Tab: Int] = [:]
+    @ObservedObject var nav: HubNav
 
     var body: some View {
-        TabView(selection: Binding(get: { tab }, set: { new in
-            if new == tab { top[new, default: 0] += 1 } else { Haptics.shared.select() }
-            tab = new
-        })) {
-            TodayView(model: model, toTop: top[.today, default: 0], goDiscover: { tab = .discover })
+        TabView(selection: Binding(get: { nav.tab }, set: { nav.select($0) })) {
+            TodayView(model: model)
                 .tabItem { Label("Today", systemImage: "sun.max") }.tag(Tab.today)
-            HistoryView(model: model, toTop: top[.history, default: 0])
+            HistoryView(model: model)
                 .tabItem { Label("History", systemImage: "calendar") }.tag(Tab.history)
-            DiscoverView(model: model, toTop: top[.discover, default: 0])
+            DiscoverView(model: model)
                 .tabItem { Label("Discover", systemImage: "sparkle.magnifyingglass") }.tag(Tab.discover)
-            MoreView(model: model, toTop: top[.more, default: 0], goDiscover: { tab = .discover })
+            MoreView(model: model)
                 .tabItem { Label("More", systemImage: "ellipsis.circle") }.tag(Tab.more)
         }
+        .environmentObject(nav)
         .overlay(alignment: .bottom) {
             if let t = model.toast {
                 ToastView(text: t)
@@ -39,16 +34,24 @@ struct RootView: View {
             // gameshelf://today, gameshelf://play/<game> (the widget's links)
             let parts = url.pathComponents.filter { $0 != "/" }
             if url.host == "play", let id = parts.first { model.open(id) }
-            tab = .today
+            nav.tab = .today
         }
     }
 }
 
-/// Scrolls a tab's list to its top when its tab is tapped again.
-struct ScrollTop: ViewModifier {
-    let trigger: Int
-    let proxy: ScrollViewProxy
-    func body(content: Content) -> some View {
-        content.onChange(of: trigger) { _, _ in withAnimation { proxy.scrollTo("top", anchor: .top) } }
+/// The menu a hardware keyboard shows when Command is held.
+struct HubCommands: Commands {
+    @ObservedObject var model: HubModel
+    @ObservedObject var nav: HubNav
+
+    var body: some Commands {
+        CommandMenu("Go") {
+            Button("Today") { nav.select(.today) }.keyboardShortcut("1")
+            Button("History") { nav.select(.history) }.keyboardShortcut("2")
+            Button("Discover") { nav.select(.discover) }.keyboardShortcut("3")
+            Button("More") { nav.select(.more) }.keyboardShortcut("4")
+            Divider()
+            Button("Refresh") { model.refresh() }.keyboardShortcut("r")
+        }
     }
 }

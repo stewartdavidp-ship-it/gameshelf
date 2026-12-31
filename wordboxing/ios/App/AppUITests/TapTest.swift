@@ -1,3 +1,4 @@
+import UIKit
 import XCTest
 
 /// The native tap test (servicehouse phone-apps.md section 3): every control on every screen, tapped, must change
@@ -9,6 +10,7 @@ final class TapTest: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        if isTablet { XCUIDevice.shared.orientation = .portrait }
         app = XCUIApplication()
         app.launchArguments = ["-WordBoxingReset", "-WordBoxingNoGameCenter", "-WordBoxingSilent", "-WordBoxingFast", "-WordBoxingSeed", "42"]
         app.launch()
@@ -66,10 +68,37 @@ final class TapTest: XCTestCase {
         while !(e.waitForExistence(timeout: 1.5) && e.isHittable) && n < 4 { app.swipeUp(); n += 1 }
     }
 
-    /// Saves a screenshot when WB_SNAP_DIR is set (xcodebuild: TEST_RUNNER_WB_SNAP_DIR=/some/dir).
+    /// Saves a screenshot when TAP_SNAP_DIR (servicehouse's ios.py tap-test sets it) or WB_SNAP_DIR is set
+    /// (xcodebuild: TEST_RUNNER_WB_SNAP_DIR=/some/dir). On an iPad the names start with "ipad-".
     func snap(_ name: String) {
-        guard let dir = ProcessInfo.processInfo.environment["WB_SNAP_DIR"] else { return }
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["TAP_SNAP_DIR"] ?? env["WB_SNAP_DIR"] else { return }
+        let file = (isTablet ? "ipad-" : "") + name
+        guard let shot = UIImage(data: XCUIScreen.main.screenshot().pngRepresentation) else { return }
+        try? upright(shot).pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(file).png"))
+    }
+
+    /// The screen as it looks. Sideways, XCUIScreen's screenshot keeps the screen's own upright pixels with the picture
+    /// on its side, so turn the pixels the way the device is turned (as Slate's test does; it measured this). The pixel
+    /// size is read from the CGImage: the UIImage's own size can already say "landscape" over upright pixels.
+    func upright(_ shot: UIImage) -> UIImage {
+        let o = XCUIDevice.shared.orientation
+        guard let cg = shot.cgImage, cg.width < cg.height else { return shot }
+        let window = app.windows.firstMatch.frame
+        guard o.isLandscape || window.width > window.height else { return shot }
+        let turned = UIImage(cgImage: cg, scale: 1, orientation: o == .landscapeRight ? .right : .left)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: turned.size, format: format).image { _ in turned.draw(in: CGRect(origin: .zero, size: turned.size)) }
+    }
+
+    /// An iPad run: `ios.py tap-test wordboxing --tablet` sets TAP_TABLET=1.
+    var isTablet: Bool { ProcessInfo.processInfo.environment["TAP_TABLET"] == "1" || UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Turns the iPad and waits for the screen to settle.
+    func turn(_ o: UIDeviceOrientation) {
+        XCUIDevice.shared.orientation = o
+        sleep(2)
     }
 
     func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -92,7 +121,7 @@ final class TapTest: XCTestCase {
 
     var myTurn: Bool {
         let b = any("fight-banner")
-        return b.exists && b.label.contains("swing") && !b.label.contains("thinking") && !b.label.contains("Pass the phone")
+        return b.exists && b.label.contains("swing") && !b.label.contains("thinking") && !b.label.contains("Pass the ")
     }
 
     /// Jabs untried letters until their word is all showing, then throws the knockout. Returns when the round ends.
@@ -252,6 +281,182 @@ final class TapTest: XCTestCase {
         snap("10-online")
         tap(app.buttons["BackButton"], "back from online")
         XCTAssertTrue(any("home-title").waitForExistence(timeout: 5))
+    }
+
+    // MARK: iPad (skipped on iPhone, which stays upright)
+
+    /// Waits until it's this side's swing (or the round or match is over).
+    func waitMySwing() {
+        let deadline = Date().addingTimeInterval(20)
+        while !myTurn && !any("next-round").exists && !any("finish-title").exists && Date() < deadline { usleep(200_000) }
+    }
+
+    /// Turning the iPad keeps a half-typed word, a jabbed letter and a half-filled knockout; the match plays on sideways
+    /// to its end, and the finish shows both ways round. Against the computer only.
+    func testTabletTurnsMidMatch() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone stays upright")
+        XCTAssertTrue(any("home-title").waitForExistence(timeout: 10))
+        sleep(1)
+        snap("t01-home")
+        tap(any("home-computer"), "spar the computer")
+        snap("t02-setup")
+        tap(any("setup-start"), "ding ding")
+        XCTAssertTrue(any("pick-submit").waitForExistence(timeout: 8), "pick screen")
+        type("CRA")
+        snap("t03-pick")
+        turn(.landscapeLeft)
+        snap("t04-pick-side")
+        XCTAssertEqual((0..<3).map { any("pick-\($0)").label }.joined(), "CRA", "the typed letters are kept through the turn")
+        type("NE")
+        tap(any("pick-submit"), "lock in CRANE, sideways")
+        XCTAssertTrue(any("fight-banner").waitForExistence(timeout: 8), "the fight starts")
+        waitMySwing()
+        tap(key("S"), "jab S, sideways")
+        waitMySwing()
+        snap("t05-fight-side")
+        // The knockout opens sideways; one letter goes in a blank, and the turn upright keeps both.
+        hold(any("knockout"), "knockout opens, sideways")
+        let blank = try XCTUnwrap((0..<5).first { any("their-\($0)").label == "blank" }, "a blank to fill")
+        tap(key("P"), "P in the first blank")
+        snap("t06-knockout-side")
+        turn(.portrait)
+        XCTAssertTrue(any("solve-throw").exists, "the knockout stays open through the turn")
+        XCTAssertEqual(any("their-\(blank)").label, "P", "the letter in the blank is kept through the turn")
+        snap("t07-knockout")
+        tap(any("solve-cancel"), "knockout cancel, upright")
+        XCTAssertNotEqual(key("S").value as? String ?? "missed", "", "the jab is kept through the turn") // while the knockout is open every key is usable again
+        snap("t08-fight")
+        // Leave asks first; keep boxing. On an iPad the question is a small card: tapping outside it keeps boxing.
+        tap(app.buttons["BackButton"], "leave")
+        XCTAssertTrue(app.buttons["Forfeit the match"].waitForExistence(timeout: 4), "it asks before leaving")
+        snap("t09-leave")
+        if app.buttons["Keep boxing"].exists { app.buttons["Keep boxing"].tap() }
+        else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.93)).tap() }
+        sleep(1)
+        XCTAssertFalse(app.buttons["Forfeit the match"].exists, "keep boxing closes the question")
+        turn(.landscapeRight)
+        var round = 0
+        while !any("finish-title").exists && round < 3 {
+            round += 1
+            fightRound("sideways round \(round)")
+            if any("next-round").waitForExistence(timeout: 6) {
+                snap("t10-round-side")
+                tap(any("next-round"), "next round, sideways")
+                pick(["SLATE", "PLUMB", "WHISK"][round - 1])
+            }
+        }
+        XCTAssertTrue(any("finish-title").waitForExistence(timeout: 10), "the match finishes sideways")
+        sleep(3)
+        snap("t11-finish-side")
+        let title = any("finish-title").label
+        tap(any("finish-share"), "share, sideways")
+        sleep(1)
+        snap("t12-share-side")
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-WordBoxingReset" }
+        app.launch()
+        XCTAssertTrue(any("home-record").waitForExistence(timeout: 10))
+        XCTAssertNotEqual(any("home-record").label, "0–0", "the \(title) counted")
+        snap("t13-home-side")
+    }
+
+    /// The other screens, both ways round: the three-word plan (kept through a turn), the pass-the-iPad screen, the menu,
+    /// how to play and the online lobby's door. "Step into the ring" is never tapped, so nothing goes online.
+    func testTabletOtherScreens() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        XCTAssertTrue(any("home-title").waitForExistence(timeout: 10))
+        tap(any("home-passplay"), "pass and play")
+        tap(any("mode-advanced"), "advanced")
+        snap("t20-setup-passplay")
+        tap(any("setup-start"), "ding ding")
+        XCTAssertTrue(any("plan-submit").waitForExistence(timeout: 5))
+        type("CRANE"); type("SPLI")
+        snap("t21-plan")
+        turn(.landscapeLeft)
+        XCTAssertEqual((0..<4).map { any("plan1-\($0)").label }.joined(), "SPLI", "the plan is kept through the turn")
+        snap("t22-plan-side")
+        type("T"); type("DOUGH")
+        tap(any("plan-submit"), "lock in the plan, sideways")
+        XCTAssertTrue(any("handoff-reveal").waitForExistence(timeout: 5))
+        snap("t23-handoff-side")
+        turn(.portrait)
+        snap("t24-handoff")
+        tap(app.buttons["BackButton"], "leave")
+        if app.buttons["Forfeit the match"].waitForExistence(timeout: 2) { app.buttons["Forfeit the match"].tap() }
+        if any("finish-home").waitForExistence(timeout: 3) { any("finish-home").tap() }
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 5))
+        for (o, side) in [(UIDeviceOrientation.portrait, ""), (.landscapeLeft, "-side")] {
+            turn(o)
+            tap(any("menu"), "menu\(side)")
+            snap("t25-menu\(side)")
+            tap(any("menu-howto"), "how to play\(side)")
+            snap("t26-howto\(side)")
+            tap(app.buttons["BackButton"], "back from how to play\(side)")
+            tap(any("menu-about"), "about\(side)")
+            snap("t27-about\(side)")
+            tap(app.buttons["BackButton"], "back from about\(side)")
+            tap(app.buttons["BackButton"], "back from menu\(side)")
+            tap(any("home-online"), "box online\(side)")
+            XCTAssertTrue(any("nickname-go").waitForExistence(timeout: 5))
+            snap("t28-online\(side)")
+            tap(app.buttons["BackButton"], "back from online\(side)")
+        }
+    }
+
+    /// Split screen at half a 13-inch iPad's width (507 points, from the debug switch -WordBoxingNarrow: the simulator
+    /// can't split its screen from a test) gets the phone layout, and plays.
+    func testTabletNarrowWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        app.terminate()
+        app.launchArguments += ["-WordBoxingNarrow", "507"]
+        app.launch()
+        XCTAssertTrue(any("home-title").waitForExistence(timeout: 10))
+        snap("t30-narrow-home")
+        tap(any("home-computer"), "spar the computer, in a narrow window")
+        tap(any("setup-start"), "ding ding")
+        XCTAssertTrue(any("pick-submit").waitForExistence(timeout: 8))
+        XCTAssertEqual(key("Q").frame.width, 36, accuracy: 1, "the phone's keys")
+        pick("CRANE")
+        XCTAssertTrue(any("fight-banner").waitForExistence(timeout: 8), "the fight starts")
+        waitMySwing()
+        XCTAssertEqual(any("their-0").frame.width, 60, accuracy: 1, "the phone's tiles")
+        snap("t31-narrow-fight")
+        tap(key("S"), "jab S, in a narrow window")
+    }
+
+    /// A hardware keyboard: letter keys reach the pick screen and then the fight.
+    ///
+    /// Only letters, and only on the iPad, because that is all XCUITest delivers (Slate's test measured it: Delete and
+    /// Return never arrive on the iPad simulator, and nothing does on the iPhone's). Those two are checked in KeyboardTests;
+    /// the Android tap test sends all of them.
+    func testHardwareKeyboardTypes() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone simulator doesn't deliver typeKey to the app")
+        app.terminate()
+        app.launchArguments += ["-WordBoxingKeyProbe"]
+        app.launch()
+        XCTAssertTrue(any("home-title").waitForExistence(timeout: 10))
+        tap(any("home-computer"), "spar the computer")
+        tap(any("setup-start"), "ding ding")
+        XCTAssertTrue(any("pick-submit").waitForExistence(timeout: 8))
+        sleep(1)
+        let probe = any("key-catcher")
+        func until(_ what: String, _ ok: @escaping () -> Bool) {
+            let exp = expectation(for: NSPredicate { _, _ in ok() }, evaluatedWith: nil)
+            let got = XCTWaiter.wait(for: [exp], timeout: 8)
+            XCTAssertEqual(got, .completed, "\(what) (key catcher: \(probe.exists ? (probe.value as? String ?? "?") : "missing"))")
+        }
+        for (i, c) in "crane".enumerated() {
+            app.typeKey(String(c), modifierFlags: [])
+            until("typing \(c) puts it in tile \(i + 1)") { self.any("pick-\(i)").label == String(c).uppercased() }
+        }
+        snap("t40-keyboard-pick")
+        tap(any("pick-submit"), "lock in CRANE")
+        XCTAssertTrue(any("fight-banner").waitForExistence(timeout: 8), "the fight starts")
+        waitMySwing()
+        XCTAssertEqual(key("S").value as? String ?? "", "", "S not tried yet")
+        app.typeKey("s", modifierFlags: [])
+        until("typing s jabs S") { (self.key("S").value as? String ?? "") != "" }
+        snap("t41-keyboard-fight")
     }
 
     /// App Store screenshots (1320x2868, dark), only when WB_APPSTORE_SHOTS is set. Run on an iPhone 17 Pro Max

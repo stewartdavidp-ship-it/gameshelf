@@ -3,6 +3,8 @@ package com.runmast.parity
 import android.Manifest
 import android.app.Application
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
@@ -15,18 +17,30 @@ import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.lifecycle.lifecycleScope
 import com.runmast.parity.data.Store
@@ -53,12 +67,29 @@ class MainActivity : ComponentActivity() {
      * Debug builds only (release builds ignore them), for the tap test, like the iPhone app's launch switches:
      * parityDay=2026-12-09 (a fixed day), parityReset (start from nothing), parityNoGames (no Play Games), paritySkipLessons,
      * parityLevel=easy (start at a level), parityBreak=menu (the menu button does nothing, so the tap test can prove it catches
-     * a broken control).
+     * a broken control), parityNarrow=507 (draws the game that many dp wide, as split screen at half a tablet does: the
+     * emulator can't split its screen from a test).
      */
     private fun flag(name: String) = BuildConfig.DEBUG && intent.getBooleanExtra(name, false)
     private fun fixedDay(): DayKey? = if (BuildConfig.DEBUG) intent.getStringExtra("parityDay")?.let(DayKey::parse) else null
 
+    /**
+     * Phones stay upright; tablets (smallest width 600dp and up) turn every way and fill the screen. Decided at runtime,
+     * not in the manifest, so a foldable switches as it opens and closes. As in Slate.
+     */
+    private fun pickOrientation(config: Configuration = resources.configuration) {
+        val want = if (config.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                   else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        pickOrientation(newConfig)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        pickOrientation()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val store = Store(this)
@@ -74,7 +105,76 @@ class MainActivity : ComponentActivity() {
         model.boot()
         handleLink(intent)
         Reminders.reschedule(this, store)
-        setContent { ParityTheme { App(model, version.versionName ?: "?", version.longVersionCode.toString()) } }
+        val narrow = if (BuildConfig.DEBUG) intent.getStringExtra("parityNarrow")?.toIntOrNull() ?: 0 else 0
+        setContent { ParityTheme {
+            if (narrow > 0) Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(narrow.dp).fillMaxHeight()) { WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) } }
+            } else WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) }
+        } }
+        holdKeyFocus()
+    }
+
+    /**
+     * After a touch, Android uses up the next arrow, Enter or Space press just to leave "touch mode", unless some view
+     * already has the focus: the game would seem to miss the first key after every touch. So the window's content frame
+     * holds the focus, unseen and unread. Tab still moves on from it to the buttons.
+     */
+    private fun holdKeyFocus() = contentFrame.run {
+        isFocusableInTouchMode = true
+        defaultFocusHighlightEnabled = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        requestFocus()
+    }
+
+    private val contentFrame get() = findViewById<View>(android.R.id.content)
+
+    /** Tells the screens whether the window is a tablet's width (LocalWide), from the space the app actually has. */
+    @Composable
+    private fun WideAware(content: @Composable () -> Unit) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalWide provides (maxWidth >= GameLayout.WIDE_FROM)) { content() }
+        }
+    }
+
+    /** True while the board is in front with nothing over it: then a hardware keyboard plays it. */
+    private var keysLive = false
+    /** True after Tab, until an arrow or a touch: Tab moves Android's own focus to a button, so Enter and Space belong to that button. */
+    private var onAButton = false
+
+    /**
+     * A hardware keyboard (a tablet's, mostly), as on the iPad: the arrows move around the board, Enter or Space picks the
+     * tile there up or swaps it (the same as tapping it), Z takes a move back and Shift and Z plays it again (with Control
+     * too). Taken here, before Compose, so the arrows don't move Compose's focus around the screen instead.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (!::model.isInitialized || !keysLive || event.action != KeyEvent.ACTION_DOWN || event.isAltPressed) return super.dispatchKeyEvent(event)
+        if (event.keyCode == KeyEvent.KEYCODE_Z) { if (event.isShiftPressed) model.keyRedo() else model.keyUndo(); return true }
+        if (event.isCtrlPressed || event.isMetaPressed) return super.dispatchKeyEvent(event)
+        when (event.keyCode) {
+            KeyEvent.KEYCODE_DPAD_LEFT -> model.keyMove(0, -1)
+            KeyEvent.KEYCODE_DPAD_RIGHT -> model.keyMove(0, 1)
+            KeyEvent.KEYCODE_DPAD_UP -> model.keyMove(-1, 0)
+            KeyEvent.KEYCODE_DPAD_DOWN -> model.keyMove(1, 0)
+            KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE -> {
+                if (onAButton) return super.dispatchKeyEvent(event)
+                if (event.repeatCount == 0) model.keyAct()   // held down, it would pick the tile up and put it down over and over
+                return true
+            }
+            else -> {
+                if (event.keyCode == KeyEvent.KEYCODE_TAB) onAButton = true
+                return super.dispatchKeyEvent(event)
+            }
+        }
+        onAButton = false
+        return true
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            onAButton = false
+            if (!contentFrame.isFocused) contentFrame.requestFocus()   // back from the button Tab gave it to: see holdKeyFocus
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -129,6 +229,10 @@ class MainActivity : ComponentActivity() {
         }
         fun leaderboards() = scope.launch { if (!model.playGames.showLeaderboards()) couldnt("Leaderboards") }
         fun achievements() = scope.launch { if (!model.playGames.showAchievements()) couldnt("Achievements") }
+
+        SideEffect {
+            keysLive = stack.last() == Page.Game && !pickTime && !model.showFinish && !model.askReminder && model.nameCard == null
+        }
 
         BackHandler(enabled = stack.size > 1) { pop() }
         val saved = rememberSaveableStateHolder()

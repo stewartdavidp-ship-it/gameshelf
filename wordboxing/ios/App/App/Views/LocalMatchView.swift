@@ -6,6 +6,7 @@ struct LocalMatchView: View {
     var onRematch: (LocalMatch) -> Void
     var onHome: () -> Void
     @State private var confirmForfeit = false
+    @Environment(\.keysLive) private var keysLive
 
     var body: some View {
         VStack(spacing: 0) {
@@ -20,7 +21,7 @@ struct LocalMatchView: View {
                 }
                 .padding(.horizontal, 16)
             }
-            content
+            content.environment(\.keysLive, keysLive && !confirmForfeit)
         }
         .confirmationDialog("Leave this match?", isPresented: $confirmForfeit, titleVisibility: .visible) {
             Button("Forfeit the match", role: .destructive) { match.forfeit() }
@@ -82,8 +83,8 @@ struct LocalMatchView: View {
     private func banner(_ me: Corner) -> String {
         let d = match.duel
         if match.waitingToPass {
-            if let b = match.beat, let l = b.letter { return b.hit.isEmpty ? "No \(l). Pass the phone." : "\(l) lands \(b.hit.count == 1 ? "once" : "\(b.hit.count) times")! Pass the phone." }
-            return "Pass the phone."
+            if let b = match.beat, let l = b.letter { return b.hit.isEmpty ? "No \(l). Pass the \(AppInfo.device)." : "\(l) lands \(b.hit.count == 1 ? "once" : "\(b.hit.count) times")! Pass the \(AppInfo.device)." }
+            return "Pass the \(AppInfo.device)."
         }
         if d.turn == me {
             if !match.isPassPlay, let b = match.beat, b.by == .blue, let l = b.letter {
