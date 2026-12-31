@@ -4,7 +4,10 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
 import android.view.Surface
@@ -297,6 +300,47 @@ class TapTest {
         waitFor("Shift and Z to play it again") { pathState().startsWith("Move 1 of 1") }
         key(KeyEvent.KEYCODE_Z, KeyEvent.META_CTRL_ON or KeyEvent.META_CTRL_LEFT_ON)
         waitFor("Control and Z to take it back") { pathState().startsWith("Move 0 of 1") }
+    }
+
+    /**
+     * A real keyboard to Android, as in Word Boxing's tap test: a USB one made by the system's `uinput` tool, so the device's
+     * configuration changes the way it does when someone connects or removes one. Closing it is pulling it out.
+     * No OK key: with one, Android takes the arrows for a direction pad and doesn't count this as a keyboard.
+     */
+    private class PluggedKeyboard : AutoCloseable {
+        private val ends = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommandRw("uinput -")
+        private val out = ParcelFileDescriptor.AutoCloseOutputStream(ends[1])
+        init {
+            val keys = listOf(1, 14, 57, 103, 105, 106, 108, 28) + (16..25) + (30..38) + (44..50)
+            out.write("""{"id":1,"command":"register","name":"Parity test keyboard","vid":6353,"pid":11538,"bus":"usb",
+                "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}
+""".toByteArray())
+            out.flush()
+        }
+        override fun close() { out.close(); ends[0].close() }
+    }
+
+    /** Connecting or removing a keyboard mid-game doesn't restart the screen: the picked-up tile stays picked up. */
+    @Test fun keyboardPluggedInKeepsTheGame() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch(true, "parityLevel" to "easy")
+        waitFor("today's board") { exists("tile-1") }
+        fun attached(): Boolean {
+            var kind = 0
+            scenario.onActivity { kind = it.resources.configuration.keyboard }
+            return kind == Configuration.KEYBOARD_QWERTY
+        }
+        assertTrue("no keyboard to begin with, so connecting one is a change", !attached())
+        tap("tile-1")
+        assertTrue("the 1 is picked up", isSelected("tile-1"))
+        PluggedKeyboard().use {
+            waitFor("Android to see the keyboard") { attached() }
+            Thread.sleep(1000); compose.waitForIdle()
+            assertTrue("still picked up with a keyboard connected", isSelected("tile-1"))
+        }
+        waitFor("Android to see the keyboard go") { !attached() }
+        Thread.sleep(1000); compose.waitForIdle()
+        assertTrue("still picked up with the keyboard gone", isSelected("tile-1"))
     }
 
     // The tests

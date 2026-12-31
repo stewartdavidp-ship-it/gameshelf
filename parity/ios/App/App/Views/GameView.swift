@@ -116,6 +116,7 @@ struct GameView: View {
             }
         }
         .padding(.top, 6)
+        .clearOfWindowControls()
     }
 
     private func chip(_ g: Game) -> String {
@@ -248,5 +249,14 @@ struct GameView: View {
     private var lessonDock: some View {
         Button { model.hint() } label: { Label("Show me where", systemImage: "lightbulb") }
             .buttonStyle(BigButton()).accessibilityIdentifier("hint")
+    }
+}
+
+private extension View {
+    /// In a resized iPad window, iPadOS draws its close, minimize and full-screen dots over the window's top left corner:
+    /// the game's name moves over to make room. In a full-screen window there are none, and nothing moves.
+    @ViewBuilder func clearOfWindowControls() -> some View {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad { containerCornerOffset(.leading, sizeToFit: true) }
+        else { self }
     }
 }

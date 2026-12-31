@@ -251,6 +251,36 @@ final class TapTest: XCTestCase {
         XCTAssertEqual(any("path").value as? String, "Move 1 of 1, 9 from home")
     }
 
+    /// A real resized window (an iPad set to windowed apps): dragged smaller by its corner it gets the phone layout, and the
+    /// window's own dots, top left, don't cover the game's name. Then it is dragged back to the full screen.
+    func testTabletResizedWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(any("chip").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let screen = board.frame
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        }
+        func window() -> CGRect { app.windows.firstMatch.frame }
+        func dragCorner(to x: CGFloat, _ y: CGFloat) {
+            at(window().maxX - 6, window().maxY - 6).press(forDuration: 0.3, thenDragTo: at(x, y), withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(2)
+        }
+        dragCorner(to: screen.width * 0.52, screen.height * 0.95)
+        print("RESIZED WINDOW: \(window()) on a screen of \(screen)")
+        try XCTSkipUnless(window().width < 600, "this iPad doesn't resize windows (Settings, Multitasking: Full Screen Apps)")
+        defer {
+            dragCorner(to: screen.width - 2, screen.height - 2)
+            print("WINDOW PUT BACK: \(window())")
+        }
+        snap("12-resized-window")
+        XCTAssertGreaterThan(any("hint").frame.minY, any("board").frame.maxY, "the phone layout: the buttons under the board")
+        XCTAssertGreaterThan(app.staticTexts["Parity"].firstMatch.frame.minX - window().minX, 56, "the name is clear of the window's dots")
+        XCTAssertLessThanOrEqual(any("menu").frame.maxX, window().maxX, "the menu button still fits")
+    }
+
     /// A hardware keyboard: a key reaches the game. Z (undo) at the start of a board says there's nothing to undo.
     ///
     /// Only a letter is checked, and only on the iPad, because XCUITest is known to deliver no more (docs/tablet-pattern.md):
