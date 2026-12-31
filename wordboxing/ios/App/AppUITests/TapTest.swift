@@ -464,14 +464,7 @@ final class TapTest: XCTestCase {
             snap("t52-window-\(size.name)-fight")
             clearOfButtons(any("red-wins-0"), "the red corner's name, \(size.name)")
             clearOfButtons(back, "Leave, \(size.name)")
-            tap(back, "leave, \(size.name)")
-            if app.buttons["Forfeit the match"].waitForExistence(timeout: 2) {
-                snap("t53-window-\(size.name)-leave")
-                tap(app.buttons["Forfeit the match"], "forfeit, \(size.name)")
-                XCTAssertTrue(any("finish-title").waitForExistence(timeout: 5))
-                clearOfButtons(any("finish-title"), "the finish, \(size.name)")
-                tap(any("finish-home"), "home, \(size.name)")
-            }
+            tap(back, "leave, \(size.name)")   // before the first punch it goes straight home
             tap(any("menu"), "menu again, \(size.name)")
         }
         tap(back, "back from the menu")
