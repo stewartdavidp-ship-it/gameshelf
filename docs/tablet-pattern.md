@@ -135,7 +135,7 @@ The numbers live in one small type per platform, with unit tests:
 
 ## Split screen and resized windows in the tests
 
-**A resized iPad window can be tested for real.** `testTabletResizedWindow` (every app's `TapTest.swift`) drags the
+**A resized iPad window can be tested for real.** `testTabletResizedWindow` (in the apps' `TapTest.swift`) drags the
 window's bottom right corner through SpringBoard's coordinates, checks that nothing the app draws is under the window
 buttons at three sizes (side by side, one wide column, phone width), then drags it back and checks that full screen is as
 it was. Two things to know: the window shrinks around the middle of the screen, so aim by its new frame, and iPadOS remembers
