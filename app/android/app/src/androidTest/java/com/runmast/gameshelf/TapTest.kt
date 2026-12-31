@@ -188,6 +188,21 @@ class TapTest {
         File(dir, (if (isTablet) "tablet-" else "") + "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
+    /** What's really drawn in the right half of the screen. The other checks read the app's description of its screen, which
+     *  can be right while the drawing is old (it was: a new choice was marked in the list beside the last game's page). */
+    private fun rightHalf(): IntArray {
+        compose.waitForIdle()
+        Thread.sleep(600)
+        val b = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot().copy(Bitmap.Config.ARGB_8888, false)
+        val w = b.width / 2; val top = b.height / 20   // not the status bar: its clock changes
+        return IntArray(w * (b.height - top)).also { b.getPixels(it, 0, w, b.width - w, top, w, b.height - top) }
+    }
+    private fun checkRedrawn(what: String, before: IntArray) {
+        val now = rightHalf()
+        val changed = now.indices.count { it >= before.size || now[it] != before[it] }
+        assertTrue("$what is drawn, not only marked in the list ($changed pixels changed)", changed > now.size / 200)
+    }
+
     /** Turns the device until the app's window is upright (portrait) or sideways, whichever way round the screen is. */
     private fun turn(portrait: Boolean) {
         val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
@@ -293,15 +308,19 @@ class TapTest {
             settle(3000)
             checkPanes()
             tap("reminder-no")
+            val slate = rightHalf()
             tap("card-quotle")
             waitFor("Quotle's page") { exists("detail-quotle") }
+            checkRedrawn("Quotle's page", slate)
             snap("1-portrait-today")
             turn(portrait = false)
             assertTrue("Quotle is still chosen sideways", exists("detail-quotle") && isSelected("card-quotle"))
             snap("2-landscape-today")
 
             tap("tab-history")
+            val lastDay = rightHalf()
             tap("day-2026-12-05")
+            checkRedrawn("December 5", lastDay)
             snap("3-landscape-history")
             turn(portrait = true)
             assertTrue("the day is still chosen upright", exists("day-view") && isSelected("day-2026-12-05"))

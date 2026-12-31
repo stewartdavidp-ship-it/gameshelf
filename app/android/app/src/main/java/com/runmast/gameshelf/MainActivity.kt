@@ -288,17 +288,21 @@ class MainActivity : ComponentActivity() {
                     }
                     if (two) VerticalDivider(color = Palette.line)
                     val page = if (two) chosen else over?.takeUnless { it.isSheet }
-                    if (page != null) Box(Modifier.weight(1f)) {
-                        saved.SaveableStateProvider("$tab $page") {
-                            when (page) {
-                                is HubPage.Game -> GameDetailScreen(model, page.id, ::pop, onShareText = { shareText(it) },
-                                    // Beside the list, stay on this game when taking it off changes what's first in the list.
-                                    onShelfChange = { if (two) push(page) })
-                                HubPage.EditShelf -> EditShelfScreen(model, ::pop, goDiscover = { pop(); nav.tab = Tab.Discover })
-                                HubPage.About -> AboutScreen(model, version, build, ::pop)
-                                is HubPage.Day -> DayPane(model, page.day, onShare = { shareDay(page.day) })
-                                is HubPage.Catalog -> model.catalog.firstOrNull { it.id == page.id }?.let { g ->
-                                    CatalogPane(model, g, onDetail = { push(HubPage.Catalog(it.id)) })
+                    // A new page is built from scratch. Without the key, Compose reuses the last page's pieces when one game (or day)
+                    // follows another, and the screen kept showing the old one while the list marked the new one.
+                    if (page != null) key(tab, page) {
+                        Box(Modifier.weight(1f)) {
+                            saved.SaveableStateProvider("$tab $page") {
+                                when (page) {
+                                    is HubPage.Game -> GameDetailScreen(model, page.id, ::pop, onShareText = { shareText(it) },
+                                        // Beside the list, stay on this game when taking it off changes what's first in the list.
+                                        onShelfChange = { if (two) push(page) })
+                                    HubPage.EditShelf -> EditShelfScreen(model, ::pop, goDiscover = { pop(); nav.tab = Tab.Discover })
+                                    HubPage.About -> AboutScreen(model, version, build, ::pop)
+                                    is HubPage.Day -> DayPane(model, page.day, onShare = { shareDay(page.day) })
+                                    is HubPage.Catalog -> model.catalog.firstOrNull { it.id == page.id }?.let { g ->
+                                        CatalogPane(model, g, onDetail = { push(HubPage.Catalog(it.id)) })
+                                    }
                                 }
                             }
                         }
