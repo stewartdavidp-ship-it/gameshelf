@@ -10,6 +10,7 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -267,10 +268,22 @@ class TapTest {
         compose.waitForIdle()
     }
 
+    /** A touch the way the screen sends it, through Android itself: Compose's own test clicks skip Android's "touch mode". */
+    private fun touch(tag: String) {
+        val b = bounds(tag)
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val down = SystemClock.uptimeMillis()
+        for ((what, at) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 60)) {
+            val e = MotionEvent.obtain(down, at, what, b.center.x, b.center.y, 0)
+            inst.sendPointerSync(e); e.recycle()
+        }
+        compose.waitForIdle()
+    }
+
     /**
      * A hardware keyboard (a tablet's, mostly, but any phone can have one): the arrows move around the board, Enter or Space
-     * picks a tile up and swaps it, Z takes the move back and Shift and Z plays it again. It starts with a touch, because
-     * Android can use up the first key after one (MainActivity.holdKeyFocus).
+     * picks a tile up and swaps it, Z takes the move back and Shift and Z plays it again. It starts with
+     * touches, because Android can use up the first key after one (MainActivity.holdKeyFocus).
      */
     @Test fun hardwareKeyboard() {
         launch(true, "parityLevel" to "easy")
@@ -284,7 +297,17 @@ class TapTest {
             repeat(maxOf(0, to % 3 - from % 3)) { key(KeyEvent.KEYCODE_DPAD_RIGHT) }
             repeat(maxOf(0, from % 3 - to % 3)) { key(KeyEvent.KEYCODE_DPAD_LEFT) }
         }
-        tap("tile-${b[m.a]}"); tap("tile-${b[m.a]}")   // picked up and put down again, by touch
+        // Right after a touch, the first Enter counts: it shows the place, on the picked-up tile, so the second puts it down.
+        // The second time round, Tab had moved the focus to a button before the touch.
+        for (tabFirst in listOf(false, true)) {
+            if (tabFirst) key(KeyEvent.KEYCODE_TAB)
+            touch("tile-${b[m.a]}")
+            waitFor("a touch to pick up the ${b[m.a]}") { isSelected("tile-${b[m.a]}") }
+            key(KeyEvent.KEYCODE_ENTER); key(KeyEvent.KEYCODE_ENTER)
+            waitFor("two Enters right after a touch to put it down (Tab first: $tabFirst)") { !isSelected("tile-${b[m.a]}") }
+        }
+        touch("tile-${b[m.a]}"); touch("tile-${b[m.a]}")   // picked up and put down again: the arrows start in the center
+        waitFor("two touches to put it down") { !isSelected("tile-${b[m.a]}") }
         key(KeyEvent.KEYCODE_DPAD_UP)   // the first arrow shows the place, in the center
         go(4, m.a)
         key(KeyEvent.KEYCODE_ENTER)

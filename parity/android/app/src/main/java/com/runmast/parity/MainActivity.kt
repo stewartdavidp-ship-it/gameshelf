@@ -18,6 +18,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -135,7 +136,7 @@ class MainActivity : ComponentActivity() {
 
     /** True while the board is in front with nothing over it: then a hardware keyboard plays it. */
     private var keysLive = false
-    /** True after Tab, until an arrow: Tab moves Android's own focus to a button, so Enter and Space belong to that button. */
+    /** True after Tab, until an arrow or a touch: Tab moves Android's own focus to a button, so Enter and Space belong to that button. */
     private var onAButton = false
 
     /**
@@ -164,6 +165,11 @@ class MainActivity : ComponentActivity() {
         }
         onAButton = false
         return true
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onAButton = false
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onNewIntent(intent: Intent) {
