@@ -97,6 +97,7 @@ struct GameView: View {
             Text("Parity").font(Theme.numeral(28 * layout.textScale)).foregroundStyle(Theme.ink)
             if let g = model.game, !g.kind.isLesson {
                 Text(chip(g)).font(Theme.label(11 * layout.textScale)).tracking(1.2).foregroundStyle(Theme.accent)
+                    .lineLimit(1).minimumScaleFactor(0.7)
                     .padding(.horizontal, 7).padding(.vertical, 3)
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.accent))
                     .accessibilityIdentifier("chip")
