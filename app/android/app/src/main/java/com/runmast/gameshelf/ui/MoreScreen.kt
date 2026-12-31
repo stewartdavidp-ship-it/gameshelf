@@ -63,7 +63,7 @@ fun MoreScreen(model: HubModel, scroll: androidx.compose.foundation.ScrollState,
             SettingRow("Privacy", null, "more-privacy") { model.openLink("https://gameshelf.co/privacy/") }
         }
         Section("", "Clears pasted results and settings. Each game keeps its own results.") {
-            SettingRow("Reset Game Shelf", null, "more-reset", Palette.bad, onReset)
+            SettingRow("Reset Game Shelf", null, "more-reset", Palette.bad, onClick = onReset)
         }
     }
 }

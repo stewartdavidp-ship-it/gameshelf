@@ -38,10 +38,10 @@ struct KeyCatcher: UIViewRepresentable {
         override init(frame: CGRect) {
             super.init(frame: frame)
             let center = NotificationCenter.default
-            center.addObserver(self, selector: #selector(release), name: Self.letGo, object: nil)
-            center.addObserver(self, selector: #selector(wake), name: Self.takeBack, object: nil)
+            center.addObserver(self, selector: #selector(stopListening), name: Self.letGo, object: nil)
+            center.addObserver(self, selector: #selector(listenAgain), name: Self.takeBack, object: nil)
             // Done typing in the search box: the arrows move the list again.
-            center.addObserver(self, selector: #selector(wake), name: UITextField.textDidEndEditingNotification, object: nil)
+            center.addObserver(self, selector: #selector(listenAgain), name: UITextField.textDidEndEditingNotification, object: nil)
         }
         required init?(coder: NSCoder) { fatalError("not used") }
 
@@ -67,8 +67,9 @@ struct KeyCatcher: UIViewRepresentable {
             DispatchQueue.main.async { self.claim() }
         }
 
-        @objc private func release() { held = true; claim() }
-        @objc private func wake() {
+        // Not named "release": to Objective-C that's the memory call every object has, and replacing it crashes the app.
+        @objc private func stopListening() { held = true; claim() }
+        @objc private func listenAgain() {
             held = false
             DispatchQueue.main.async { self.claim() }
         }

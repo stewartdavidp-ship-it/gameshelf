@@ -32,6 +32,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -243,7 +247,13 @@ class MainActivity : ComponentActivity() {
 
         BackHandler(enabled = over != null || tab != Tab.Today) { if (over != null) pop() else nav.tab = Tab.Today }
 
-        Box(Modifier.fillMaxSize()) {
+        // Holds the focus when no box or button has it. Without it, Android spends the first key after a touch on choosing
+        // something to focus, and that key never reaches the list (Quotle's finding).
+        val keys = remember { FocusRequester() }
+        var held by remember { mutableStateOf(false) }
+        LaunchedEffect(held) { if (!held) runCatching { keys.requestFocus() } }
+
+        Box(Modifier.fillMaxSize().focusRequester(keys).onFocusChanged { held = it.hasFocus }.focusTarget()) {
             Scaffold(containerColor = Palette.ink, bottomBar = {
                 if (!layout.wide) NavigationBar(containerColor = Palette.card) {
                     for (t in Tab.entries) NavigationBarItem(t == tab, { select(t) }, icon = { Text(t.icon, fontSize = 18.sp) },
