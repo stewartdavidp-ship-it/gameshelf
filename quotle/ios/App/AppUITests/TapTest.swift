@@ -358,6 +358,88 @@ final class TapTest: XCTestCase {
         tap(any("picker-close"), "close the list, in a narrow window")
     }
 
+    /// In a resized window nothing is under the window's own buttons: the menu button moves over, on every layout.
+    func testTabletResizedWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        turn(.portrait)
+        launchTablet()
+        let before = any("menu").frame
+        continueAfterFailure = true   // so the window is always put back
+        defer { fullWindow(); XCTAssertEqual(any("menu").frame, before, "in a full-screen window the menu button is where it was") }
+        // Two panes, one wide column and the phone layout: the header sits in a different place in each.
+        let sizes: [(name: String, width: CGFloat, height: CGFloat)] = [("side-by-side", 800, 640), ("wide", 780, 1290), ("narrow", 400, 1290)]
+        for size in sizes {
+            try resizeWindow(width: size.width, height: size.height)
+            snap("t14-window-\(size.name)")
+            for id in ["menu", "stats"] { clearOfButtons(any(id), "\(id), \(size.name)") }
+            tap(any("menu"), "menu, \(size.name)")
+            tap(any("menu-done"), "done, \(size.name)")
+        }
+        // Narrow, everything that opens over the quote fills the window's width.
+        tap(any("who-said-it"), "Who said it?, in a resized window")
+        sleep(1); snap("t14-window-list")
+        clearOfButtons(any("picker-close"), "close the list")
+        clearOfButtons(any("search"), "the search box")
+        tap(any("picker-close"), "close the list, in a resized window")
+        tap(any("menu"), "menu, in a resized window")
+        sleep(1); snap("t14-window-menu")
+        tap(any("menu-about"), "about, in a resized window")
+        sleep(1); snap("t14-window-about")
+        clearOfButtons(any("BackButton"), "back from about")
+        tap(any("BackButton"), "back from about, in a resized window")
+        tap(any("menu-done"), "done, in a resized window")
+        // The first-launch cards, full screen in the same window.
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "-QuotleSkipTutorial" }
+        app.launch()
+        clearOfButtons(any("tutorial-next"), "Next on the first card")
+        sleep(1); snap("t14-window-tutorial")
+        for page in 1...4 { tap(any("tutorial-next"), "card \(page), in a resized window") }
+        XCTAssertTrue(any("menu").waitForExistence(timeout: 8), "the quote shows")
+        sleep(3)
+    }
+
+    // MARK: A really resized iPad window (iPadOS 26 and later)
+
+    /// Drags the window's bottom right corner until the window is about this size. The debug narrow switch only draws the app
+    /// in a thin column; this is iPadOS's own window, with its close, minimize and full-screen buttons over the top left
+    /// corner. iPadOS keeps the window in the middle, so it shrinks from both sides. Skips on an iPad set to full-screen apps.
+    func resizeWindow(width: CGFloat, height: CGFloat) throws {
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let screen = board.frame
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        }
+        for _ in 0..<4 {
+            let w = window
+            if abs(w.width - width) < 30 && abs(w.height - height) < 30 { break }
+            at(w.maxX - 6, w.maxY - 6).press(forDuration: 0.3, thenDragTo: at(min(screen.maxX - 2, w.midX + width / 2), min(screen.maxY - 2, w.minY + height)),
+                                             withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(2)
+        }
+        print("RESIZED WINDOW: asked for \(width) x \(height), got \(window) on a screen of \(screen)")
+        if width < screen.width { try XCTSkipUnless(window.width < screen.width - 40, "this iPad doesn't resize windows (Settings, Multitasking: Full Screen Apps)") }
+    }
+
+    var window: CGRect { app.windows.firstMatch.frame }
+
+    /// The size is remembered between runs, so every test that changes it puts it back.
+    func fullWindow() {
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
+        try? resizeWindow(width: screen.width, height: screen.height)
+        XCTAssertEqual(window.width, screen.width, accuracy: 1, "the window is back to full screen for the next test")
+    }
+
+    /// The window's buttons end 62 points in from its left edge and 65 down (measured on the iPad simulator).
+    func clearOfButtons(_ e: XCUIElement, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(e.waitForExistence(timeout: 8), "\(what): not on screen", file: file, line: line)
+        let f = e.frame.offsetBy(dx: -window.minX, dy: -window.minY)
+        print("CORNER \(what): \(f)")
+        XCTAssertFalse(f.intersects(CGRect(x: 0, y: 0, width: 62, height: 65)), "\(what) at \(f) is under the window's buttons", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(f.minX, 0, "\(what) is inside the window", file: file, line: line)
+        XCTAssertLessThanOrEqual(f.maxX, window.width, "\(what) is inside the window", file: file, line: line)
+    }
+
     /// A hardware keyboard types a name in the search box. Return, the arrows and Delete are checked on the model too
     /// (PickTests): XCUITest's Return and Delete don't always reach an iPad simulator (docs/tablet-pattern.md).
     func testHardwareKeyboardTypes() throws {

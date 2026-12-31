@@ -424,6 +424,99 @@ final class TapTest: XCTestCase {
         tap(key("S"), "jab S, in a narrow window")
     }
 
+    /// In a resized window nothing is under the window's own buttons: Back and Leave move over, on every screen that has them
+    /// and every layout. "Step into the ring" is never tapped, so nothing goes online.
+    func testTabletResizedWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        XCTAssertTrue(any("home-title").waitForExistence(timeout: 10))
+        tap(any("menu"), "menu")
+        let back = app.buttons["BackButton"].firstMatch
+        let before = back.frame
+        continueAfterFailure = true   // so the window is always put back
+        defer {
+            fullWindow()
+            tap(any("menu"), "menu, full screen again")
+            XCTAssertEqual(back.frame, before, "in a full-screen window Back is where it was")
+        }
+        func leaves(_ screen: String) {
+            clearOfButtons(back, "Back on \(screen)")
+            tap(back, "back from \(screen)")
+        }
+        // Two panes, one wide column and the phone layout: the header sits in a different place in each.
+        let sizes: [(name: String, width: CGFloat, height: CGFloat)] = [("side-by-side", 800, 640), ("wide", 780, 1290), ("narrow", 400, 1290)]
+        for size in sizes {
+            try resizeWindow(width: size.width, height: size.height)
+            snap("t50-window-\(size.name)-menu")
+            tap(any("menu-howto"), "how to play, \(size.name)")
+            leaves("how to play, \(size.name)")
+            leaves("the menu, \(size.name)")
+            snap("t51-window-\(size.name)-home")
+            clearOfButtons(any("menu"), "the menu button, \(size.name)")
+            tap(any("home-online"), "box online, \(size.name)")
+            leaves("box online, \(size.name)")
+            tap(any("home-computer"), "spar the computer, \(size.name)")
+            leaves("the rules, \(size.name)")
+            tap(any("home-computer"), "spar the computer again, \(size.name)")
+            tap(any("setup-start"), "ding ding, \(size.name)")
+            pick("CRANE")
+            waitMySwing()
+            snap("t52-window-\(size.name)-fight")
+            clearOfButtons(any("red-wins-0"), "the red corner's name, \(size.name)")
+            clearOfButtons(back, "Leave, \(size.name)")
+            tap(back, "leave, \(size.name)")
+            if app.buttons["Forfeit the match"].waitForExistence(timeout: 2) {
+                snap("t53-window-\(size.name)-leave")
+                tap(app.buttons["Forfeit the match"], "forfeit, \(size.name)")
+                XCTAssertTrue(any("finish-title").waitForExistence(timeout: 5))
+                clearOfButtons(any("finish-title"), "the finish, \(size.name)")
+                tap(any("finish-home"), "home, \(size.name)")
+            }
+            tap(any("menu"), "menu again, \(size.name)")
+        }
+        tap(back, "back from the menu")
+    }
+
+    // MARK: A really resized iPad window (iPadOS 26 and later)
+
+    /// Drags the window's bottom right corner until the window is about this size. The debug narrow switch only draws the app
+    /// in a thin column; this is iPadOS's own window, with its close, minimize and full-screen buttons over the top left
+    /// corner. iPadOS keeps the window in the middle, so it shrinks from both sides. Skips on an iPad set to full-screen apps.
+    func resizeWindow(width: CGFloat, height: CGFloat) throws {
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let screen = board.frame
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        }
+        for _ in 0..<4 {
+            let w = window
+            if abs(w.width - width) < 30 && abs(w.height - height) < 30 { break }
+            at(w.maxX - 6, w.maxY - 6).press(forDuration: 0.3, thenDragTo: at(min(screen.maxX - 2, w.midX + width / 2), min(screen.maxY - 2, w.minY + height)),
+                                             withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(2)
+        }
+        print("RESIZED WINDOW: asked for \(width) x \(height), got \(window) on a screen of \(screen)")
+        if width < screen.width { try XCTSkipUnless(window.width < screen.width - 40, "this iPad doesn't resize windows (Settings, Multitasking: Full Screen Apps)") }
+    }
+
+    var window: CGRect { app.windows.firstMatch.frame }
+
+    /// The size is remembered between runs, so every test that changes it puts it back.
+    func fullWindow() {
+        let screen = XCUIApplication(bundleIdentifier: "com.apple.springboard").frame
+        try? resizeWindow(width: screen.width, height: screen.height)
+        XCTAssertEqual(window.width, screen.width, accuracy: 1, "the window is back to full screen for the next test")
+    }
+
+    /// The window's buttons end 62 points in from its left edge and 65 down (measured on the iPad simulator).
+    func clearOfButtons(_ e: XCUIElement, _ what: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(e.waitForExistence(timeout: 8), "\(what): not on screen", file: file, line: line)
+        let f = e.frame.offsetBy(dx: -window.minX, dy: -window.minY)
+        print("CORNER \(what): \(f)")
+        XCTAssertFalse(f.intersects(CGRect(x: 0, y: 0, width: 62, height: 65)), "\(what) at \(f) is under the window's buttons", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(f.minX, 0, "\(what) is inside the window", file: file, line: line)
+        XCTAssertLessThanOrEqual(f.maxX, window.width, "\(what) is inside the window", file: file, line: line)
+    }
+
     /// A hardware keyboard: letter keys reach the pick screen and then the fight.
     ///
     /// Only letters, and only on the iPad, because that is all XCUITest delivers (Slate's test measured it: Delete and
