@@ -357,11 +357,13 @@ private fun Ladder(model: GameModel, layout: GameLayout, modifier: Modifier) {
                     }
                 }
             }
+            // On a tablet the two words sit clear of the rungs, as on the iPad.
+            val labelOut = if (layout.wide) 14.dp else 0.dp
             // "MOST" at the top rail, "LEAST" at the bottom: rungs always climb from least to most.
-            Text("MOST", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, color = RungsColors.muted.copy(alpha = 0.8f),
-                modifier = Modifier.align(Alignment.TopCenter).clearAndSetSemantics {})
-            Text("LEAST", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, color = RungsColors.muted.copy(alpha = 0.8f),
-                modifier = Modifier.align(Alignment.BottomCenter).clearAndSetSemantics {})
+            Text("MOST", fontSize = (9.5f * layout.textScale).sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, color = RungsColors.muted.copy(alpha = 0.8f),
+                modifier = Modifier.align(Alignment.TopCenter).offset(y = -labelOut).clearAndSetSemantics {})
+            Text("LEAST", fontSize = (9.5f * layout.textScale).sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, color = RungsColors.muted.copy(alpha = 0.8f),
+                modifier = Modifier.align(Alignment.BottomCenter).offset(y = labelOut).clearAndSetSemantics {})
         }
     }
 }

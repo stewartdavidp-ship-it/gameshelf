@@ -27,7 +27,9 @@ final class TapTest: XCTestCase {
 
     func changed(from before: String, _ what: String, _ how: String, file: StaticString = #filePath, line: UInt = #line) {
         let exp = expectation(for: NSPredicate { _, _ in self.screen() != before }, evaluatedWith: nil)
-        XCTAssertEqual(XCTWaiter.wait(for: [exp], timeout: 8), .completed, "\(what): \(how) changed nothing", file: file, line: line)
+        let got = XCTWaiter.wait(for: [exp], timeout: 8)
+        if got != .completed { snap("stuck"); print("SCREEN WHEN STUCK (\(what)):\n\(app.debugDescription)") }
+        XCTAssertEqual(got, .completed, "\(what): \(how) changed nothing", file: file, line: line)
     }
 
     /// What is on screen, without the memory addresses the description carries (they differ on every read).
