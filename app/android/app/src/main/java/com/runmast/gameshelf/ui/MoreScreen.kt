@@ -20,10 +20,10 @@ import java.util.Locale
 fun MoreScreen(model: HubModel, scroll: androidx.compose.foundation.ScrollState, reminderOn: Boolean, hapticsOn: Boolean,
                onShelf: () -> Unit, onReminder: (Boolean) -> Unit, onTime: () -> Unit, onHaptics: (Boolean) -> Unit,
                onLeaderboards: () -> Unit, onFeedback: () -> Unit, onAbout: () -> Unit, onReset: () -> Unit) {
-    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp).testTag("more")) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).reading(LocalLayout.current.listMax).padding(horizontal = 16.dp).padding(bottom = 24.dp).testTag("more")) {
         BigTitle("More", Modifier.padding(top = 8.dp, bottom = 8.dp))
         Section("Shelf") {
-            SettingRow("Your shelf", "${model.shelf.size} games ›", "more-shelf", onClick = onShelf)
+            SettingRow("Your shelf", "${model.shelf.size} games ›", "more-shelf", chosen = LocalChosen.current == HubPage.EditShelf, onClick = onShelf)
             HorizontalDivider(color = Palette.line)
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Daily goal", Modifier.weight(1f))
@@ -46,22 +46,24 @@ fun MoreScreen(model: HubModel, scroll: androidx.compose.foundation.ScrollState,
             }
         }
         Section("") {
-            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Vibration", Modifier.weight(1f))
-                Switch(hapticsOn, onHaptics, Modifier.testTag("haptics-toggle"))
+            if (model.haptics.available) {
+                Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Vibration", Modifier.weight(1f))
+                    Switch(hapticsOn, onHaptics, Modifier.testTag("haptics-toggle"))
+                }
+                HorizontalDivider(color = Palette.line)
             }
-            HorizontalDivider(color = Palette.line)
             SettingRow("Leaderboards", null, "more-leaderboards", onClick = onLeaderboards)
         }
         Section("") {
             SettingRow("Send feedback", null, "more-feedback", onClick = onFeedback)
             HorizontalDivider(color = Palette.line)
-            SettingRow("About Game Shelf", "›", "more-about", onClick = onAbout)
+            SettingRow("About Game Shelf", "›", "more-about", chosen = LocalChosen.current == HubPage.About, onClick = onAbout)
             HorizontalDivider(color = Palette.line)
             SettingRow("Privacy", null, "more-privacy") { model.openLink("https://gameshelf.co/privacy/") }
         }
         Section("", "Clears pasted results and settings. Each game keeps its own results.") {
-            SettingRow("Reset Game Shelf", null, "more-reset", Palette.bad, onReset)
+            SettingRow("Reset Game Shelf", null, "more-reset", Palette.bad, onClick = onReset)
         }
     }
 }

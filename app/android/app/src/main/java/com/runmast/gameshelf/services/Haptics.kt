@@ -17,6 +17,9 @@ class Haptics(context: Context, private val enabled: () -> Boolean) {
     private val rich = Build.VERSION.SDK_INT >= 30 && vibrator?.areAllPrimitivesSupported(
         Composition.PRIMITIVE_CLICK, Composition.PRIMITIVE_TICK, Composition.PRIMITIVE_LOW_TICK, Composition.PRIMITIVE_QUICK_RISE) == true
 
+    /** Many tablets can't vibrate; then there's no switch for it in More. */
+    val available get() = vibrator?.hasVibrator() == true
+
     /** A tab, a chip, a toggle. */
     fun select() = compose(listOf(Triple(Composition.PRIMITIVE_TICK, 0.6f, 0))) { predefined(VibrationEffect.EFFECT_TICK) }
     /** A result arrived from a game: one rising tap per game. */

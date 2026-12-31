@@ -24,7 +24,7 @@ struct NameCardView: View {
                     .background(Theme.violet, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
             }
             .accessibilityIdentifier("name-change")
-            Button("Keep it", action: keep).foregroundStyle(Theme.muted).accessibilityIdentifier("name-keep")
+            Button("Keep it", action: keep).keyboardShortcut(.cancelAction).foregroundStyle(Theme.muted).accessibilityIdentifier("name-keep")
                 .padding(.bottom, 16)
         }
         .padding(.horizontal, 24)

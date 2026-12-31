@@ -33,6 +33,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -48,16 +49,16 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TodayScreen(model: HubModel, scroll: androidx.compose.foundation.ScrollState, onGame: (String) -> Unit, onShare: () -> Unit,
+fun TodayScreen(model: HubModel, nav: HubNav, scroll: androidx.compose.foundation.ScrollState, onGame: (String) -> Unit, onShare: () -> Unit,
                 onPaste: () -> Unit, onReminder: (Boolean) -> Unit, goDiscover: () -> Unit) {
     PullToRefreshBox(model.refreshing, onRefresh = { model.refresh() }, Modifier.fillMaxSize().testTag("today")) {
-        Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(horizontal = 16.dp).padding(bottom = 24.dp),
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).reading(LocalLayout.current.listMax).padding(horizontal = 16.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Header(model)
             Shelf(model, onGame, Modifier.padding(top = 6.dp, bottom = 12.dp))
             if (model.askReminder) ReminderAsk(onReminder)
             if (model.history.results.isEmpty()) Welcome()
-            for (g in model.shelfGames) GameCard(model, g, onGame)
+            for (g in model.shelfGames) KeyRow(nav, HubPage.Game(g.id)) { GameCard(model, g, onGame) }
             if (model.shelf.isEmpty()) Column(Modifier.fillMaxWidth().card(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("Your shelf is empty", fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 VioletButton("Find games in Discover", goDiscover, tag = "empty-discover")
@@ -66,7 +67,7 @@ fun TodayScreen(model: HubModel, scroll: androidx.compose.foundation.ScrollState
                 VioletButton("Share my day", onShare, Modifier.weight(1f).height(48.dp), enabled = model.history.on(model.today).isNotEmpty(), tag = "share-day")
                 QuietButton("Paste", onPaste, Modifier.weight(1f).height(48.dp), tag = "paste")
             }
-            Text("Results from Slate, Parity, Rungs, Quotle and Word Boxing on this phone appear here by themselves. For other games, " +
+            Text("Results from Slate, Parity, Rungs, Quotle and Word Boxing on this ${deviceName()} appear here by themselves. For other games, " +
                 "share the result to Game Shelf, or copy it and tap Paste.", fontSize = 13.sp, color = Palette.muted)
         }
     }
@@ -191,7 +192,7 @@ private fun ReminderAsk(onAnswer: (Boolean) -> Unit) {
 private fun Welcome() {
     Column(Modifier.fillMaxWidth().card().testTag("welcome"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Welcome to Game Shelf", fontWeight = FontWeight.Bold, fontSize = 17.sp)
-        Text("Play Slate, Parity, Rungs, Quotle or Word Boxing on this phone and the result lands here on its own: no copying, " +
+        Text("Play Slate, Parity, Rungs, Quotle or Word Boxing on this ${deviceName()} and the result lands here on its own: no copying, " +
             "no pasting. Every other daily game you log by sharing or pasting its result.", fontSize = 14.sp, color = Palette.muted)
     }
 }
@@ -201,11 +202,12 @@ private fun Welcome() {
 fun GameCard(model: HubModel, game: ShelfGame, onGame: (String) -> Unit) {
     val results = model.todayResults(game.id)
     val arrived = game.id in model.justArrived
+    val chosen = LocalChosen.current == HubPage.Game(game.id)
     Column(Modifier.fillMaxWidth()
-        .then(if (arrived) Modifier.border(2.dp, Palette.good, RoundedCornerShape(16.dp)) else Modifier)
+        .then(if (arrived) Modifier.border(2.dp, Palette.good, RoundedCornerShape(16.dp)) else Modifier.chosen(chosen))
         .card(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.weight(1f).testTag("card-${game.id}").clickable { onGame(game.id) },
+            Row(Modifier.weight(1f).testTag("card-${game.id}").semantics { selected = chosen }.clickable { onGame(game.id) },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GameIcon(game)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {

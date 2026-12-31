@@ -2,37 +2,47 @@ import SwiftUI
 
 struct TodayView: View {
     @ObservedObject var model: HubModel
+
+    var body: some View {
+        let rows = model.shelf.map(HubPage.game)
+        HubScreen(model: model, tab: .today, items: rows, fallback: rows.first) { TodayList(model: model) }
+    }
+}
+
+/// Today's shelf and cards: the list side of the Today tab.
+struct TodayList: View {
+    @ObservedObject var model: HubModel
     @ObservedObject private var reminders = Reminders.shared
-    let toTop: Int
-    let goDiscover: () -> Void
+    @EnvironmentObject private var nav: HubNav
+    @Environment(\.hubLayout) private var layout
     @State private var sharing: ShareItems?
 
     var body: some View {
-        NavigationStack {
-            ScrollViewReader { proxy in
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 10) {
-                        header.id("top")
-                        ShelfView(model: model)
-                            .padding(.top, 6).padding(.bottom, 12)
-                        if showReminderAsk { reminderAsk }
-                        if model.history.results.isEmpty { welcome }
-                        ForEach(model.shelfGames) { g in GameCard(model: model, game: g) }
-                        if model.shelf.isEmpty { emptyShelf }
-                        actions.padding(.top, 4)
-                        Text("Results from Slate, Parity, Rungs and Quotle on this iPhone appear here by themselves. For other games, copy the share text in the game, then tap Paste.")
-                            .font(.footnote).foregroundStyle(Theme.muted)
-                            .padding(.top, 2)
-                    }
-                    .padding(.horizontal, 16).padding(.bottom, 24)
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 10) {
+                    header.id("top")
+                    ShelfView(model: model)
+                        .padding(.top, 6).padding(.bottom, 12)
+                    if showReminderAsk { reminderAsk }
+                    if model.history.results.isEmpty { welcome }
+                    ForEach(model.shelfGames) { g in GameCard(model: model, game: g).id(HubPage.game(g.id).rowId) }
+                    if model.shelf.isEmpty { emptyShelf }
+                    actions.padding(.top, 4)
+                    Text("Results from Slate, Parity, Rungs and Quotle on this \(Device.name) appear here by themselves. For other games, copy the share text in the game, then tap Paste.")
+                        .font(.footnote).foregroundStyle(Theme.muted)
+                        .padding(.top, 2)
                 }
-                .refreshable { model.refresh() }
-                .modifier(ScrollTop(trigger: toTop, proxy: proxy))
+                .padding(.horizontal, 16).padding(.bottom, 24)
+                .reading(layout.listContentMax)
             }
-            .background(Theme.ink)
-            .navigationDestination(for: String.self) { id in GameDetailView(model: model, id: id) }
-            .toolbar(.hidden, for: .navigationBar)
-            .sheet(item: $sharing) { s in ShareSheet(items: [s.text, s.image], link: URL(string: "https://gameshelf.co/")!).presentationDetents([.medium, .large]) }
+            .refreshable { model.refresh() }
+            .modifier(ListScroll(tab: .today, proxy: proxy))
+        }
+        .background(Theme.ink)
+        .toolbar(.hidden, for: .navigationBar)
+        .sheet(item: $sharing) { s in
+            ShareSheet(items: [s.text, s.image], link: URL(string: "https://gameshelf.co/")!).presentationDetents([.medium, .large]).modifier(HoldsKeys())
         }
     }
 
@@ -41,13 +51,14 @@ struct TodayView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.today.date.formatted(.dateTime.weekday(.wide).month(.wide).day()).uppercased())
                     .font(.caption.weight(.semibold)).foregroundStyle(Theme.muted)
-                Text("Today").font(.system(size: 34, weight: .heavy))
+                Text("Today").font(.system(size: 34, weight: .heavy)).accessibilityIdentifier("today-title")
                 streakLine
             }
             Spacer()
             GoalRing(done: model.shelfPlayedToday.count, goal: model.goalCount)
         }
         .padding(.top, 8)
+        .modifier(ClearOfWindowButtons())
     }
 
     private var streakLine: some View {
@@ -100,13 +111,14 @@ struct TodayView: View {
                     .accessibilityIdentifier("reminder-no")
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .card()
     }
 
     private var welcome: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Welcome to Game Shelf").font(.headline)
-            Text("Play Slate, Parity, Rungs or Quotle on this iPhone and the result lands here on its own: no copying, no pasting. Every other daily game you log by pasting its share text.")
+            Text("Play Slate, Parity, Rungs or Quotle on this \(Device.name) and the result lands here on its own: no copying, no pasting. Every other daily game you log by pasting its share text.")
                 .font(.subheadline).foregroundStyle(Theme.muted)
         }
         .card()
@@ -116,7 +128,7 @@ struct TodayView: View {
     private var emptyShelf: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Your shelf is empty").font(.headline)
-            Button("Find games in Discover", action: goDiscover)
+            Button("Find games in Discover") { nav.tab = .discover }
                 .buttonStyle(.borderedProminent).tint(Theme.violet)
                 .accessibilityIdentifier("empty-discover")
         }
@@ -155,7 +167,7 @@ struct GameCard: View {
         let results = model.todayResults(game.id)
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                NavigationLink(value: game.id) {
+                PageLink(page: .game(game.id), tab: .today) {
                     HStack(spacing: 12) {
                         GameIcon(game: game)
                         VStack(alignment: .leading, spacing: 2) {
@@ -193,6 +205,7 @@ struct GameCard: View {
             }
         }
         .card()
+        .chosenBorder(.game(game.id))
         .overlay(alignment: .topLeading) {
             if model.justArrived.contains(game.id) {
                 RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Theme.good, lineWidth: 2)

@@ -33,6 +33,7 @@ Game Shelf is the app for gameshelf.co.
 - App icon: `../icon/play-store-icon-512.png`
 - Feature graphic: `../icon/play-feature-graphic.png` (from `../icon/feature-graphic.html`)
 - Phone screenshots (1080x1920, 9:16 as Play requires), from the gameshelf-test emulator with made-up results (debug `gsFixtures`): see the files in this folder
+- Tablet screenshots, dark, 16:9 as Play requires: 10-inch `screenshots/tablet10-1` to `4` (2844 px on the long side), 7-inch `screenshots/tablet7-1` to `4` (the same pictures at 1920 px). They come from the tablet tap test on gameshelf-test-tablet with the same made-up results; not uploaded yet
 
 **Store settings**
 - App category: App > Entertainment
