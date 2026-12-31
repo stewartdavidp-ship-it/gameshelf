@@ -119,12 +119,14 @@ class MainActivity : ComponentActivity() {
      * already has the focus: the game would seem to miss the first key after every touch. So the window's content frame
      * holds the focus, unseen and unread. Tab still moves on from it to the buttons.
      */
-    private fun holdKeyFocus() = findViewById<View>(android.R.id.content).run {
+    private fun holdKeyFocus() = contentFrame.run {
         isFocusableInTouchMode = true
         defaultFocusHighlightEnabled = false
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         requestFocus()
     }
+
+    private val contentFrame get() = findViewById<View>(android.R.id.content)
 
     /** Tells the screens whether the window is a tablet's width (LocalWide), from the space the app actually has. */
     @Composable
@@ -168,7 +170,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) onAButton = false
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            onAButton = false
+            if (!contentFrame.isFocused) contentFrame.requestFocus()   // back from the button Tab gave it to: see holdKeyFocus
+        }
         return super.dispatchTouchEvent(ev)
     }
 
