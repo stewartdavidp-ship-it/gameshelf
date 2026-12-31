@@ -10,7 +10,7 @@ struct GameView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let layout = GameLayout(width: geo.size.width, height: geo.size.height)
+            let layout = GameLayout(width: geo.size.width, height: geo.size.height, iPad: UIDevice.current.userInterfaceIdiom == .pad)
             Group {
                 if layout.sideBySide {
                     // Sideways on a tablet: the board on the left, the scores and the keyboard on the right.

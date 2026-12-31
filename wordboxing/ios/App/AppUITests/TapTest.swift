@@ -85,7 +85,8 @@ final class TapTest: XCTestCase {
         let o = XCUIDevice.shared.orientation
         guard let cg = shot.cgImage, cg.width < cg.height else { return shot }
         let window = app.windows.firstMatch.frame
-        guard o.isLandscape || window.width > window.height else { return shot }
+        // A resized window can be wider than tall on an upright iPad, and that picture is upright already.
+        guard o.isLandscape || (o != .portrait && window.width > window.height) else { return shot }
         let turned = UIImage(cgImage: cg, scale: 1, orientation: o == .landscapeRight ? .right : .left)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

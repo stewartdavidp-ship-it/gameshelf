@@ -26,13 +26,17 @@ struct GameLayout {
     /// The column's width when wide and upright; the whole width otherwise.
     let columnWidth: CGFloat
 
-    init(width: CGFloat, height: CGFloat) {
+    /// `iPad`: a narrow window there can be much taller than any iPhone, and then the phone layout's tiles are limited only by
+    /// the width, where the score column and its matching space don't quite fit: the board would push the header off both
+    /// sides. So on an iPad the whole board has to fit. An iPhone keeps the sizes it has.
+    init(width: CGFloat, height: CGFloat, iPad: Bool = false) {
         wide = width >= Self.wideFrom
         sideBySide = wide && width > height
         if !wide {
             // The phone layout, unchanged: tiles as big as fit, 5 tiles + the score column across, and the board's
             // share of the height.
-            tile = max(Self.minTile, min(Self.phoneTile, (width - 48) / 5.9 - 6, (height - 360) / 8.9))
+            let whole = iPad ? (width - 32) / Self.boardWide : .infinity
+            tile = max(Self.minTile, min(Self.phoneTile, (width - 48) / 5.9 - 6, (height - 360) / 8.9, whole))
             key = min(Self.phoneKey, (width - 16 - 6 * 6) / 7)
             columnWidth = width
         } else if sideBySide {

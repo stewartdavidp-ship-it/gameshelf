@@ -15,6 +15,16 @@ final class GameLayoutTests: XCTestCase {
         XCTAssertFalse(GameLayout(width: 507, height: 1322).wide)
     }
 
+    /// A narrow, tall iPad window: the board and its score column fit, so they don't push the header off the sides.
+    func testANarrowIPadWindowFitsTheWholeBoard() {
+        for w in [320.0, 375, 418, 440, 507, 599] {
+            let l = GameLayout(width: w, height: 1250, iPad: true)
+            XCTAssertLessThanOrEqual(l.tile * GameLayout.boardWide, w - 32 + 0.01, "\(w) wide")
+        }
+        XCTAssertEqual(GameLayout(width: 507, height: 1322, iPad: true).tile, GameLayout(width: 507, height: 1322).tile, "split screen is as it was")
+        XCTAssertEqual(GameLayout(width: 1024, height: 1322, iPad: true).tile, GameLayout(width: 1024, height: 1322).tile, "so is full screen")
+    }
+
     func testAnIPadUprightGrowsToTheTopSizeInOneColumn() {
         let l = GameLayout(width: 1024, height: 1322)        // 13-inch iPad, upright
         XCTAssertTrue(l.wide)

@@ -102,7 +102,8 @@ final class TapTest: XCTestCase {
         let o = XCUIDevice.shared.orientation
         guard let cg = shot.cgImage, cg.width < cg.height else { return shot }
         let window = app.windows.firstMatch.frame
-        guard o.isLandscape || window.width > window.height else { return shot }
+        // A resized window can be wider than tall on an upright iPad, and that picture is upright already.
+        guard o.isLandscape || (o != .portrait && window.width > window.height) else { return shot }
         let turned = UIImage(cgImage: cg, scale: 1, orientation: o == .landscapeRight ? .right : .left)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -410,6 +411,7 @@ final class TapTest: XCTestCase {
         func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
             board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
         }
+        hideKeyboard()
         for _ in 0..<4 {
             let w = window
             if abs(w.width - width) < 30 && abs(w.height - height) < 30 { break }
@@ -417,11 +419,18 @@ final class TapTest: XCTestCase {
                                              withVelocity: .slow, thenHoldForDuration: 0.5)
             sleep(2)
         }
+        hideKeyboard()
         print("RESIZED WINDOW: asked for \(width) x \(height), got \(window) on a screen of \(screen)")
         if width < screen.width { try XCTSkipUnless(window.width < screen.width - 40, "this iPad doesn't resize windows (Settings, Multitasking: Full Screen Apps)") }
     }
 
     var window: CGRect { app.windows.firstMatch.frame }
+
+    /// Beside the quote the search box can bring up the on-screen keyboard, which covers the corner the window is resized by.
+    func hideKeyboard() {
+        let hide = app.keyboards.buttons["Hide keyboard"]
+        if hide.waitForExistence(timeout: 1) { hide.tap(); sleep(1) }
+    }
 
     /// The size is remembered between runs, so every test that changes it puts it back.
     func fullWindow() {
