@@ -25,7 +25,7 @@ Also in Parity
 • Three short lessons, then Starter boards that grow from 3 moves to 8
 • Easy and Hard daily boards: short on Monday, longest on Sunday
 • Free boards at any length you choose
-• Stats and streaks, kept on your phone
+• Stats and streaks, kept on your device
 • An optional daily reminder, only if you haven't played yet
 • Share your result as a picture of your path, without giving the board away
 • No ads, no sign-up, nothing to buy
@@ -36,6 +36,8 @@ Parity is one of the daily games at Game Shelf (gameshelf.co).
 - App icon: `icon-512.png` (from `../icon/icon.html`, the iPhone icon's board)
 - Feature graphic: `feature-graphic.png` (from `../icon/feature-graphic.html`)
 - Phone screenshots (1080x1920, 9:16 as Play requires): `1-board.png`, `2-finish.png`, `3-lesson.png`, `4-howto.png`, `5-stats.png`
+- 7-inch tablet screenshots (1080x1920): `tablet7-1.png` to `tablet7-4.png`
+- 10-inch tablet screenshots (1600x2844 upright, 2844x1600 sideways): `tablet10-1.png` to `tablet10-4.png`
 
 **Store settings**
 - App category: Game > Puzzle

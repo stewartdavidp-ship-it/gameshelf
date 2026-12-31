@@ -40,6 +40,8 @@ class GameModel(
     var game by mutableStateOf<Game?>(null); private set
     /** A tile picked by tapping (tap-then-tap), by square. */
     var selected by mutableStateOf<Int?>(null); private set
+    /** Where a hardware keyboard's arrow keys are on the board, by square. Null until an arrow is pressed, and again after a touch. */
+    var cursor by mutableStateOf<Int?>(null); private set
     /** The tile being dragged, by square, and the square under the finger. */
     var dragging by mutableStateOf<Int?>(null); private set
     var hover by mutableStateOf<Int?>(null); private set
@@ -105,7 +107,7 @@ class GameModel(
 
     private fun load(g: Game) {
         stopPlayback(quiet = true)
-        game = g; selected = null; dragging = null; hover = null; hintSquares = emptyList(); showFinish = false
+        game = g; selected = null; cursor = null; dragging = null; hover = null; hintSquares = emptyList(); showFinish = false
         standing = null; suggestion = null; cascade = if (g.over) 9 else 0
         savedForShelf = g.kind.day?.let { ShelfResults.has(context, it, g.rules) } ?: false
     }
@@ -188,8 +190,9 @@ class GameModel(
         return all.filter { setOf(i, it) == setOf(m.first, m.second) }
     }
 
-    fun tap(i: Int) {
+    fun tap(i: Int, byKey: Boolean = false) {
         val g = game ?: return
+        if (!byKey) cursor = null
         if (g.over) { showFinishIfDone(); return }
         if (playing) return
         selected?.let { s ->
@@ -211,7 +214,7 @@ class GameModel(
         val g = game ?: return
         if (g.over || playing) return
         if (dragging != i) {
-            dragging = i; selected = null
+            dragging = i; selected = null; cursor = null
             haptics.lift()
             val t = targets(i)
             if (t.isEmpty()) say("${g.board[i]} has nowhere to go right now.", Message.Tone.warn)
@@ -228,6 +231,37 @@ class GameModel(
             if (at != i) haptics.bump()
         } finally { dragging = null; hover = null }
     }
+
+    /** The screen turned: puts a tile being dragged back, and stops a held "Show me", since the finger's view is gone. */
+    fun letGo() {
+        dragging = null; hover = null
+        stopPlayback()
+    }
+
+    // A hardware keyboard (only what a finger can already do)
+
+    /** Arrows: the first shows where you are (the picked tile, or the center); the next ones move it, stopping at the edges. */
+    fun keyMove(rows: Int, cols: Int) {
+        val g = game ?: return
+        if (g.over || playing) return
+        val c = cursor ?: run { cursor = selected ?: 4; return }
+        val r = c / 3 + rows; val k = c % 3 + cols
+        if (r in 0..2 && k in 0..2) cursor = r * 3 + k
+    }
+
+    /** Enter or Space: the same as tapping the tile the arrows are on. On a finished board, the result. */
+    fun keyAct() {
+        val g = game ?: return
+        if (playing) return
+        if (g.over) { showFinishIfDone(); return }
+        val c = cursor ?: run { cursor = selected ?: 4; return }
+        tap(c, byKey = true)
+    }
+
+    /** Z, and Shift and Z. Not in a lesson, which has no undo. */
+    fun keyUndo() { if (canStep) undo() }
+    fun keyRedo() { if (canStep) redo() }
+    private val canStep get() = game?.over == false && !playing && !inLesson
 
     private fun move(a: Int, b: Int) {
         val g = game ?: return

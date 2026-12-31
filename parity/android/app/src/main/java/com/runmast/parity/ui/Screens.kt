@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -25,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.runmast.parity.engine.Game
 import com.runmast.parity.engine.Kind
 import com.runmast.parity.engine.Level
@@ -39,10 +42,29 @@ import com.runmast.parity.engine.Tables
 @Composable
 fun FinishSheet(model: GameModel, reminderOn: Boolean, reminderTime: String, onReminder: (Boolean) -> Unit, onShare: () -> Unit,
                 onLeaderboards: () -> Unit, onClose: () -> Unit) {
-    val g = model.game ?: return
-    val stats = model.store.stats
+    if (LocalWide.current) {
+        // A tablet: a card in the middle of the screen, not a sheet stretched along the bottom.
+        val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
+        Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.widthIn(max = 520.dp).fillMaxWidth(0.9f).heightIn(max = maxH).clip(RoundedCornerShape(28.dp))
+                .background(PColors.sheet).padding(top = 22.dp).testTag("finish")) {
+                FinishContent(model, reminderOn, reminderTime, onReminder, onShare, onLeaderboards, onClose)
+            }
+        }
+        return
+    }
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = PColors.sheet, modifier = Modifier.testTag("finish")) {
+        FinishContent(model, reminderOn, reminderTime, onReminder, onShare, onLeaderboards, onClose)
+    }
+}
+
+@Composable
+private fun FinishContent(model: GameModel, reminderOn: Boolean, reminderTime: String, onReminder: (Boolean) -> Unit, onShare: () -> Unit,
+                          onLeaderboards: () -> Unit, onClose: () -> Unit) {
+    val g = model.game ?: return
+    val stats = model.store.stats
+    run {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(eyebrow(g), style = label(12.sp), letterSpacing = 1.4.sp, color = PColors.muted)
@@ -72,7 +94,7 @@ fun FinishSheet(model: GameModel, reminderOn: Boolean, reminderTime: String, onR
                     HorizontalDivider(color = PColors.line)
                     InfoRow("📚", if (model.savedForShelf) "Saved for Game Shelf" else "Not saved for Game Shelf",
                         if (model.savedForShelf) "Game Shelf reads it from here, no copying or pasting"
-                        else if (g.won) "Parity couldn't save it on this phone" else "Only solved boards go to Game Shelf",
+                        else if (g.won) "Parity couldn't save it on this device" else "Only solved boards go to Game Shelf",
                         Modifier.testTag("finish-shelf")) {
                         Text(if (model.savedForShelf) "✓" else "–", fontWeight = FontWeight.Bold, color = if (model.savedForShelf) PColors.ok else PColors.muted)
                     }
@@ -167,8 +189,11 @@ fun Page(title: String, tag: String, onBack: () -> Unit, content: @Composable Co
                 navigationIcon = {
                     IconButton(onClick = onBack, modifier = Modifier.testTag("back")) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 })
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            // On a tablet the page keeps a reading width in the middle of the screen.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            }
         }
     }
 }
@@ -255,7 +280,7 @@ fun MenuPage(model: GameModel, hapticsOn: Boolean, reminderOn: Boolean, reminder
             MenuRow("Time", "reminder-time", trailing = { Text(reminderTime, color = PColors.ok, fontWeight = FontWeight.SemiBold) }, onClick = onReminderTime)
         }
     }
-    Footnote("Vibration includes a crisp tick when a move takes you closer to home and a flat one when it takes you further. The reminder is set on your phone and skipped on days you’ve played; it may come a few minutes late.")
+    Footnote("Vibration includes a crisp tick when a move takes you closer to home and a flat one when it takes you further. The reminder is set on this device and skipped on days you’ve played; it may come a few minutes late.")
 
     Column(Modifier.fillMaxWidth().panel()) { MenuRow("About Parity", "menu-about", onClick = onAbout) }
 }
@@ -308,7 +333,7 @@ fun AboutPage(version: String, build: String, onLink: (String) -> Unit, onBack: 
             Text(text, color = PColors.ok, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { onLink(url) }.padding(16.dp).testTag(tag))
         }
     }
-    Footnote("Parity keeps your games on this phone. It collects nothing, and has no sign-in or ads. Leaderboards are Google Play Games.")
+    Footnote("Parity keeps your games on this device. It collects nothing, and has no sign-in or ads. Leaderboards are Google Play Games.")
 }
 
 @Composable

@@ -1,6 +1,6 @@
-# Parity for iPhone
+# Parity for iPhone and iPad
 
-A SwiftUI rebuild of [Parity](https://gameshelf.co/parity), made for the phone. Same daily boards as the website, every day.
+A SwiftUI rebuild of [Parity](https://gameshelf.co/parity), made for the phone, with its own iPad layout ([the tablet pattern](../../docs/tablet-pattern.md); sizes in `App/App/Views/GameLayout.swift`). Same daily boards as the website, every day.
 
 ## What's here
 
@@ -45,4 +45,6 @@ xcodebuild test -project App/App.xcodeproj -scheme App \
 The app target is optimized in Debug too: unoptimized, building the move tables took 6 s on the simulator; optimized, 0.15 s.
 
 Debug builds accept test switches (release builds ignore them): `-ParityDay 2026-09-28`, `-ParityReset`,
-`-ParityNoGameCenter`, `-ParitySkipLessons`. Set `TEST_RUNNER_PARITY_SNAP_DIR=/some/dir` to save screenshots from the tap test.
+`-ParityNoGameCenter`, `-ParitySkipLessons`, `-ParityNarrow 507` (draws the game that many points wide, as iPad split screen
+does), `-ParityKeyProbe` (says which keys arrived). The tap test saves screenshots to `TEST_RUNNER_TAP_SNAP_DIR` (ServiceHouse
+sets it) or `TEST_RUNNER_PARITY_SNAP_DIR`.

@@ -70,6 +70,7 @@ struct FinishView: View {
                     Button("Back to the board") { dismiss() }
                         .font(Theme.text(16, .semibold)).foregroundStyle(Theme.muted)
                         .frame(maxWidth: .infinity).padding(.vertical, 8)
+                        .keyboardShortcut(.cancelAction)
                         .accessibilityIdentifier("close-finish")
                 }
                 .padding(.horizontal, 20).padding(.bottom, 24)

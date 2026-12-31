@@ -3,18 +3,20 @@ import SwiftUI
 /// The 3 × 3 board. Drag a tile to where it can go (the squares it can take light up), or tap it and then tap one.
 struct BoardView: View {
     @ObservedObject var model: GameModel
+    /// The space between tiles and around them, and the board's corner: a little more on a tablet.
+    var gap: CGFloat = 10, corner: CGFloat = 26
     @State private var drag: CGSize = .zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private let pad: CGFloat = 10, gap: CGFloat = 10
+    private var pad: CGFloat { gap }
 
     var body: some View {
         GeometryReader { geo in
             let side = min(geo.size.width, geo.size.height)
             let cell = (side - 2 * pad - 2 * gap) / 3
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 26, style: .continuous).fill(Color(hex: 0x0D1E29))
-                    .overlay(RoundedRectangle(cornerRadius: 26, style: .continuous).strokeBorder(Theme.line))
+                RoundedRectangle(cornerRadius: corner, style: .continuous).fill(Color(hex: 0x0D1E29))
+                    .overlay(RoundedRectangle(cornerRadius: corner, style: .continuous).strokeBorder(Theme.line))
                 ForEach(0..<9, id: \.self) { sq in
                     RoundedRectangle(cornerRadius: cell * 0.2, style: .continuous).fill(Color.black.opacity(0.22))
                         .frame(width: cell, height: cell)
@@ -55,7 +57,7 @@ struct BoardView: View {
                  lifted: lifted, picked: model.selected == sq,
                  target: targets.contains(sq), hover: model.hover == sq,
                  hint: model.hintSquares.contains(sq),
-                 lit: g.over && model.cascade >= v)
+                 lit: g.over && model.cascade >= v, cursor: model.cursor == sq)
             .position(center(sq, cell))
             .offset(lifted ? drag : .zero)
             .zIndex(lifted ? 10 : (model.selected == sq ? 5 : 0))
@@ -94,24 +96,25 @@ struct BoardView: View {
 struct TileView: View {
     let value: Int
     let size: CGFloat
-    var home = false, lifted = false, picked = false, target = false, hover = false, hint = false, lit = false
+    var home = false, lifted = false, picked = false, target = false, hover = false, hint = false, lit = false, cursor = false
     @State private var pulse = false
 
     var body: some View {
         let color = Theme.pair(value)
         let r = size * 0.2
+        let k = size > 130 ? size / 110 : 1   // a tablet's tile: its fine lines grow with it
         ZStack {
             RoundedRectangle(cornerRadius: r, style: .continuous).fill(Theme.tileBase)
                 .offset(y: lifted ? 9 : 5)
             RoundedRectangle(cornerRadius: r, style: .continuous)
                 .fill(LinearGradient(colors: [lit ? Theme.okDeep : Theme.tileTop, Theme.tileBottom], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .overlay(Grooves(odd: value % 2 == 1).stroke(color.opacity(0.2), lineWidth: 2).padding(size * 0.14))
+                .overlay(Grooves(odd: value % 2 == 1).stroke(color.opacity(0.2), lineWidth: 2 * k).padding(size * 0.14))
                 .overlay(RoundedRectangle(cornerRadius: r, style: .continuous).strokeBorder(Theme.tileEdge, lineWidth: 1))
                 .overlay(alignment: .bottom) {
-                    Capsule().fill(color.opacity(0.9)).frame(width: size * 0.62, height: 4).padding(.bottom, size * 0.08)
+                    Capsule().fill(color.opacity(0.9)).frame(width: size * 0.62, height: 4 * k).padding(.bottom, size * 0.08)
                 }
                 .overlay(alignment: .topTrailing) {
-                    if home { Circle().fill(Theme.ok).frame(width: 9, height: 9).shadow(color: Theme.ok, radius: 5).padding(size * 0.1) }
+                    if home { Circle().fill(Theme.ok).frame(width: 9 * k, height: 9 * k).shadow(color: Theme.ok, radius: 5).padding(size * 0.1) }
                 }
             Text("\(value)").font(Theme.numeral(size * 0.52)).foregroundStyle(lit ? Theme.ink : color)
                 .shadow(color: .black.opacity(0.35), radius: 1, y: 1)
@@ -120,10 +123,16 @@ struct TileView: View {
         .overlay {
             if target || picked || hint {
                 RoundedRectangle(cornerRadius: r, style: .continuous)
-                    .strokeBorder(hint ? Theme.accent : picked ? color : Theme.ok, lineWidth: hover ? 5 : 3)
+                    .strokeBorder(hint ? Theme.accent : picked ? color : Theme.ok, lineWidth: (hover ? 5 : 3) * k)
                     .background(RoundedRectangle(cornerRadius: r, style: .continuous).fill((hint ? Theme.accent : Theme.ok).opacity(hover ? 0.22 : 0.08)))
                     .shadow(color: (hint ? Theme.accent : Theme.ok).opacity(0.6), radius: hover ? 14 : 8)
                     .scaleEffect(hint && pulse ? 1.06 : 1)
+            }
+        }
+        .overlay {
+            // Where the arrow keys are: a white ring just inside the tile, so it reads on a picked or lit one too.
+            if cursor {
+                RoundedRectangle(cornerRadius: r * 0.8, style: .continuous).strokeBorder(Theme.ink, lineWidth: 3 * k).padding(5 * k)
             }
         }
         .scaleEffect(lifted ? 1.1 : lit ? 1.0 : (picked ? 1.04 : 1))

@@ -61,11 +61,32 @@ final class TapTest: XCTestCase {
         expectChange(from: before, what, "dragging it", file: file, line: line)
     }
 
-    /// Saves a screenshot when PARITY_SNAP_DIR is set (xcodebuild: TEST_RUNNER_PARITY_SNAP_DIR=/some/dir).
+    /// Saves a screenshot when TAP_SNAP_DIR (servicehouse's ios.py tap-test sets it) or PARITY_SNAP_DIR is set
+    /// (xcodebuild: TEST_RUNNER_PARITY_SNAP_DIR=/some/dir). On an iPad the names start with "ipad-".
     func snap(_ name: String) {
-        guard let dir = ProcessInfo.processInfo.environment["PARITY_SNAP_DIR"] else { return }
-        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+        let env = ProcessInfo.processInfo.environment
+        guard let dir = env["TAP_SNAP_DIR"] ?? env["PARITY_SNAP_DIR"] else { return }
+        let file = (isTablet ? "ipad-" : "") + name
+        guard let shot = UIImage(data: XCUIScreen.main.screenshot().pngRepresentation) else { return }
+        try? upright(shot).pngData()?.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(file).png"))
     }
+
+    /// The screen as it looks, as in Slate's tap test: sideways, the screenshot keeps the screen's own upright pixels with
+    /// the picture on its side, so turn them the way the device is turned. The pixel size is read from the CGImage: the
+    /// UIImage's own size can already say "landscape" while the pixels underneath are still upright.
+    func upright(_ shot: UIImage) -> UIImage {
+        let o = XCUIDevice.shared.orientation
+        guard let cg = shot.cgImage, cg.width < cg.height else { return shot }
+        let window = app.windows.firstMatch.frame
+        guard window.width > window.height else { return shot }
+        let turned = UIImage(cgImage: cg, scale: 1, orientation: o == .landscapeRight ? .right : .left)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: turned.size, format: format).image { _ in turned.draw(in: CGRect(origin: .zero, size: turned.size)) }
+    }
+
+    /// An iPad run: `ios.py tap-test parity --tablet` sets TAP_TABLET=1.
+    var isTablet: Bool { ProcessInfo.processInfo.environment["TAP_TABLET"] == "1" || UIDevice.current.userInterfaceIdiom == .pad }
 
     func tile(_ v: Int) -> XCUIElement { any("tile-\(v)") }
     func any(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id].firstMatch }
@@ -153,6 +174,137 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(any("lesson-skip").waitForExistence(timeout: 8))
         tap(any("lesson-skip"), "skip the lessons")
         XCTAssertTrue(any("chip").waitForExistence(timeout: 5))
+    }
+
+    // MARK: iPad (skipped on iPhone, which stays upright)
+
+    /// Everything a turn must keep: which board, where every tile is, the picked tile, and the moves made and left.
+    func boardState() -> String {
+        let tiles = (1...9).map { v in tile(v).label + (tile(v).isSelected ? " picked" : "") }
+        return ([any("chip").label, any("distance").label, any("path").value as? String ?? ""] + tiles).joined(separator: " | ")
+    }
+
+    /// Turning the iPad mid-game keeps the level, the board, the picked tile and the move count; the game plays on
+    /// sideways to its end, and the menu and the result show sideways too.
+    func testTabletTurnsMidGame() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone stays upright")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(any("chip").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        snap("1-portrait")
+        tap(any("play-today"), "play today's puzzle")
+        try playHint(byDrag: false, 1)
+        try playHint(byDrag: true, 2)
+        tap(any("hint"), "hint, for a tile that can move")
+        let next = try XCTUnwrap(hinted().first)
+        tap(next, "pick that tile up")
+        XCTAssertTrue((1...9).contains { tile($0).isSelected }, "a tile is picked")
+        let before = boardState()
+        XCTAssertTrue(before.contains("Move 2 of 2"), "two moves made: \(before)")
+        snap("2-portrait-midgame")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        snap("3-landscape-midgame")
+        XCTAssertEqual(boardState(), before, "the board, the picked tile and the move count are kept through the turn")
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(window.width, window.height, "the app turned with the iPad")
+        XCTAssertGreaterThan(any("hint").frame.minX, any("board").frame.maxX, "sideways, the buttons sit beside the board")
+        XCTAssertGreaterThan(any("distance").frame.minX, any("board").frame.maxX, "and so does the number")
+        for id in ["board", "hint", "path", "show-me", "menu"] {
+            XCTAssertTrue(window.contains(any(id).frame), "\(id) is all on screen sideways: \(any(id).frame) in \(window)")
+        }
+
+        tap(any("menu"), "menu, sideways")
+        snap("4-landscape-menu")
+        tap(any("menu-done"), "done, sideways")
+        try solveByHints(byDrag: true)
+        sleep(1)
+        snap("5-landscape-result")
+        tap(any("close-finish"), "back to the board, sideways")
+        snap("6-landscape-finished")
+
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        XCTAssertTrue(any("see-results").waitForExistence(timeout: 8), "the finished board is kept through the turn back")
+        XCTAssertGreaterThan(any("see-results").frame.minY, any("board").frame.maxY, "upright, the buttons are under the board")
+        snap("7-portrait-finished")
+        tap(any("see-results"), "see the result, upright")
+        sleep(1)
+        snap("8-portrait-result")
+    }
+
+    /// Split screen at half a 13-inch iPad's width (507 points, from the debug switch -ParityNarrow: the simulator can't
+    /// split its screen from a test) gets the phone layout, and plays.
+    func testTabletNarrowWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+        app.launchArguments += ["-ParityNarrow", "507"]
+        app.launch()
+        XCTAssertTrue(any("chip").waitForExistence(timeout: 8), "the board shows")
+        tap(any("play-today"), "play today's puzzle, in a narrow window")
+        snap("9-split-half")
+        XCTAssertLessThanOrEqual(any("board").frame.width, 507, "the board fits the narrow window")
+        XCTAssertGreaterThan(any("hint").frame.minY, any("board").frame.maxY, "the phone layout: the buttons under the board")
+        try playHint(byDrag: true, 1)
+        XCTAssertEqual(any("path").value as? String, "Move 1 of 1, 9 from home")
+    }
+
+    /// A real resized window (an iPad set to windowed apps): dragged smaller by its corner it gets the phone layout, and the
+    /// window's own dots, top left, don't cover the game's name. Then it is dragged back to the full screen.
+    func testTabletResizedWindow() throws {
+        try XCTSkipUnless(isTablet, "iPad only")
+        XCUIDevice.shared.orientation = .portrait
+        XCTAssertTrue(any("chip").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let screen = board.frame
+        func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            board.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: x, dy: y))
+        }
+        func window() -> CGRect { app.windows.firstMatch.frame }
+        func dragCorner(to x: CGFloat, _ y: CGFloat) {
+            at(window().maxX - 6, window().maxY - 6).press(forDuration: 0.3, thenDragTo: at(x, y), withVelocity: .slow, thenHoldForDuration: 0.5)
+            sleep(2)
+        }
+        dragCorner(to: screen.width * 0.52, screen.height * 0.95)
+        print("RESIZED WINDOW: \(window()) on a screen of \(screen)")
+        try XCTSkipUnless(window().width < 600, "this iPad doesn't resize windows (Settings, Multitasking: Full Screen Apps)")
+        defer {
+            dragCorner(to: screen.width - 2, screen.height - 2)
+            print("WINDOW PUT BACK: \(window())")
+        }
+        snap("12-resized-window")
+        XCTAssertGreaterThan(any("hint").frame.minY, any("board").frame.maxY, "the phone layout: the buttons under the board")
+        XCTAssertGreaterThan(app.staticTexts["Parity"].firstMatch.frame.minX - window().minX, 56, "the name is clear of the window's dots")
+        XCTAssertLessThanOrEqual(any("menu").frame.maxX, window().maxX, "the menu button still fits")
+    }
+
+    /// A hardware keyboard: a key reaches the game. Z (undo) at the start of a board says there's nothing to undo.
+    ///
+    /// Only a letter is checked, and only on the iPad, because XCUITest is known to deliver no more (docs/tablet-pattern.md):
+    /// the arrows, Return and Space are checked on the model in KeyboardTests, and the Android tap test sends every key.
+    func testHardwareKeyboard() throws {
+        try XCTSkipUnless(isTablet, "iPad only: the iPhone simulator doesn't deliver typeKey to the app")
+        app.terminate()
+        app.launchArguments += ["-ParityKeyProbe"]
+        app.launch()
+        XCTAssertTrue(any("chip").waitForExistence(timeout: 8), "the board shows")
+        sleep(1)
+        let probe = any("key-catcher")
+        func heard() -> String { probe.exists ? (probe.value as? String ?? "?") : "missing" }
+        print("KEY PROBE before typing: \(heard())")
+        app.typeKey("z", modifierFlags: [])
+        let said = expectation(for: NSPredicate { _, _ in self.any("message").label.contains("at the start") }, evaluatedWith: nil)
+        let got = XCTWaiter.wait(for: [said], timeout: 8)
+        XCTAssertEqual(got, .completed, "Z is undo (key catcher: \(heard()); message: \(any("message").label))")
+        for (name, key) in [("up arrow", XCUIKeyboardKey.upArrow), ("space", .space), ("return", .return)] {
+            app.typeKey(key, modifierFlags: [])
+            usleep(400_000)
+            print("KEY PROBE after \(name): \(heard())")
+        }
+        snap("10-keyboard")
     }
 
     func testEveryControlResponds() throws {
