@@ -16,8 +16,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
@@ -27,6 +36,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.runmast.rungs.data.Store
 import com.runmast.rungs.engine.DayKey
 import com.runmast.rungs.engine.DayResult
@@ -41,14 +52,36 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
+/** A sheet up from the bottom on a phone; on a tablet a card in the middle of the screen, not a sheet stretched along the bottom. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun CardOrSheet(tag: String, onClose: () -> Unit, content: @Composable () -> Unit) {
+    if (LocalWide.current) {
+        val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
+        Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            Box(Modifier.widthIn(max = 520.dp).fillMaxWidth(0.9f).heightIn(max = maxH).clip(RoundedCornerShape(28.dp))
+                .background(RungsColors.sheet).padding(top = 24.dp).testTag(tag)) { content() }
+        }
+    } else {
+        ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+            containerColor = RungsColors.sheet, modifier = Modifier.testTag(tag)) {
+            // Compose's sheet ignores Escape on a hardware keyboard, so it listens for the key itself, holding the focus so
+            // the key arrives. (Game Shelf's fix.)
+            val keys = remember { FocusRequester() }
+            LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
+            Box(Modifier.onPreviewKeyEvent {
+                (it.key == Key.Escape).also { esc -> if (esc && it.type == KeyEventType.KeyDown) onClose() }
+            }.focusRequester(keys).focusTarget()) { content() }
+        }
+    }
+}
+
 // The results sheet (mock-up 3)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FinishSheet(model: GameModel, reminderOn: Boolean, onReminder: (Boolean) -> Unit, onShare: () -> Unit, onTrophy: () -> Unit,
                 onStats: () -> Unit, onClose: () -> Unit) {
-    val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = RungsColors.sheet, modifier = Modifier.testTag("finish")) {
+    CardOrSheet("finish", onClose) {
         val game = model.game
         val stats = model.store.stats
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 22.dp).padding(bottom = 24.dp),
@@ -85,7 +118,7 @@ fun FinishSheet(model: GameModel, reminderOn: Boolean, onReminder: (Boolean) -> 
                             else "Best: $best $days",
                             modifier = Modifier.clickable(onClick = onStats).testTag("finish-streak"))
                         InfoRow("📚", if (model.savedForShelf) "Saved for Game Shelf" else "Not saved for Game Shelf",
-                            if (model.savedForShelf) "Game Shelf reads it from here, no copying or pasting" else "Rungs couldn't save it on this phone",
+                            if (model.savedForShelf) "Game Shelf reads it from here, no copying or pasting" else "Rungs couldn't save it on this device",
                             trailing = { Text(if (model.savedForShelf) "✓" else "!", color = if (model.savedForShelf) RungsColors.goodText else RungsColors.gold,
                                 fontWeight = FontWeight.Bold) })
                         if (game.won || reminderOn) InfoRow("⏰", "Remind me tomorrow", "Only if you haven't played yet",
@@ -149,11 +182,9 @@ fun AnswerLadder(puzzle: Puzzle, modifier: Modifier = Modifier) {
 }
 
 /** The question that opens once all four pairs hold: what is the hidden ladder? Free. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LadderQuestionSheet(model: GameModel, onClose: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = RungsColors.sheet, modifier = Modifier.testTag("ladder-question")) {
+    CardOrSheet("ladder-question", onClose) {
         val g = model.game
         Column(Modifier.padding(horizontal = 22.dp).padding(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (g.ladderFound) "Ladder: ${g.puzzle.stackName}" else "All four pairs hold.", fontSize = 20.sp, fontWeight = FontWeight.Bold,
@@ -195,8 +226,11 @@ fun Page(title: String, tag: String, onBack: () -> Unit, content: @Composable Co
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
                     }
                 })
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp).padding(bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            // On a tablet the page keeps a reading width in the middle of the screen.
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+                Column(Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)
+                    .padding(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp), content = content)
+            }
         }
     }
 }
@@ -259,7 +293,7 @@ fun AboutScreen(version: String, build: String, onLink: (String) -> Unit, onBack
             Text(label, color = RungsColors.gold, fontSize = 16.sp, modifier = Modifier.fillMaxWidth().clickable { onLink(url) }.padding(16.dp).testTag(tag))
         }
     }
-    Text("Rungs keeps your games on this phone. It collects nothing, and has no sign-in or ads. Leaderboards are Google Play Games.",
+    Text("Rungs keeps your games on this device. It collects nothing, and has no sign-in or ads. Leaderboards are Google Play Games.",
         fontSize = 13.sp, color = RungsColors.muted)
 }
 
@@ -295,7 +329,9 @@ fun TutorialScreen(onStart: () -> Unit, onSkip: () -> Unit) {
         Triple("Find the hidden ladder", "One word in each phrase is a step on a hidden ladder. Name it for free once your pairs hold.", "✨"),
     )
     NightBackground(Modifier.testTag("tutorial")) {
-        Column(Modifier.fillMaxSize().systemBarsPadding().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        // On a tablet the cards keep a phone's reading width in the middle of the screen.
+        Column(Modifier.align(Alignment.Center).widthIn(max = 560.dp).fillMaxSize().systemBarsPadding().padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally) {
             Spacer(Modifier.weight(1f))
             Text(pages[page].third, fontSize = 60.sp)
             Text(pages[page].first, fontFamily = TitleFont, fontSize = 30.sp, fontWeight = FontWeight.Bold, color = RungsColors.cream,
@@ -400,7 +436,7 @@ fun ReminderDialog(on: Boolean, hour: Int, minute: Int, onToggle: (Boolean) -> U
                 if (on) TextButton(onClick = onTime, modifier = Modifier.testTag("reminder-time")) {
                     Text("At %d:%02d %s".format(if (hour % 12 == 0) 12 else hour % 12, minute, if (hour < 12) "AM" else "PM"))
                 }
-                Text("Set on your phone, and skipped on days you've already played. It may come a few minutes late.",
+                Text("Set on this device, and skipped on days you've already played. It may come a few minutes late.",
                     fontSize = 13.sp, color = RungsColors.muted, modifier = Modifier.padding(top = 8.dp))
             }
         },

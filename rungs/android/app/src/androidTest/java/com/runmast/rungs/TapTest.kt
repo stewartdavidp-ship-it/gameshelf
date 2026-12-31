@@ -4,6 +4,14 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -31,12 +39,15 @@ import com.runmast.rungs.engine.Puzzle
 import com.runmast.rungs.engine.Rungs
 import org.hamcrest.Matchers.not
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * The tap test (decision 5, David 2026-12-09): taps every control in Rungs and fails on any tap that changes nothing, the
@@ -173,7 +184,311 @@ class TapTest {
         waitFor("the results sheet") { exists("finish") }
     }
 
+    // Tablets: `android.py tap-test rungs --tablet` passes tablet=1
+
+    private val instrumentation get() = InstrumentationRegistry.getInstrumentation()
+    private val isTablet get() = InstrumentationRegistry.getArguments().getString("tablet") == "1"
+    /** The tablet tests' puzzle: Baseball hits, SINGLE BED up to HOMER SIMPSON. */
+    private val hitsDay = DayKey(2026, 12, 30)
+
+    /**
+     * Saves a screenshot to the app's files/snaps folder; ServiceHouse's tap test brings them back with the log. On a
+     * tablet the names start with "tablet-".
+     */
+    private fun snap(name: String) {
+        compose.waitForIdle()
+        val bmp = instrumentation.uiAutomation.takeScreenshot() ?: return
+        val dir = instrumentation.targetContext.getExternalFilesDir("snaps") ?: return
+        dir.mkdirs()
+        File(dir, (if (isTablet) "tablet-" else "") + "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+
+    /** Turns the device until the app's window is upright (portrait) or sideways, whichever way round the screen is. */
+    private fun turn(portrait: Boolean) {
+        for (r in listOf(Surface.ROTATION_0, Surface.ROTATION_90, Surface.ROTATION_270)) {
+            instrumentation.uiAutomation.setRotation(r)
+            Thread.sleep(1500); compose.waitForIdle()
+            var upright = false
+            scenario.onActivity { upright = it.window.decorView.height > it.window.decorView.width }
+            if (upright == portrait) return
+        }
+        fail("Couldn't turn the tablet ${if (portrait) "upright" else "sideways"}")
+    }
+
+    private fun letItTurnFreely() = instrumentation.uiAutomation.setRotation(android.app.UiAutomation.ROTATION_UNFREEZE)
+
+    private fun <T> config(tag: String, key: androidx.compose.ui.semantics.SemanticsPropertyKey<T>): T? =
+        if (exists(tag)) node(tag).fetchSemanticsNode().config.getOrNull(key) else null
+    private fun desc(tag: String) = config(tag, SemanticsProperties.ContentDescription)?.firstOrNull() ?: ""
+    private fun isPicked(tag: String) = config(tag, SemanticsProperties.Selected) == true
+    private fun isOutlined(tag: String) = config(tag, SemanticsProperties.StateDescription) == "outlined"
+    private fun box(tag: String) = node(tag).fetchSemanticsNode().boundsInRoot
+
     // The tests
+
+    /**
+     * A tablet turns mid-game: the rungs and the picked word are kept, the game plays on sideways to its end, and the
+     * results show sideways and upright. Skipped on phones, which stay upright.
+     */
+    @Test fun tabletTurnsMidGame() {
+        assumeTrue("tablet only: phones stay upright", isTablet)
+        launch("rungsDay" to hitsDay.toString())
+        try {
+            turn(portrait = true)
+            snap("1-portrait")
+            val p = Game.daily(hitsDay).puzzle
+            val o = p.order
+            // The first two pairs go up in the wrong order, so the first climb asks the ladder question.
+            fun first(i: Int): Int = p.pairs[o[i]][0]
+            fun second(i: Int): Int = p.pairs[o[i]][1]
+            tap(word(p, first(1))); tap(word(p, second(1)))
+            tap(word(p, first(0))); tap(word(p, second(0)))
+            tap(word(p, first(2)))
+            snap("2-portrait-midgame")
+            assertTrue("upright, the ladder is above the words", box("rung-0").bottom <= box(word(p, first(2))).top)
+            val rungs = listOf(desc("rung-0"), desc("rung-1"))
+            turn(portrait = false)
+            snap("3-landscape-midgame")
+            assertEquals("the rungs are kept through the turn", rungs, listOf(desc("rung-0"), desc("rung-1")))
+            assertTrue("the picked word is kept through the turn", isPicked(word(p, first(2))))
+            assertTrue("sideways, the ladder is left of the words", box("rung-0").right <= box(word(p, first(2))).left)
+            tap(word(p, second(2)))
+            waitFor("the last pair to stack itself") { exists("rung-3") }
+            settle(600)
+            snap("4-landscape-full")
+            tap("climb"); settle()
+            waitFor("the ladder question, sideways") { exists("ladder-question") }
+            snap("5-landscape-question")
+            tap("choice-0")
+            waitFor("the question to close") { !exists("ladder-question") }
+            tap("menu"); snap("6-landscape-menu"); back()
+            // Move the bottom rung up one by dragging it, then climb to the end.
+            val rise = box("rung-1").center.y - box("rung-0").center.y
+            tap("rung-0") { it.performTouchInput { down(center); repeat(8) { moveBy(androidx.compose.ui.geometry.Offset(0f, rise / 7)) }; up() } }
+            settle(600)
+            assertTrue("the first pair is on the bottom rung: ${desc("rung-0")}", desc("rung-0").contains(p.word(first(0))))
+            tap("climb"); settle()
+            waitFor("the results card, sideways") { exists("finish") }
+            Thread.sleep(800)
+            snap("7-landscape-results")
+            tap("close-finish"); tap("ask-reminder-no")
+            snap("8-landscape-finished")
+            turn(portrait = true)
+            waitFor("the finished game, upright") { exists("see-results") }
+            snap("9-portrait-finished")
+            tap("see-results")
+            Thread.sleep(800)
+            snap("10-portrait-results")
+        } finally { letItTurnFreely() }
+    }
+
+    /** A picture puzzle and the pages both ways round, for the screenshots. */
+    @Test fun tabletPicturesAndPages() {
+        assumeTrue("tablet only", isTablet)
+        launch()
+        try {
+            turn(portrait = false)
+            snap("11-landscape-pictures")
+            tap("menu"); tap("menu-how"); snap("12-landscape-how-to"); tap("back")
+            turn(portrait = true)
+            snap("13-portrait-pictures")
+            tap("menu"); tap("menu-past"); snap("14-portrait-past"); tap("back")
+        } finally { letItTurnFreely() }
+    }
+
+    /** Split screen at half a tablet's width (507dp, from the debug switch rungsNarrow) gets the phone layout, and plays. */
+    @Test fun tabletNarrowWindow() {
+        assumeTrue("tablet only", isTablet)
+        launch("rungsDay" to hitsDay.toString(), "rungsNarrow" to "507")
+        try {
+            turn(portrait = true)
+            snap("15-split-half")
+            val p = Game.daily(hitsDay).puzzle
+            val (a, b) = p.pairs[p.order[0]]
+            val density = instrumentation.targetContext.resources.displayMetrics.density
+            assertEquals("the phone's tiles", 52f, box(word(p, a)).height / density, 1.5f)
+            tap(word(p, a)); tap(word(p, b))
+            assertTrue("the pair is on the bottom rung", desc("rung-0").contains(p.word(a)))
+        } finally { letItTurnFreely() }
+    }
+
+    /**
+     * A real keyboard to Android: a USB one made by the system's `uinput` tool, so the device's configuration changes the
+     * way it does when someone connects or removes one. Closing it is pulling it out. (From Word Boxing's tap test.)
+     */
+    private class PluggedKeyboard : AutoCloseable {
+        private val ends = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommandRw("uinput -")
+        private val out = ParcelFileDescriptor.AutoCloseOutputStream(ends[1])
+
+        init {
+            // 100 = the kinds of event it sends (1: keys); 101 = its keys: letters, Return, Tab, Delete, space, Escape, the arrows.
+            // No OK key: with one, Android takes the arrows for a direction pad and doesn't count this as a keyboard.
+            val keys = (16..25) + (30..38) + (44..50) + listOf(ESCAPE, TAB, RETURN, 14, 57, 103, 105, RIGHT, 108)
+            send("""{"id":1,"command":"register","name":"Rungs test keyboard","vid":6353,"pid":11538,"bus":"usb",
+                "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}""")
+        }
+
+        private fun send(json: String) { out.write((json + "\n").toByteArray()); out.flush() }
+        fun press(k: Int) = send("""{"id":1,"command":"inject","events":[1,$k,1,0,0,0,1,$k,0,0,0,0]}""")
+        override fun close() { out.close(); ends[0].close() }
+
+        companion object { const val RETURN = 28; const val TAB = 15; const val ESCAPE = 1; const val RIGHT = 106; const val H = 35 }
+    }
+
+    private fun keyboardAttached(): Boolean {
+        var kind = 0
+        scenario.onActivity { kind = it.resources.configuration.keyboard }
+        return kind == Configuration.KEYBOARD_QWERTY
+    }
+
+    private fun plugIn(): PluggedKeyboard {
+        val k = PluggedKeyboard()
+        val end = System.currentTimeMillis() + 8000
+        while (!keyboardAttached()) {
+            if (System.currentTimeMillis() > end) { k.close(); fail("Android never saw the keyboard. It has: " +
+                InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.joinToString { "${it.name} (type ${it.keyboardType})" }) }
+            Thread.sleep(100)
+        }
+        Thread.sleep(1000); compose.waitForIdle()
+        return k
+    }
+
+    private fun PluggedKeyboard.pullOut() {
+        close()
+        waitFor("Android to see the keyboard go") { !keyboardAttached() }
+        Thread.sleep(1000); compose.waitForIdle()
+    }
+
+    /** A finger on the glass: Compose's own test taps never put Android in touch mode, which is what eats a key. */
+    private fun touch(tag: String) {
+        val at = node(tag).fetchSemanticsNode().boundsInWindow.center
+        val t = android.os.SystemClock.uptimeMillis()
+        for ((i, action) in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).withIndex()) {
+            val e = MotionEvent.obtain(t, t + i * 60, action, at.x, at.y, 0)
+            e.source = InputDevice.SOURCE_TOUCHSCREEN
+            instrumentation.sendPointerSync(e); e.recycle()
+        }
+        compose.waitForIdle()
+    }
+
+    /** Connecting or removing a keyboard mid-game keeps the ladder, the picked word and the outline, and so does practice. */
+    @Test fun keyboardPluggedInMidGameKeepsIt() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch("rungsDay" to hitsDay.toString())
+        assertTrue("no keyboard to begin with, so connecting one is a change", !keyboardAttached())
+        val p = Game.daily(hitsDay).puzzle
+        val (a, b) = p.pairs[p.order[0]]
+        val picked = word(p, p.pairs[p.order[1]][0])
+        tap(word(p, a)); tap(word(p, b)); tap(picked)
+        val rung = desc("rung-0")
+        val keyboard = plugIn()
+        assertEquals("connecting a keyboard keeps the ladder", rung, desc("rung-0"))
+        assertTrue("and the picked word", isPicked(picked))
+        keyboard.press(PluggedKeyboard.H)
+        waitFor("the keyboard's H to outline HOMER") { isOutlined("word-HOMER") }
+        keyboard.pullOut()
+        assertEquals("removing the keyboard keeps the ladder", rung, desc("rung-0"))
+        assertTrue("and the picked word", isPicked(picked))
+        assertTrue("and the outline", isOutlined("word-HOMER"))
+    }
+
+    /**
+     * Touch the board, then press a key on the keyboard: the first press counts, also when Tab had moved the focus to a
+     * button before the touch. Escape closes the results.
+     */
+    @Test fun firstKeyWorksRightAfterATouch() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch("rungsDay" to hitsDay.toString())
+        val game = Game.daily(hitsDay)
+        val p = game.puzzle
+        val first = word(p, game.dealt[0])
+        val keyboard = plugIn()
+        try {
+            touch(word(p, game.dealt[7]))
+            waitFor("the touch to pick a word") { isPicked(word(p, game.dealt[7])) }
+            touch(word(p, game.dealt[7]))
+            waitFor("the second touch to put it down") { !isPicked(word(p, game.dealt[7])) }
+            keyboard.press(PluggedKeyboard.RIGHT)
+            waitFor("the first arrow after a touch to outline the first word", 6000) { isOutlined(first) }
+            keyboard.press(PluggedKeyboard.TAB); settle(400)
+            touch(word(p, game.dealt[7])); touch(word(p, game.dealt[7]))
+            waitFor("the touches to put the outline away") { !isOutlined(first) && !isPicked(word(p, game.dealt[7])) }
+            keyboard.press(PluggedKeyboard.RIGHT)
+            waitFor("the first arrow after Tab and a touch to outline the first word", 6000) { isOutlined(first) }
+            stack(p, p.order)
+            keyboard.press(PluggedKeyboard.TAB); settle(400)
+            val flipped = desc("rung-3")
+            touch("rung-3")
+            waitFor("the touch to flip the top rung") { desc("rung-3") != flipped }
+            keyboard.press(PluggedKeyboard.RETURN)
+            waitFor("the first Return after a touch to climb, and the results", 15000) { exists("finish") }
+            settle(600)
+            keyboard.press(PluggedKeyboard.ESCAPE)
+            waitFor("Escape to close the results", 6000) { !exists("finish") }
+        } finally { keyboard.pullOut(); instrumentation.setInTouchMode(true) }
+    }
+
+    /** A hardware keyboard (a tablet's, mostly, but any phone can have one) plays a whole game: every key, sent for real. */
+    @Test fun hardwareKeyboardPlays() {
+        launch("rungsDay" to hitsDay.toString())
+        fun key(code: Int) {
+            instrumentation.sendKeyDownUpSync(code)
+            compose.waitForIdle()
+        }
+        fun shifted(code: Int) {
+            val t = android.os.SystemClock.uptimeMillis()
+            for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP))
+                instrumentation.sendKeySync(KeyEvent(t, t, action, code, 0, KeyEvent.META_SHIFT_ON or KeyEvent.META_SHIFT_LEFT_ON))
+            compose.waitForIdle()
+        }
+        key(KeyEvent.KEYCODE_H)
+        waitFor("H to outline HOMER") { isOutlined("word-HOMER") }
+        assertTrue("a letter picks nothing", !isPicked("word-HOMER"))
+        key(KeyEvent.KEYCODE_ENTER)
+        waitFor("Enter to pick HOMER") { isPicked("word-HOMER") }
+        key(KeyEvent.KEYCODE_DEL)
+        waitFor("Delete to put HOMER down") { !isPicked("word-HOMER") }
+        key(KeyEvent.KEYCODE_SPACE)
+        waitFor("Space to pick HOMER again") { isPicked("word-HOMER") }
+        key(KeyEvent.KEYCODE_B)
+        waitFor("B to outline BED") { isOutlined("word-BED") }
+        snap("16-keyboard")
+        key(KeyEvent.KEYCODE_ENTER)
+        waitFor("Enter to put HOMER and BED on the ladder") { exists("rung-0") }
+        key(KeyEvent.KEYCODE_DEL)
+        waitFor("Delete to take them apart") { !exists("rung-0") }
+
+        // The arrows go round the words and onto the ladder.
+        val dealt = Game.daily(hitsDay).let { g -> g.dealt.map { "word-${g.puzzle.word(it)}" } }
+        tap(dealt[7]); tap(dealt[7])                 // a touch puts the outline away
+        key(KeyEvent.KEYCODE_DPAD_RIGHT)
+        waitFor("the first arrow to outline the first word") { isOutlined(dealt[0]) }
+        key(KeyEvent.KEYCODE_DPAD_RIGHT); key(KeyEvent.KEYCODE_DPAD_DOWN)
+        waitFor("Right then Down to reach the sixth word") { isOutlined(dealt[5]) }
+
+        // Two pairs in the wrong order, then Shift and an arrow swaps them.
+        for ((a, b) in listOf(KeyEvent.KEYCODE_D to KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_S to KeyEvent.KEYCODE_B)) {
+            key(a)
+            while (b == KeyEvent.KEYCODE_B && !isOutlined("word-SINGLE")) key(a)      // SINGLE and SIMPSON both start with S
+            key(KeyEvent.KEYCODE_ENTER); key(b); key(KeyEvent.KEYCODE_ENTER)
+        }
+        waitFor("two pairs on the ladder") { desc("rung-1").contains("SINGLE") }
+        while (!isOutlined("rung-0")) key(KeyEvent.KEYCODE_DPAD_UP)
+        key(KeyEvent.KEYCODE_SPACE)
+        waitFor("Space to flip the rung") { desc("rung-0").endsWith("AGENT DOUBLE") }
+        shifted(KeyEvent.KEYCODE_DPAD_UP)
+        waitFor("Shift and Up to move the rung up") { desc("rung-1").contains("DOUBLE") && isOutlined("rung-1") }
+
+        // The last pairs, then Enter climbs.
+        key(KeyEvent.KEYCODE_H); key(KeyEvent.KEYCODE_ENTER); key(KeyEvent.KEYCODE_S); key(KeyEvent.KEYCODE_ENTER)
+        waitFor("the last pair to stack itself") { exists("rung-3") }
+        settle(600)
+        while (!isOutlined("rung-2")) key(if (isOutlined("rung-3")) KeyEvent.KEYCODE_DPAD_DOWN else KeyEvent.KEYCODE_DPAD_UP)
+        shifted(KeyEvent.KEYCODE_DPAD_UP)
+        waitFor("HOMER SIMPSON on top") { desc("rung-3").contains("HOMER") }
+        key(KeyEvent.KEYCODE_ENTER)
+        waitFor("Enter to climb, and the results", 15000) { exists("finish") }
+    }
 
     @Test fun everyControlDoesSomething() {
         launch()

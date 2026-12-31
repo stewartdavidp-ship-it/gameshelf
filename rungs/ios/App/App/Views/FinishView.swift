@@ -88,6 +88,7 @@ struct FinishView: View {
                 Button("Back to the ladder") { dismiss() }
                     .font(.system(size: 16, weight: .semibold)).foregroundStyle(Theme.muted)
                     .padding(.vertical, 14)
+                    .keyboardShortcut(.cancelAction)
                     .accessibilityIdentifier("close-finish")
                 if game.counts { NextPuzzleCountdown().padding(.bottom, 20) }
             }
@@ -177,9 +178,21 @@ struct AnswerLadder: View {
     }
 }
 
+/// On an iPad a sheet is a tall card; this one is short, so the card shrinks to it. An iPhone goes by the sheet's detents.
+private struct CardToFit: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.presentationSizing(.form.fitted(horizontal: false, vertical: true))
+        } else {
+            content
+        }
+    }
+}
+
 /// The question that opens once all four pairs hold: what is the hidden ladder? Free.
 struct LadderQuestionView: View {
     @ObservedObject var model: GameModel
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         let g = model.game
@@ -217,6 +230,11 @@ struct LadderQuestionView: View {
         .padding(22)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(red: 0.11, green: 0.105, blue: 0.125).ignoresSafeArea())
+        .background {
+            // Escape on a hardware keyboard closes the question; a swipe or a tap outside does it by touch.
+            Button("Close") { dismiss() }.keyboardShortcut(.cancelAction).opacity(0).accessibilityHidden(true)
+        }
+        .modifier(CardToFit())
         .accessibilityIdentifier("ladder-question")
     }
 }

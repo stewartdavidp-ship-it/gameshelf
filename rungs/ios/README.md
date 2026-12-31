@@ -1,4 +1,4 @@
-# Rungs for iPhone
+# Rungs for iPhone and iPad
 
 A SwiftUI rebuild of [Rungs](https://gameshelf.co/rungs), made for the phone. Same daily puzzle as the website, every
 day: pair eight words into four phrases, stack them on the ladder from least to most, and find the hidden ladder.

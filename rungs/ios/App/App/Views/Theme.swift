@@ -87,6 +87,7 @@ struct GoldButton: View {
     let title: String
     var symbol: String?
     var enabled = true
+    var height: CGFloat = 52
     let action: () -> Void
 
     var body: some View {
@@ -96,7 +97,7 @@ struct GoldButton: View {
                 if let symbol { Image(systemName: symbol) }
             }
             .font(.system(size: 18, weight: .heavy))
-            .frame(maxWidth: .infinity, minHeight: 52)
+            .frame(maxWidth: .infinity, minHeight: height)
             .foregroundStyle(Theme.ink)
             .background(LinearGradient(colors: [Theme.gold, Theme.goldDeep], startPoint: .top, endPoint: .bottom),
                         in: RoundedRectangle(cornerRadius: 16, style: .continuous))

@@ -43,7 +43,7 @@ struct MenuView: View {
                         }), displayedComponents: .hourAndMinute)
                     }
                 } header: { Text("Settings") } footer: {
-                    Text("The reminder is set on your phone. It's skipped on days you've already played.")
+                    Text("The reminder is set on this device. It's skipped on days you've already played.")
                 }
                 Section {
                     Button(action: replayTutorial) { Label("Replay the tutorial", systemImage: "graduationcap") }
@@ -56,7 +56,7 @@ struct MenuView: View {
             .background(NightBackground())
             .navigationTitle("Menu")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.accessibilityIdentifier("menu-done") } }
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("menu-done") } }
         }
     }
 }
@@ -133,7 +133,7 @@ struct AboutView: View {
                 Link("More games: Game Shelf", destination: URL(string: "https://gameshelf.co")!)
                 Link("Privacy", destination: URL(string: "https://gameshelf.co/privacy/")!)
             } footer: {
-                Text("Rungs keeps your games on this phone. It collects nothing, and has no sign-in or ads. Leaderboards are Apple's Game Center.")
+                Text("Rungs keeps your games on this device. It collects nothing, and has no sign-in or ads. Leaderboards are Apple's Game Center.")
             }
         }
         .scrollContentBackground(.hidden)
@@ -210,6 +210,8 @@ struct TutorialView: View {
                 .accessibilityIdentifier("tutorial-skip")
                 .padding(.bottom, 12)
         }
+        .frame(maxWidth: 560)   // on an iPad, the cards keep a phone's reading width in the middle of the screen
+        .frame(maxWidth: .infinity)
         .background(NightBackground())
     }
 }

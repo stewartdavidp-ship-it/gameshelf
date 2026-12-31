@@ -20,6 +20,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * Runs a game on screen (as GameModel.swift): turns the rules' instant steps into the paced, animated sequence the player
@@ -41,6 +42,8 @@ class GameModel(
     var game by mutableStateOf(todaysGame(startDay()), neverEqualPolicy()); private set
     /** The word picked in the pool, waiting for its partner. */
     var selected by mutableStateOf<Int?>(null)
+    /** What a hardware keyboard has outlined (see "A hardware keyboard" below). null until a key is used, and again after a touch. */
+    var cursor by mutableStateOf<Cursor?>(null); private set
     /** The rung the climb's light is on right now. */
     var light by mutableStateOf<Int?>(null); private set
     val flash = mutableStateMapOf<Int, Flash>()
@@ -97,7 +100,7 @@ class GameModel(
     }
 
     fun load(g: Game) {
-        game = g; selected = null; flash.clear(); cracks.clear(); light = null; note = null
+        game = g; selected = null; cursor = null; flash.clear(); cracks.clear(); light = null; note = null
         showFinish = false; showLadderQuestion = false; standing = null
         savedForShelf = g.counts && ShelfResults.has(context, g.day.toString())
     }
@@ -117,6 +120,7 @@ class GameModel(
     // Pairing words
 
     fun tapWord(id: Int) {
+        touched()
         if (busy) return
         if (game.over) { showFinish = true; return }
         if (id !in game.free) return
@@ -131,6 +135,7 @@ class GameModel(
 
     /** A word dragged onto another. */
     fun drop(id: Int, onto: Int) {
+        touched()
         if (busy || game.over || id !in game.free || onto !in game.free || id == onto) return
         pair(id, onto)
     }
@@ -149,6 +154,7 @@ class GameModel(
                 delay(320)
                 if (game.free.size != 2) return@launch
                 game.stackLastPair(); changed()
+                settleCursor()
                 haptics.land()
                 persist()
             }
@@ -158,17 +164,20 @@ class GameModel(
     // Rungs
 
     fun flip(rung: Int) {
+        touched()
         if (busy) return
         if (game.over) { showFinish = true; return }
         if (game.flip(rung)) { changed(); haptics.soft(); persist() }
     }
 
     fun takeApart(rung: Int) {
+        touched()
         if (busy || game.over) return
         if (game.unstack(rung)) { changed(); note = null; haptics.soft(); persist() }
     }
 
     fun move(from: Int, to: Int) {
+        touched()
         if (busy || game.over) return
         if (game.move(from, to)) { changed(); note = null; persist() }
     }
@@ -177,8 +186,114 @@ class GameModel(
     fun passed() = haptics.detent()
 
     fun resetBoard() {
+        touched()
         if (busy || game.over) return
         if (game.reset()) { changed(); note = null; selected = null; haptics.soft(); persist() }
+    }
+
+    // A hardware keyboard. Rungs has nothing to type, so the keyboard moves a gold outline over the words and the rungs: a
+    // letter jumps to the next word that starts with it, the arrows move it, Enter picks the word (the second pick puts
+    // the pair on the ladder) or climbs once four rungs are up, Space picks a word or flips a rung, Shift with Up or Down
+    // moves the rung, and Delete takes a rung apart or undoes the pick. The iPad app and the website use the same keys.
+
+    sealed interface Cursor {
+        data class Word(val id: Int) : Cursor
+        data class Rung(val i: Int) : Cursor
+    }
+    private var keying = false
+
+    private fun touched() { if (!keying) cursor = null }
+
+    private inline fun keys(act: () -> Unit) {
+        if (busy) return
+        keying = true
+        try { act() } finally { keying = false }
+        settleCursor()
+    }
+
+    private val freeWords get() = game.dealt.filter { it !in game.stacked }
+
+    /** The outline can't stay on a word that went up the ladder, or on a rung that was taken apart. */
+    private fun settleCursor() {
+        when (val c = cursor) {
+            is Cursor.Word -> if (c.id in game.stacked) cursor = startPlace
+            is Cursor.Rung -> if (game.rungs[c.i] == null) cursor = startPlace
+            null -> {}
+        }
+    }
+
+    private val startPlace: Cursor? get() = freeWords.firstOrNull()?.let { Cursor.Word(it) }
+        ?: if (game.filledCount > 0) Cursor.Rung(game.filledCount - 1) else null
+
+    fun keyLetter(letter: Char) = keys {
+        if (!game.over) {
+            val words = freeWords
+            val at = (cursor as? Cursor.Word)?.let { words.indexOf(it.id) } ?: -1
+            val next = (words.drop(at + 1) + words.take(at + 1)).firstOrNull { game.puzzle.word(it).startsWith(letter, ignoreCase = true) }
+            if (next != null) { cursor = Cursor.Word(next); haptics.select() }
+        }
+    }
+
+    /** The words are two rows of four; Up from the top row, or Left from the first column, goes to the ladder. */
+    fun keyMove(rows: Int, cols: Int) = keys {
+        if (!game.over) cursor = when (val from = cursor) {
+            null -> startPlace
+            is Cursor.Rung -> when {
+                rows < 0 -> if (from.i + 1 < game.filledCount) Cursor.Rung(from.i + 1) else from
+                rows > 0 && from.i > 0 -> Cursor.Rung(from.i - 1)
+                rows > 0 || cols > 0 -> freeWords.firstOrNull()?.let { Cursor.Word(it) } ?: from
+                else -> from
+            }
+            is Cursor.Word -> besideWord(from, rows, cols)
+        }
+    }
+
+    private fun besideWord(from: Cursor.Word, rows: Int, cols: Int): Cursor {
+        val at = game.dealt.indexOf(from.id)
+        if (at < 0) return from
+        val row = at / 4; val col = at % 4
+        fun open(r: Int, c: Int) = game.dealt[r * 4 + c] !in game.stacked
+        val ladder = if (game.filledCount > 0) Cursor.Rung(0) else from
+        if (cols != 0) {
+            var c = col + cols
+            while (c in 0..3 && !open(row, c)) c += cols
+            return if (c in 0..3) Cursor.Word(game.dealt[row * 4 + c]) else if (cols < 0) ladder else from
+        }
+        val r = row + rows
+        val near = if (r in 0..1) (0..3).filter { open(r, it) }.minByOrNull { abs(it - col) } else null
+        return if (near != null) Cursor.Word(game.dealt[r * 4 + near]) else if (rows < 0) ladder else from
+    }
+
+    fun keyReturn() = keys {
+        val c = cursor
+        if (game.over) showFinish = true
+        else if (game.canClimb) climb()
+        else if (c is Cursor.Word) tapWord(c.id)
+    }
+
+    fun keySpace() = keys {
+        if (!game.over) when (val c = cursor) {
+            is Cursor.Word -> tapWord(c.id)
+            is Cursor.Rung -> flip(c.i)
+            null -> {}
+        }
+    }
+
+    fun keyErase() = keys {
+        val c = cursor; val picked = selected
+        if (!game.over) {
+            if (c is Cursor.Rung) takeApart(c.i)
+            else if (picked != null) tapWord(picked)
+            else if (game.filledCount > 0) takeApart(game.filledCount - 1)
+        }
+    }
+
+    fun keyMoveRung(up: Boolean) = keys {
+        val c = cursor
+        if (c is Cursor.Rung && !game.over) {
+            val to = if (up) c.i + 1 else c.i - 1
+            if (to in 0 until game.filledCount) { move(c.i, to); cursor = Cursor.Rung(to) }
+        }
     }
 
     // Hint and the hidden ladder

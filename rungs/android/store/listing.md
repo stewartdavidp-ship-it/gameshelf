@@ -34,6 +34,7 @@ When Play Games (leaderboards and achievements) is live, change "Stats and strea
 - App icon: `../icon/play-store-icon-512.png`
 - Feature graphic: `../icon/play-feature-graphic.png` (from `../icon/feature-graphic.html`; the ladder shown is the tutorial's, not a daily puzzle)
 - Phone screenshots (1080x1920, 9:16 as Play requires): see the files in this folder
+- 10-inch tablet screenshots (`tablet10-1…4.png`, 16:9) and 7-inch (`tablet7-1…4.png`): upright, sideways, sideways results, and a picture day. Dark, from the tablet tap test's pictures
 
 **Store settings**
 - App category: Game > Word

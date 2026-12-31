@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
-    <meta name="version" content="1.5.1">
+    <meta name="version" content="1.5.2">
     <title>Rungs - Daily Puzzle</title>
     <meta name="description" content="Pair eight words into four phrases, then climb them from least to most. Four tries, a new ladder every day.">
     <meta property="og:type" content="website">
@@ -1588,6 +1588,73 @@
         .ladder-name { font-weight: 700; color: var(--accent-gold); font-size: 1.05rem; }
         .ladder-line { font-size: 0.85rem; color: var(--text-secondary); margin: 2px 0 8px; }
         .answer-rung { padding: 8px; margin: 4px 0; background: var(--bg-tertiary); border-radius: 8px; letter-spacing: 0.03em; }
+
+        /* Where the keyboard is: shown only once a key is used, gone at the next tap (see KEYBOARD below). */
+        .item.kb-here, .stack-slot.kb-here {
+            outline: 3px solid var(--accent-gold);
+            outline-offset: 3px;
+        }
+
+        /* Tablets (docs/tablet-pattern.md): the same width rules as the iPhone and Android apps, from 768px across.
+           The tiles and rungs grow to a top size instead of stretching; sideways, the ladder sits on the left and the
+           words and buttons on the right. Narrower than 768 (split screen) is the phone layout. */
+        @media (min-width: 768px) {
+            .container { max-width: 680px; }
+            .header { margin-bottom: 26px; }
+            h1 { font-size: 3.2rem; }
+            .subtitle, .hint-line { font-size: 1.05rem; }
+            .difficulty-badge, .solve-time { font-size: 0.85rem !important; }
+            .attempts { gap: 12px; margin: 18px 0; }
+            .attempt-dot { width: 20px; height: 20px; }
+            .pool { gap: 12px; margin-bottom: 24px; }
+            .item {
+                aspect-ratio: auto;
+                /* Two rows of tiles, four rungs, the header and the buttons fit an upright tablet without scrolling. */
+                height: clamp(84px, calc((100vh - 560px) * 0.2), 150px);
+                font-size: 1.5rem;
+                border-radius: 14px;
+            }
+            .item .emoji { font-size: 3.6rem; }
+            .stack-area { gap: 12px; margin-bottom: 28px; }
+            .stack-number { font-size: 1.1rem; }
+            .stack-slot {
+                height: clamp(56px, calc((100vh - 560px) * 0.13), 104px);
+                font-size: 1.4rem;
+                border-radius: 14px;
+            }
+            .stack-slot .pair-item { padding: 0 60px; }
+            .stack-slot .swap-btn { font-size: 1.1rem; padding: 6px 10px; }
+            .stack-slot .reorder-btn { width: 44px; height: 44px; font-size: 1rem; border-radius: 8px; }
+            .buttons { gap: 12px; }
+            .btn { font-size: 1.1rem; }
+            .buttons .btn { padding: 15px 26px; }
+            .modal-content { max-width: 520px; }
+            .menu-content { max-width: 480px; }
+        }
+        @media (min-width: 1024px) and (orientation: landscape) {
+            .container {
+                max-width: 1180px;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                grid-template-rows: auto auto 1fr auto;
+                grid-template-areas:
+                    "header header"
+                    "stack pool"
+                    "stack buttons"
+                    "footer footer";
+                column-gap: 48px;
+                align-items: start;
+            }
+            .header { grid-area: header; margin-bottom: 20px; }
+            .divider { display: none; }
+            .pool { grid-area: pool; }
+            .item { height: clamp(72px, calc((100vh - 360px) * 0.3), 150px); }
+            .stack-area { grid-area: stack; gap: 16px; margin-bottom: 0; }
+            .stack-slot { height: clamp(56px, calc((100vh - 370px) / 4), 128px); font-size: 1.5rem; }
+            .buttons { grid-area: buttons; flex-wrap: nowrap; gap: 10px; }
+            .buttons .btn { flex: 1 1 auto; padding: 15px 10px; font-size: 1rem; }
+            .footer { grid-area: footer; }
+        }
     </style>
     
     <!-- Firebase SDK -->
@@ -1912,7 +1979,7 @@
         </div>
 
         <footer class="footer">
-            v1.5.1 &bull; Rungs
+            v1.5.2 &bull; Rungs
         </footer>
     </div>
 
@@ -2414,7 +2481,7 @@
         // ============ END GAME SHELF INTEGRATION ============
 
         // ============ CONFIGURATION ============
-        const VERSION = '1.5.1';
+        const VERSION = '1.5.2';
         const GAME_URL = 'https://gameshelf.co/rungs/';
         const DEBUG_MODE = false; // Set to true to show test mode in menu
         
@@ -4479,6 +4546,138 @@ Try it: ${GAME_URL}`;
             });
         });
         
+        // ============ KEYBOARD ============
+        // Rungs has nothing to type, so a keyboard moves a gold outline over the words and the rungs:
+        //   arrows: move it    a letter: jump to the next word that starts with it
+        //   Return: pick the word (the second pick puts the pair on the ladder); with four rungs up, Submit
+        //   Space: pick the word, or flip the two words on a rung    Shift and Up or Down: move the rung
+        //   Delete: take the rung apart, or undo the pick    Escape: close what's open
+        // The iPhone and Android apps use the same keys (GameModel: keyLetter, keyMove, keyReturn, keyErase).
+        let kbHere = null;      // the outlined tile or rung
+        let kbTabbing = false;  // moving with Tab: Return and Space then belong to the focused button
+
+        function kbPlaces() {
+            return [...document.querySelectorAll('#pool .item:not(.stacked)'), ...document.querySelectorAll('.stack-slot.filled')];
+        }
+
+        function kbShow(el) {
+            if (kbHere) kbHere.classList.remove('kb-here');
+            kbHere = el || null;
+            if (kbHere) {
+                kbHere.classList.add('kb-here');
+                kbHere.scrollIntoView({ block: 'nearest' });
+            }
+        }
+
+        // The outline can't stay on a word that went up the ladder, or on a rung that was taken apart
+        function kbSettle() {
+            const places = kbPlaces();
+            if (kbHere && !places.includes(kbHere)) kbShow(places[0]);
+        }
+
+        function kbMove(key) {
+            const places = kbPlaces();
+            if (!kbHere || !places.includes(kbHere)) { kbShow(places[0]); return; }
+            const from = kbHere.getBoundingClientRect();
+            const mid = r => ({ x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 });
+            const a = mid(from);
+            let best = null, bestCost = Infinity;
+            places.forEach(el => {
+                const r = el.getBoundingClientRect(), b = mid(r);
+                const past = { ArrowUp: r.bottom <= from.top + 1, ArrowDown: r.top >= from.bottom - 1,
+                               ArrowLeft: r.right <= from.left + 1, ArrowRight: r.left >= from.right - 1 }[key];
+                if (el === kbHere || !past) return;
+                const upDown = key === 'ArrowUp' || key === 'ArrowDown';
+                const along = Math.abs(upDown ? b.y - a.y : b.x - a.x), across = Math.abs(upDown ? b.x - a.x : b.y - a.y);
+                if (along + across * 2 < bestCost) { best = el; bestCost = along + across * 2; }
+            });
+            if (best) kbShow(best);
+        }
+
+        function kbLetter(letter) {
+            const words = [...document.querySelectorAll('#pool .item:not(.stacked)')];
+            const at = words.indexOf(kbHere);
+            const next = [...words.slice(at + 1), ...words.slice(0, at + 1)]
+                .find(el => el.textContent.trim().toUpperCase().startsWith(letter.toUpperCase()));
+            if (next) kbShow(next);
+        }
+
+        function kbPick() {
+            selectItem(parseInt(kbHere.dataset.id));
+            if (selectedItems.length === 2) stackSelected();
+        }
+
+        function kbReturn() {
+            if (stack.every(s => s !== null)) { validateStack(); return; }
+            if (selectedItems.length === 2) { stackSelected(); return; }
+            if (kbHere && kbHere.classList.contains('item')) kbPick();
+        }
+
+        function kbSpace() {
+            if (!kbHere) return;
+            if (kbHere.classList.contains('item')) kbPick();
+            else swapPairWords(parseInt(kbHere.dataset.slot));
+        }
+
+        function kbErase() {
+            const takeApart = i => { selectedSlot = i; unstackSelected(); };
+            const top = stack.reduce((last, s, i) => s !== null ? i : last, -1);
+            if (kbHere && kbHere.classList.contains('stack-slot')) takeApart(parseInt(kbHere.dataset.slot));
+            else if (selectedItems.length) selectItem(selectedItems[selectedItems.length - 1]);
+            else if (top !== -1) takeApart(top);
+        }
+
+        function kbMoveRung(dir) {
+            if (!kbHere || !kbHere.classList.contains('stack-slot')) return;
+            const from = parseInt(kbHere.dataset.slot), to = from + dir;
+            if (to < 0 || to > 3 || stack[to] === null) return;
+            moveStackItem(from, dir);
+            kbShow(document.getElementById(`slot-${to}`));
+        }
+
+        // Escape does what the open card's own close button does
+        function kbClose(card) {
+            if (card.id === 'intro-modal') closeIntro();
+            else if (card.id === 'reset-modal') closeResetModal();
+            else if (card.id === 'tutorial-choice-modal') return; // it needs an answer
+            else {
+                const close = card.querySelector('.modal-close-btn, .close-btn');
+                if (close) close.click();
+                else if (card.id === 'result-modal' && !gameOver) continueGame();
+            }
+        }
+
+        document.addEventListener('pointerdown', () => { kbTabbing = false; kbShow(null); }, true);
+        document.addEventListener('keydown', e => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            if (e.key === 'Tab') { kbTabbing = true; return; }
+            const open = [...document.querySelectorAll('.modal.active, .menu-modal.active')].pop();
+            if (open) {
+                if (e.key === 'Escape') { e.preventDefault(); kbClose(open); }
+                return;
+            }
+            const on = document.activeElement;
+            if (on && on.matches('input, select, textarea')) return;
+            if (!currentPuzzle) return;
+            const arrow = e.key.startsWith('Arrow');
+            if ((e.key === 'Enter' || e.key === ' ') && kbTabbing && on && on.matches('button, a')) return;
+            // A key held down moves the outline on and on, but picks, flips and takes apart once: a held Return must not submit.
+            if (e.repeat && !arrow) { e.preventDefault(); return; }
+            if (gameOver) {
+                if (e.key === 'Enter') { e.preventDefault(); showResultAgain(); }
+                return;
+            }
+            if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) kbMoveRung(e.key === 'ArrowUp' ? 1 : -1);
+            else if (arrow) kbMove(e.key);
+            else if (e.key === 'Enter') kbReturn();
+            else if (e.key === ' ') kbSpace();
+            else if (e.key === 'Backspace' || e.key === 'Delete') kbErase();
+            else if (e.key.length === 1) kbLetter(e.key);
+            else return;
+            e.preventDefault();
+            kbSettle();
+        });
+
         // Close menu when clicking outside
         document.getElementById('menu-modal').addEventListener('click', function(e) {
             if (e.target === this) {
