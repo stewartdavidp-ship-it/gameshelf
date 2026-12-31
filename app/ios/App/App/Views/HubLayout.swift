@@ -31,6 +31,7 @@ struct HubLayout: Equatable {
 
 private struct HubLayoutKey: EnvironmentKey { static let defaultValue = HubLayout(width: 390) }
 private struct ChosenPageKey: EnvironmentKey { static let defaultValue: HubPage? = nil }
+private struct WindowButtonsKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 
 extension EnvironmentValues {
     var hubLayout: HubLayout {
@@ -41,6 +42,11 @@ extension EnvironmentValues {
     var chosenPage: HubPage? {
         get { self[ChosenPageKey.self] }
         set { self[ChosenPageKey.self] = newValue }
+    }
+    /// How far a resized iPad window's own buttons reach in over the top left of the list; 0 when they aren't there.
+    var windowButtons: CGFloat {
+        get { self[WindowButtonsKey.self] }
+        set { self[WindowButtonsKey.self] = newValue }
     }
 }
 

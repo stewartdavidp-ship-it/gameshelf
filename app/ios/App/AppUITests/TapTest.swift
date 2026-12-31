@@ -496,6 +496,7 @@ final class TapTest: XCTestCase {
     func testTabletResizedWindow() throws {
         try XCTSkipUnless(isTablet, "iPad only")
         turn(.portrait)
+        relaunch(["-GSKeyProbe"])
         XCTAssertTrue(any("today-title").waitForExistence(timeout: 5))
         continueAfterFailure = true   // so the window is always put back
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -509,7 +510,8 @@ final class TapTest: XCTestCase {
             sleep(2)
         }
         func clear(_ title: String) {
-            XCTAssertGreaterThan(any(title).frame.minX - window().minX, 56, "\(title) is clear of the window's buttons")
+            // The buttons end 62 points in from the window's edge.
+            XCTAssertGreaterThan(any(title).frame.minX - window().minX, 62, "\(title) is clear of the window's buttons (\(any("key-catcher").value ?? "no probe"))")
         }
         defer {
             dragCorner(to: screen.width - 2, screen.height - 2)

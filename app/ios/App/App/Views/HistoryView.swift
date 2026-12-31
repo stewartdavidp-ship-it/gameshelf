@@ -35,7 +35,7 @@ struct HistoryList: View {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("History").font(.system(size: 34, weight: .heavy))
                         .accessibilityIdentifier("history-title")
-                        .clearOfWindowControls()
+                        .modifier(ClearOfWindowButtons())
                         .id("top")
                     HStack(spacing: 8) {
                         StatTile(value: "🔥 \(model.shelfStreak)", label: "shelf streak")

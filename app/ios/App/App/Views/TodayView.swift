@@ -58,7 +58,7 @@ struct TodayList: View {
             GoalRing(done: model.shelfPlayedToday.count, goal: model.goalCount)
         }
         .padding(.top, 8)
-        .clearOfWindowControls()
+        .modifier(ClearOfWindowButtons())
     }
 
     private var streakLine: some View {

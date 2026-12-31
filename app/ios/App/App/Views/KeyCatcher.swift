@@ -55,8 +55,14 @@ struct KeyCatcher: UIViewRepresentable {
             isAccessibilityElement = active
             accessibilityIdentifier = "key-catcher"
             accessibilityLabel = "key catcher"
-            accessibilityValue = "first responder \(isFirstResponder ? "yes" : "no"), key window \(window?.isKeyWindow == true ? "yes" : "no"), heard [\(heard)]"
+            accessibilityValue = "first responder \(isFirstResponder ? "yes" : "no"), key window \(window?.isKeyWindow == true ? "yes" : "no"), heard [\(heard)]\(corner)"
         }
+        /// UIKit's own measure of the window's buttons, to check what the lists are told against.
+        private var corner: String {
+            guard #available(iOS 26.0, *), let window else { return "" }
+            return ", window buttons \(window.edgeInsets(for: .safeArea(cornerAdaptation: .horizontal)).left)"
+        }
+        override func layoutSubviews() { super.layoutSubviews(); report() }
         #else
         private func report() {}
         #endif

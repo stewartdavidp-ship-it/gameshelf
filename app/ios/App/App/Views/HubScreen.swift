@@ -8,6 +8,7 @@ import SwiftUI
 struct HubScreen<Content: View>: View {
     @ObservedObject var model: HubModel
     @EnvironmentObject private var nav: HubNav
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let tab: Tab
     /// The list's rows, top to bottom, for the arrow keys.
     let items: [HubPage]
@@ -38,11 +39,20 @@ struct HubScreen<Content: View>: View {
             }
             .environment(\.hubLayout, layout)
             .environment(\.chosenPage, marked)
+            .environment(\.windowButtons, windowButtons(geo))
             .background(KeyCatcher(active: nav.tab == tab && nav.sheets == 0) { key in
                 if let id = nav.press(key, items: items, fallback: fallback, twoPanes: layout.twoPanes, today: model.today) { model.open(id) }
             })
         }
         .background(Theme.ink.ignoresSafeArea())
+    }
+
+    /// How far the window's own buttons reach in from its left edge, where they'd cover the top of the list. In a wide
+    /// window they sit beside the floating tabs, above the list, so nothing has to move. Measured here because inside a
+    /// scrolling list iPadOS doesn't say (containerCornerOffset does nothing there).
+    private func windowButtons(_ geo: GeometryProxy) -> CGFloat {
+        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad, sizeClass == .compact else { return 0 }
+        return geo.containerCornerInsets.topLeading.width
     }
 
     /// The pushed page on one pane; with two, nothing is ever pushed.
@@ -167,14 +177,12 @@ struct KeepsTabsWhileSearching: ViewModifier {
     }
 }
 
-extension View {
-    /// In a resized iPad window, iPadOS draws its close, minimize and full-screen buttons over the window's top left
-    /// corner. A title there, on a screen with no navigation bar, moves over to make room. In a full-screen window
-    /// there are no buttons, and nothing moves.
-    @ViewBuilder func clearOfWindowControls() -> some View {
-        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad { containerCornerOffset(.leading, sizeToFit: true) }
-        else { self }
-    }
+/// In a resized iPad window, iPadOS draws its close, minimize and full-screen buttons over the window's top left corner. A
+/// title there, on a screen with no navigation bar, moves over to make room. In a full-screen window there are no buttons,
+/// and nothing moves. The list's own side margin is already part of the way.
+struct ClearOfWindowButtons: ViewModifier {
+    @Environment(\.windowButtons) private var buttons
+    func body(content: Content) -> some View { content.padding(.leading, max(0, buttons - 16)) }
 }
 
 /// What this device is called in a sentence.
