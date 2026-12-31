@@ -87,3 +87,13 @@ icon (installed on the last page) isn't in the picture.
 3. `appstore-3-history.png`: History: the month's calendar, shelf streak, best streak, and each game's record
 4. `appstore-4-game.png`: One game's page (Slate): played, solve rate, streak, best, and recent results
 5. `appstore-5-day.png`: A past day: every game played that day, with its result
+
+### iPad (2064x2752, 13-inch), dark, status bar 9:41, not uploaded yet
+
+Taken the same way on an iPad Pro 13-inch (M5) simulator. There is no Home Screen picture: an iPad's Home Screen comes with
+a News widget, so other companies' headlines would be in it.
+
+1. `appstore-ipad-1.png`: Today beside Slate's page: today's shelf and streak, and three weeks of results
+2. `appstore-ipad-2.png`: History beside a past day: the month's calendar, and every game played that day
+3. `appstore-ipad-3.png`: Today beside Quotle's page: how many tries each puzzle took, and recent results
+4. `appstore-ipad-4.png`: More beside Your shelf: the daily goal, the reminder, and the games in order
