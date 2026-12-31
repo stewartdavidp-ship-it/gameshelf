@@ -224,7 +224,7 @@ class MainActivity : ComponentActivity() {
         // Each screen keeps its place (a calendar month, a scroll position) while another is on top of it.
         val saved = rememberSaveableStateHolder()
         saved.SaveableStateProvider(stack.last().toString()) { when (stack.last()) {
-            Page.Game -> GameScreen(model, onTrophy = { trophy() }, onMenu = { item ->
+            Page.Game -> HoldsFocus { GameScreen(model, onTrophy = { trophy() }, onMenu = { item ->
                 when (item) {
                     MenuItem.HowTo -> push(Page.HowTo)
                     MenuItem.Past -> push(Page.Past)
@@ -237,7 +237,7 @@ class MainActivity : ComponentActivity() {
                         model.say("Vibration ${if (hapticsOn) "on" else "off"}", GameModel.Toast.Tone.info); if (hapticsOn) model.haptics.select() }
                     MenuItem.Reminder -> dialog = item
                 }
-            })
+            }) }
             Page.Stats -> key(model.statsVersion) { StatsScreen(store, model.today, ::pop) }
             Page.About -> AboutScreen(version, build, onLink = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }, onBack = ::pop)
             Page.HowTo -> HowToScreen(::pop)

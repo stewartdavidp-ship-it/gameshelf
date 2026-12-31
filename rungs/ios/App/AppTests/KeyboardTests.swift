@@ -84,7 +84,7 @@ final class KeyboardTests: XCTestCase {
         let m = model()
         m.drop(id(m, "HOMER"), onto: id(m, "SIMPSON"))
         m.drop(id(m, "SINGLE"), onto: id(m, "BED"))
-        m.keyMove(rows: 1, cols: 0); m.keyMove(rows: -1, cols: 0); m.keyMove(rows: -1, cols: 0)
+        m.keyMove(rows: 1, cols: 0)          // the first arrow outlines the first free word
         while case .word = m.cursor { m.keyMove(rows: -1, cols: 0) }
         XCTAssertEqual(m.cursor, .rung(0))
         let before = words(m, 0)!

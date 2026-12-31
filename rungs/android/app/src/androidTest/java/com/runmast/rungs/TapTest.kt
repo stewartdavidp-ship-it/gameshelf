@@ -4,8 +4,13 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -305,6 +310,110 @@ class TapTest {
             tap(word(p, a)); tap(word(p, b))
             assertTrue("the pair is on the bottom rung", desc("rung-0").contains(p.word(a)))
         } finally { letItTurnFreely() }
+    }
+
+    /**
+     * A real keyboard to Android: a USB one made by the system's `uinput` tool, so the device's configuration changes the
+     * way it does when someone connects or removes one. Closing it is pulling it out. (From Word Boxing's tap test.)
+     */
+    private class PluggedKeyboard : AutoCloseable {
+        private val ends = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommandRw("uinput -")
+        private val out = ParcelFileDescriptor.AutoCloseOutputStream(ends[1])
+
+        init {
+            // 100 = the kinds of event it sends (1: keys); 101 = its keys: letters, Return, Delete, space, Escape, the arrows.
+            // No OK key: with one, Android takes the arrows for a direction pad and doesn't count this as a keyboard.
+            val keys = (16..25) + (30..38) + (44..50) + listOf(1, RETURN, 14, 57, 103, 105, RIGHT, 108)
+            send("""{"id":1,"command":"register","name":"Rungs test keyboard","vid":6353,"pid":11538,"bus":"usb",
+                "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}""")
+        }
+
+        private fun send(json: String) { out.write((json + "\n").toByteArray()); out.flush() }
+        fun press(k: Int) = send("""{"id":1,"command":"inject","events":[1,$k,1,0,0,0,1,$k,0,0,0,0]}""")
+        override fun close() { out.close(); ends[0].close() }
+
+        companion object { const val RETURN = 28; const val RIGHT = 106; const val H = 35 }
+    }
+
+    private fun keyboardAttached(): Boolean {
+        var kind = 0
+        scenario.onActivity { kind = it.resources.configuration.keyboard }
+        return kind == Configuration.KEYBOARD_QWERTY
+    }
+
+    private fun plugIn(): PluggedKeyboard {
+        val k = PluggedKeyboard()
+        val end = System.currentTimeMillis() + 8000
+        while (!keyboardAttached()) {
+            if (System.currentTimeMillis() > end) { k.close(); fail("Android never saw the keyboard. It has: " +
+                InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.joinToString { "${it.name} (type ${it.keyboardType})" }) }
+            Thread.sleep(100)
+        }
+        Thread.sleep(1000); compose.waitForIdle()
+        return k
+    }
+
+    private fun PluggedKeyboard.pullOut() {
+        close()
+        waitFor("Android to see the keyboard go") { !keyboardAttached() }
+        Thread.sleep(1000); compose.waitForIdle()
+    }
+
+    /** A finger on the glass: Compose's own test taps never put Android in touch mode, which is what eats a key. */
+    private fun touch(tag: String) {
+        val at = node(tag).fetchSemanticsNode().boundsInWindow.center
+        val t = android.os.SystemClock.uptimeMillis()
+        for ((i, action) in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_UP).withIndex()) {
+            val e = MotionEvent.obtain(t, t + i * 60, action, at.x, at.y, 0)
+            e.source = InputDevice.SOURCE_TOUCHSCREEN
+            instrumentation.sendPointerSync(e); e.recycle()
+        }
+        compose.waitForIdle()
+    }
+
+    /** Connecting or removing a keyboard mid-game keeps the ladder, the picked word and the outline, and so does practice. */
+    @Test fun keyboardPluggedInMidGameKeepsIt() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch("rungsDay" to hitsDay.toString())
+        assertTrue("no keyboard to begin with, so connecting one is a change", !keyboardAttached())
+        val p = Game.daily(hitsDay).puzzle
+        val (a, b) = p.pairs[p.order[0]]
+        val picked = word(p, p.pairs[p.order[1]][0])
+        tap(word(p, a)); tap(word(p, b)); tap(picked)
+        val rung = desc("rung-0")
+        val keyboard = plugIn()
+        assertEquals("connecting a keyboard keeps the ladder", rung, desc("rung-0"))
+        assertTrue("and the picked word", isPicked(picked))
+        keyboard.press(PluggedKeyboard.H)
+        waitFor("the keyboard's H to outline HOMER") { isOutlined("word-HOMER") }
+        keyboard.pullOut()
+        assertEquals("removing the keyboard keeps the ladder", rung, desc("rung-0"))
+        assertTrue("and the picked word", isPicked(picked))
+        assertTrue("and the outline", isOutlined("word-HOMER"))
+    }
+
+    /** Touch the board, then press a key on the keyboard: the first press counts. */
+    @Test fun firstKeyWorksRightAfterATouch() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch("rungsDay" to hitsDay.toString())
+        val game = Game.daily(hitsDay)
+        val p = game.puzzle
+        val first = word(p, game.dealt[0])
+        val keyboard = plugIn()
+        try {
+            touch(word(p, game.dealt[7]))
+            waitFor("the touch to pick a word") { isPicked(word(p, game.dealt[7])) }
+            touch(word(p, game.dealt[7]))
+            waitFor("the second touch to put it down") { !isPicked(word(p, game.dealt[7])) }
+            keyboard.press(PluggedKeyboard.RIGHT)
+            waitFor("the first arrow after a touch to outline the first word", 6000) { isOutlined(first) }
+            stack(p, p.order)
+            val flipped = desc("rung-3")
+            touch("rung-3")
+            waitFor("the touch to flip the top rung") { desc("rung-3") != flipped }
+            keyboard.press(PluggedKeyboard.RETURN)
+            waitFor("the first Return after a touch to climb, and the results", 15000) { exists("finish") }
+        } finally { keyboard.pullOut(); instrumentation.setInTouchMode(true) }
     }
 
     /** A hardware keyboard (a tablet's, mostly, but any phone can have one) plays a whole game: every key, sent for real. */

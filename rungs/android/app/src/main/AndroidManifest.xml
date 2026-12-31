@@ -18,13 +18,14 @@
         android:supportsRtl="true">
 
         <!-- No screenOrientation here: MainActivity keeps phones upright and lets tablets (600dp and up across) turn,
-             at runtime, by the screen's smallest width (docs/tablet-pattern.md). appCategory="game" stays. -->
+             at runtime, by the screen's smallest width (docs/tablet-pattern.md). appCategory="game" stays.
+             keyboard|navigation: connecting or removing a keyboard must not restart the screen and lose the picked word. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:launchMode="singleTask"
             android:windowSoftInputMode="adjustNothing"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
