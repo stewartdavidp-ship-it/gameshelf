@@ -14,10 +14,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -86,7 +95,15 @@ fun HubSheet(tag: String, onClose: () -> Unit, content: @Composable () -> Unit) 
                 CompositionLocalProvider(LocalContentColor provides Palette.text) { content() }
             }
         }
-    } else ModalBottomSheet(onClose, Modifier.testTag(tag), containerColor = Palette.ink) { content() }
+    } else ModalBottomSheet(onClose, Modifier.testTag(tag), containerColor = Palette.ink) {
+        // Android's dialog takes Escape and asks the sheet to cancel, and Compose's sheet ignores that. So the sheet listens
+        // for the key itself, holding the focus so the key arrives.
+        val keys = remember { FocusRequester() }
+        LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
+        Box(Modifier.onPreviewKeyEvent {
+            (it.key == Key.Escape).also { esc -> if (esc && it.type == KeyEventType.KeyDown) onClose() }
+        }.focusRequester(keys).focusTarget()) { content() }
+    }
 }
 
 fun Modifier.card() = this
