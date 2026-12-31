@@ -181,9 +181,10 @@ final class TapTest: XCTestCase {
         if any("reminder-no").exists { tap(any("reminder-no"), "Not now on the reminder question") }
         // 1. Today: the game apps' results arrived on their own; one game still to play.
         shot("appstore-1-today")
-        // 4. One game's page: its results and streak.
-        tap(any("spine-slate"), "Slate's spine")
-        XCTAssertTrue(any("detail-slate").waitForExistence(timeout: 3))
+        // 4. One game's page: its results and streak. An iPad already shows Slate's beside Today, so there it's Quotle's.
+        let game = twoPanes ? "quotle" : "slate"
+        tap(any("spine-\(game)"), "\(game)'s spine")
+        XCTAssertTrue(any("detail-\(game)").waitForExistence(timeout: 3))
         checkPanes(list: any("spine-slate"))
         shot("appstore-4-game")
         back("Slate")
@@ -200,8 +201,9 @@ final class TapTest: XCTestCase {
         // A spare: More, with the daily goal, the evening reminder and Game Center.
         tap(tab("More"), "More tab")
         shot("appstore-more")
-        // 2. The widget on the Home Screen, if the springboard lets the test add it.
-        if addWidget() { shot("appstore-2-widget") }
+        // 2. The widget on the Home Screen, if the springboard lets the test add it. Not on an iPad: its Home Screen comes
+        // with a News widget, so other companies' headlines would be in the picture.
+        if !twoPanes, addWidget() { shot("appstore-2-widget") }
     }
 
     /// Adds Game Shelf's medium widget to the Home Screen through the springboard. Returns false, printing the
