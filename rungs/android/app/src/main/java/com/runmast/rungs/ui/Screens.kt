@@ -16,6 +16,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -56,7 +64,15 @@ private fun CardOrSheet(tag: String, onClose: () -> Unit, content: @Composable (
         }
     } else {
         ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = RungsColors.sheet, modifier = Modifier.testTag(tag)) { content() }
+            containerColor = RungsColors.sheet, modifier = Modifier.testTag(tag)) {
+            // Compose's sheet ignores Escape on a hardware keyboard, so it listens for the key itself, holding the focus so
+            // the key arrives. (Game Shelf's fix.)
+            val keys = remember { FocusRequester() }
+            LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
+            Box(Modifier.onPreviewKeyEvent {
+                (it.key == Key.Escape).also { esc -> if (esc && it.type == KeyEventType.KeyDown) onClose() }
+            }.focusRequester(keys).focusTarget()) { content() }
+        }
     }
 }
 

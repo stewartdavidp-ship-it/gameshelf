@@ -321,9 +321,9 @@ class TapTest {
         private val out = ParcelFileDescriptor.AutoCloseOutputStream(ends[1])
 
         init {
-            // 100 = the kinds of event it sends (1: keys); 101 = its keys: letters, Return, Delete, space, Escape, the arrows.
+            // 100 = the kinds of event it sends (1: keys); 101 = its keys: letters, Return, Tab, Delete, space, Escape, the arrows.
             // No OK key: with one, Android takes the arrows for a direction pad and doesn't count this as a keyboard.
-            val keys = (16..25) + (30..38) + (44..50) + listOf(1, RETURN, 14, 57, 103, 105, RIGHT, 108)
+            val keys = (16..25) + (30..38) + (44..50) + listOf(ESCAPE, TAB, RETURN, 14, 57, 103, 105, RIGHT, 108)
             send("""{"id":1,"command":"register","name":"Rungs test keyboard","vid":6353,"pid":11538,"bus":"usb",
                 "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}""")
         }
@@ -332,7 +332,7 @@ class TapTest {
         fun press(k: Int) = send("""{"id":1,"command":"inject","events":[1,$k,1,0,0,0,1,$k,0,0,0,0]}""")
         override fun close() { out.close(); ends[0].close() }
 
-        companion object { const val RETURN = 28; const val RIGHT = 106; const val H = 35 }
+        companion object { const val RETURN = 28; const val TAB = 15; const val ESCAPE = 1; const val RIGHT = 106; const val H = 35 }
     }
 
     private fun keyboardAttached(): Boolean {
@@ -392,7 +392,10 @@ class TapTest {
         assertTrue("and the outline", isOutlined("word-HOMER"))
     }
 
-    /** Touch the board, then press a key on the keyboard: the first press counts. */
+    /**
+     * Touch the board, then press a key on the keyboard: the first press counts, also when Tab had moved the focus to a
+     * button before the touch. Escape closes the results.
+     */
     @Test fun firstKeyWorksRightAfterATouch() {
         assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
         launch("rungsDay" to hitsDay.toString())
@@ -407,12 +410,21 @@ class TapTest {
             waitFor("the second touch to put it down") { !isPicked(word(p, game.dealt[7])) }
             keyboard.press(PluggedKeyboard.RIGHT)
             waitFor("the first arrow after a touch to outline the first word", 6000) { isOutlined(first) }
+            keyboard.press(PluggedKeyboard.TAB); settle(400)
+            touch(word(p, game.dealt[7])); touch(word(p, game.dealt[7]))
+            waitFor("the touches to put the outline away") { !isOutlined(first) && !isPicked(word(p, game.dealt[7])) }
+            keyboard.press(PluggedKeyboard.RIGHT)
+            waitFor("the first arrow after Tab and a touch to outline the first word", 6000) { isOutlined(first) }
             stack(p, p.order)
+            keyboard.press(PluggedKeyboard.TAB); settle(400)
             val flipped = desc("rung-3")
             touch("rung-3")
             waitFor("the touch to flip the top rung") { desc("rung-3") != flipped }
             keyboard.press(PluggedKeyboard.RETURN)
             waitFor("the first Return after a touch to climb, and the results", 15000) { exists("finish") }
+            settle(600)
+            keyboard.press(PluggedKeyboard.ESCAPE)
+            waitFor("Escape to close the results", 6000) { !exists("finish") }
         } finally { keyboard.pullOut(); instrumentation.setInTouchMode(true) }
     }
 

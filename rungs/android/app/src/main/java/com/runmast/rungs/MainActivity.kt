@@ -15,6 +15,8 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.View
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -113,7 +115,22 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.width(narrow.dp).fillMaxHeight()) { WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) } }
             } else WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) }
         } }
+        holdKeyFocus()
     }
+
+    /**
+     * After a touch, Android uses up the next arrow, Enter or Space press just to leave "touch mode", unless some view
+     * already has the focus: the game would seem to miss the first key after every touch. So the window's content frame
+     * holds the focus, unseen and unread. Tab still moves on from it to the buttons. (Parity's fix.)
+     */
+    private fun holdKeyFocus() = contentFrame.run {
+        isFocusableInTouchMode = true
+        defaultFocusHighlightEnabled = false
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        requestFocus()
+    }
+
+    private val contentFrame get() = findViewById<View>(android.R.id.content)
 
     public override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -139,6 +156,8 @@ class MainActivity : ComponentActivity() {
 
     /** True while the board is in front with nothing over it: then a hardware keyboard moves the outline. */
     private var keysLive = false
+    /** True after Tab, until another key or a touch: Tab moves Android's own focus to a button, so Enter and Space are that button's. */
+    private var onAButton = false
 
     /**
      * A hardware keyboard (a tablet's, mostly), as on the iPad: see GameModel's "A hardware keyboard". Taken here, before
@@ -147,6 +166,9 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         if (!::model.isInitialized || !keysLive || event.action != KeyEvent.ACTION_DOWN ||
             event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) return super.dispatchKeyEvent(event)
+        if (event.keyCode == KeyEvent.KEYCODE_TAB) { onAButton = true; return super.dispatchKeyEvent(event) }
+        if (onAButton && event.keyCode in listOf(KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE))
+            return super.dispatchKeyEvent(event)
         val shift = event.isShiftPressed
         // A key held down moves the outline on and on, but picks, flips and takes apart once: a held Enter must not climb.
         if (event.repeatCount > 0 && event.keyCode !in KeyEvent.KEYCODE_DPAD_UP..KeyEvent.KEYCODE_DPAD_RIGHT) return true
@@ -162,7 +184,16 @@ class MainActivity : ComponentActivity() {
             in KeyEvent.KEYCODE_0..KeyEvent.KEYCODE_9 -> model.keyLetter('0' + (event.keyCode - KeyEvent.KEYCODE_0))
             else -> return super.dispatchKeyEvent(event)
         }
+        onAButton = false
         return true
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            onAButton = false
+            if (!contentFrame.isFocused) contentFrame.requestFocus()   // back from the button Tab gave it to: see holdKeyFocus
+        }
+        return super.dispatchTouchEvent(ev)
     }
 
     /** Bumped by a gameshelf-rungs://today link, so the screen goes back to the board. */
@@ -224,7 +255,7 @@ class MainActivity : ComponentActivity() {
         // Each screen keeps its place (a calendar month, a scroll position) while another is on top of it.
         val saved = rememberSaveableStateHolder()
         saved.SaveableStateProvider(stack.last().toString()) { when (stack.last()) {
-            Page.Game -> HoldsFocus { GameScreen(model, onTrophy = { trophy() }, onMenu = { item ->
+            Page.Game -> GameScreen(model, onTrophy = { trophy() }, onMenu = { item ->
                 when (item) {
                     MenuItem.HowTo -> push(Page.HowTo)
                     MenuItem.Past -> push(Page.Past)
@@ -237,7 +268,7 @@ class MainActivity : ComponentActivity() {
                         model.say("Vibration ${if (hapticsOn) "on" else "off"}", GameModel.Toast.Tone.info); if (hapticsOn) model.haptics.select() }
                     MenuItem.Reminder -> dialog = item
                 }
-            }) }
+            })
             Page.Stats -> key(model.statsVersion) { StatsScreen(store, model.today, ::pop) }
             Page.About -> AboutScreen(version, build, onLink = { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(it))) }, onBack = ::pop)
             Page.HowTo -> HowToScreen(::pop)
