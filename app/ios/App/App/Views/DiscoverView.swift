@@ -72,12 +72,14 @@ struct DiscoverList: View {
                     ForEach(shown) { g in row(g) }
                 } footer: {
                     Text("The list is gameshelf.co's catalog, updated as new games are found.").padding(.top, 8)
+                        .listRowBackground(layout.wide ? Theme.ink : nil)
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .background(Theme.ink)
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search games")
+            .modifier(KeepsTabsWhileSearching())
             .contentMargins(.horizontal, layout.listMargin, for: .scrollContent)
             .modifier(ListScroll(tab: .discover, proxy: proxy))
             .refreshable { await model.loadCatalog() }

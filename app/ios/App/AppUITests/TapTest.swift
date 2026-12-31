@@ -338,7 +338,12 @@ final class TapTest: XCTestCase {
         XCTAssertTrue(neighbors.firstMatch.waitForExistence(timeout: 3), "every game is back")
         // iOS 26 and later label it Close; earlier, Cancel.
         let close = app.buttons["Close"].firstMatch.exists ? app.buttons["Close"].firstMatch : app.buttons["Cancel"].firstMatch
-        tap(close, "close the search")
+        if isTablet && !close.exists {
+            // An iPad's search has no Cancel: the keyboard goes away by its own key, and the tabs never left.
+            XCTAssertTrue(tab("More").isHittable, "the tabs stay while you search")
+            let hide = app.keyboards.buttons["Hide keyboard"].firstMatch
+            if hide.exists { hide.tap() }
+        } else { tap(close, "close the search") }
 
         // MORE
         tap(tab("More"), "More tab")
@@ -492,6 +497,7 @@ final class TapTest: XCTestCase {
         try XCTSkipUnless(isTablet, "iPad only")
         turn(.portrait)
         XCTAssertTrue(any("today-title").waitForExistence(timeout: 5))
+        continueAfterFailure = true   // so the window is always put back
         let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let screen = board.frame
         func at(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
@@ -509,12 +515,13 @@ final class TapTest: XCTestCase {
             dragCorner(to: screen.width - 2, screen.height - 2)
             print("WINDOW PUT BACK: \(window())")
         }
-        dragCorner(to: screen.width * 0.8, screen.height * 0.95)
+        // iPadOS shrinks the window from both sides: this leaves about three quarters of the screen, then under half.
+        dragCorner(to: screen.width * 0.88, screen.height * 0.95)
         print("RESIZED WINDOW, wide: \(window()) on a screen of \(screen)")
         try XCTSkipUnless(window().width < screen.width - 40, "this iPad doesn't resize windows (Settings, Multitasking: Full Screen Apps)")
         XCTAssertTrue(any("detail-slate").exists, "still wide enough for two panes")
         snap("16-window-wide")
-        dragCorner(to: screen.width * 0.52, screen.height * 0.95)
+        dragCorner(to: screen.width * 0.68, screen.height * 0.95)
         print("RESIZED WINDOW, narrow: \(window())")
         XCTAssertLessThan(window().width, 600)
         XCTAssertFalse(any("detail-slate").exists, "the phone layout: only the list")

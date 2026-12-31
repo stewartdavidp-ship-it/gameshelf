@@ -142,12 +142,28 @@ struct ListScroll: ViewModifier {
 }
 
 /// On a wide screen the list scrolls under the search box and the iPad's floating tabs, which cover only part of it: a
-/// solid bar keeps rows from showing around them. A phone keeps the system's own bar.
+/// solid strip above the list keeps rows from showing around them. (iPadOS 26 and up ignores a solid toolbarBackground.)
+/// A phone keeps the system's own bar.
 struct SolidBar: ViewModifier {
     @Environment(\.hubLayout) private var layout
     func body(content: Content) -> some View {
-        // One modifier at every width: a branch here would build the list again as the window changes.
-        content.toolbarBackground(layout.wide ? .visible : .automatic, for: .navigationBar)
+        // The same modifiers at every width: a branch here would build the list again as the window changes.
+        content.overlay(alignment: .top) {
+            Theme.ink.opacity(layout.wide ? 1 : 0)
+                .ignoresSafeArea(edges: .top)
+                .frame(height: 0)
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+    }
+}
+
+/// While someone searches, the system hides the bar around the search box. An iPad's tabs go with it and there's no Cancel
+/// button, so there would be no way out of the search: on a wide screen the bar stays.
+struct KeepsTabsWhileSearching: ViewModifier {
+    @Environment(\.hubLayout) private var layout
+    func body(content: Content) -> some View {
+        if #available(iOS 17.1, *) { content.searchPresentationToolbarBehavior(layout.wide ? .avoidHidingContent : .automatic) }
+        else { content }
     }
 }
 
