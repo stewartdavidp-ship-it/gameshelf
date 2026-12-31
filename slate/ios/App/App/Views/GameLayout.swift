@@ -53,3 +53,13 @@ struct GameLayout {
     var textScale: CGFloat { wide ? 1.15 : 1 }
     var keyGap: CGFloat { wide ? 8 : 6 }
 }
+
+extension View {
+    /// In a resized iPad window (iPadOS 26 and later), the system draws its close, minimize and full-screen buttons over the
+    /// window's top left corner. The header moves over to make room. In a full-screen window, and on iPhone, nothing changes.
+    /// It does nothing inside a scrolling list (docs/tablet-pattern.md).
+    @ViewBuilder func clearOfWindowControls() -> some View {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad { containerCornerOffset(.leading, sizeToFit: true) }
+        else { self }
+    }
+}

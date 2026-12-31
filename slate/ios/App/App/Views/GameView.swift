@@ -111,6 +111,7 @@ struct GameView: View {
             }
         }
         .padding(.top, 6)
+        .clearOfWindowControls()
     }
 
     private var subtitle: String {

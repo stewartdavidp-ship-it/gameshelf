@@ -49,6 +49,20 @@ final class GameLayoutTests: XCTestCase {
         }
     }
 
+    /// A resized iPad window's own buttons take up about 62 points across and 33 down of the space the game has.
+    func testTheHeaderClearsAResizedWindowsButtons() {
+        let buttons = CGSize(width: 62, height: 33)
+        for (w, h) in [(400.0, 1250.0), (507, 900), (620, 800), (780, 700), (800, 600)] {
+            let l = GameLayout(width: w, height: h)
+            XCTAssertGreaterThanOrEqual(l.headerLeft + l.headerShift(buttons), 62, "\(w) x \(h)")
+        }
+        XCTAssertEqual(GameLayout(width: 780, height: 1250).headerShift(buttons), 0, "a tall wide window: the header is below them")
+        XCTAssertEqual(GameLayout(width: 1366, height: 988).headerShift(buttons), 0, "wide enough: the header is beside them")
+        for (w, h) in [(393.0, 790.0), (744, 1100), (1032, 1332), (1376, 988)] {
+            XCTAssertEqual(GameLayout(width: w, height: h).headerShift(.zero), 0, "full screen: nothing moves")
+        }
+    }
+
     func testHalfASidewaysIPadIsAColumn() {
         let l = GameLayout(width: 678, height: 988)
         XCTAssertTrue(l.wide)

@@ -77,7 +77,7 @@ struct SetupView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack { BackButton(action: onBack); Spacer() }.padding(.horizontal, 16)
+            HStack { BackButton(action: onBack); Spacer() }.clearOfWindowControls().padding(.horizontal, 16)
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     Text(passPlay ? "Pass & Play" : "Spar the computer").font(Theme.title(32)).foregroundStyle(Theme.ink)

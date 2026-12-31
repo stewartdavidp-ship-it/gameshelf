@@ -129,6 +129,14 @@ struct MatchPanes<Top: View, Words: View, Controls: View>: View {
 extension View {
     /// Keeps menus, forms and messages to a reading width in the middle of a wide screen. Nothing changes on a phone.
     func readingWidth(_ max: CGFloat = GameLayout.readingMax) -> some View { modifier(ReadingWidth(max: max)) }
+
+    /// In a resized iPad window (iPadOS 26 and later), the system draws its close, minimize and full-screen buttons over the
+    /// window's top left corner. The row with Back or Leave moves over to make room. In a full-screen window, and on iPhone, nothing changes.
+    /// It does nothing inside a scrolling list (docs/tablet-pattern.md).
+    @ViewBuilder func clearOfWindowControls() -> some View {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad { containerCornerOffset(.leading, sizeToFit: true) }
+        else { self }
+    }
 }
 
 private struct ReadingWidth: ViewModifier {
