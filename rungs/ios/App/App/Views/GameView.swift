@@ -308,55 +308,68 @@ private extension View {
 }
 
 /// The 💡 button: hold it until the ring fills to see how today's ladder hides. A tap only explains.
+///
+/// A Button, not a drag gesture: on an iPad, SwiftUI tells a DragGesture about a still finger three quarters of a second
+/// late, so a hold of a second counted as a tap and the hint never came. A button hears the finger at once.
 struct HintButton: View {
     @ObservedObject var model: GameModel
     @State private var progress: CGFloat = 0
     @State private var charging: Task<Void, Never>?
-    @State private var pressedAt: Date?
+    @State private var gaveHint = false
 
     var body: some View {
         let used = model.game.hintUsed
-        Image(systemName: used ? "lightbulb.fill" : "lightbulb")
-            .font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(used ? Theme.keyGlow : Color(white: 0.84))
-            .frame(width: 40, height: 40)
-            .background(.white.opacity(0.07), in: Circle())
-            .overlay(Circle().trim(from: 0, to: progress).stroke(Theme.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
-                .rotationEffect(.degrees(-90)).padding(1.5))
-            .contentShape(Circle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .onChanged { _ in
-                    guard pressedAt == nil else { return }
-                    pressedAt = Date()
-                    guard !used, !model.game.over else { return }
-                    withAnimation(.linear(duration: 0.8)) { progress = 1 }
-                    charging = Task {
-                        for s in 0..<3 {
-                            try? await Task.sleep(for: .milliseconds(260))
-                            if Task.isCancelled { return }
-                            model.hintCharge(s)
-                        }
-                        if Task.isCancelled { return }
-                        model.useHint()
-                        withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
-                    }
-                }
-                .onEnded { _ in
-                    let held = pressedAt.map { Date().timeIntervalSince($0) } ?? 0
-                    pressedAt = nil
-                    if held < 0.75 {
-                        charging?.cancel()
-                        withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
-                        if !model.game.over {
-                            model.say(used ? "💡 \(model.game.puzzle.hintText)" : "Hold 💡 to see how today's ladder hides. It marks your result with 💡.", .info)
-                        }
-                    }
-                })
-            .accessibilityElement()
-            .accessibilityLabel(used ? "Hint: \(model.game.puzzle.hintText)" : "Hint. Hold to see how today's ladder hides")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction { model.useHint() }
-            .accessibilityIdentifier("hint")
+        Button {
+            // Lifting the finger after the hint came isn't also a tap.
+            if gaveHint { gaveHint = false; return }
+            guard !model.game.over else { return }
+            model.say(used ? "💡 \(model.game.puzzle.hintText)" : "Hold 💡 to see how today's ladder hides. It marks your result with 💡.", .info)
+        } label: {
+            Image(systemName: used ? "lightbulb.fill" : "lightbulb")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(used ? Theme.keyGlow : Color(white: 0.84))
+                .frame(width: 40, height: 40)
+                .background(.white.opacity(0.07), in: Circle())
+                .overlay(Circle().trim(from: 0, to: progress).stroke(Theme.gold, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                    .rotationEffect(.degrees(-90)).padding(1.5))
+                .contentShape(Circle())
+        }
+        .buttonStyle(Holdable { down in down ? charge() : release() })
+        .accessibilityElement()
+        .accessibilityLabel(used ? "Hint: \(model.game.puzzle.hintText)" : "Hint. Hold to see how today's ladder hides")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { model.useHint() }
+        .accessibilityIdentifier("hint")
+    }
+
+    private func charge() {
+        gaveHint = false
+        guard !model.game.hintUsed, !model.game.over else { return }
+        withAnimation(.linear(duration: 0.8)) { progress = 1 }
+        charging = Task {
+            for s in 0..<3 {
+                try? await Task.sleep(for: .milliseconds(260))
+                if Task.isCancelled { return }
+                model.hintCharge(s)
+            }
+            gaveHint = true
+            model.useHint()
+            withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+        }
+    }
+
+    private func release() {
+        charging?.cancel()
+        charging = nil
+        withAnimation(.easeOut(duration: 0.2)) { progress = 0 }
+    }
+
+    /// Says when the finger goes down and when it lifts or slides off.
+    private struct Holdable: ButtonStyle {
+        let pressed: (Bool) -> Void
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.onChange(of: configuration.isPressed) { _, down in pressed(down) }
+        }
     }
 }
 
