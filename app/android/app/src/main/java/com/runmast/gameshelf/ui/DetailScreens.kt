@@ -158,6 +158,10 @@ private fun Bar(label: String, n: Int, top: Int, color: Color) {
 /** Add, remove and reorder the shelf. */
 @Composable
 fun EditShelfScreen(model: HubModel, onBack: () -> Unit, goDiscover: () -> Unit) {
+    // Beside the list on an upright tablet there's less room than on a phone: tighter buttons leave it to the names.
+    val tight = LocalLayout.current.twoPanes
+    val arrow = if (tight) Modifier.size(48.dp) else Modifier
+    val inset = if (tight) PaddingValues(4.dp) else ButtonDefaults.TextButtonContentPadding
     Page("Your shelf", onBack, "edit-shelf") {
         Column {
             model.shelf.forEachIndexed { i, id ->
@@ -166,11 +170,11 @@ fun EditShelfScreen(model: HubModel, onBack: () -> Unit, goDiscover: () -> Unit)
                     horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GameIcon(g, 32.dp)
                     Text(g.name, Modifier.weight(1f))
-                    TextButton({ model.move(id, -1) }, Modifier.testTag("up-$id").semantics { contentDescription = "Move ${g.name} up" },
-                        enabled = i > 0) { Text("↑") }
-                    TextButton({ model.move(id, 1) }, Modifier.testTag("down-$id").semantics { contentDescription = "Move ${g.name} down" },
-                        enabled = i < model.shelf.size - 1) { Text("↓") }
-                    TextButton({ model.remove(id) }, Modifier.testTag("remove-$id").semantics { contentDescription = "Take ${g.name} off" }) {
+                    TextButton({ model.move(id, -1) }, arrow.testTag("up-$id").semantics { contentDescription = "Move ${g.name} up" },
+                        enabled = i > 0, contentPadding = inset) { Text("↑") }
+                    TextButton({ model.move(id, 1) }, arrow.testTag("down-$id").semantics { contentDescription = "Move ${g.name} down" },
+                        enabled = i < model.shelf.size - 1, contentPadding = inset) { Text("↓") }
+                    TextButton({ model.remove(id) }, Modifier.testTag("remove-$id").semantics { contentDescription = "Take ${g.name} off" }, contentPadding = inset) {
                         Text("Remove", color = Palette.bad)
                     }
                 }

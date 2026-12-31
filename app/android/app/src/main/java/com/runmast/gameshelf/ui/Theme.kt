@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,7 +81,10 @@ fun HubSheet(tag: String, onClose: () -> Unit, content: @Composable () -> Unit) 
         val maxH = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
         Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(Modifier.widthIn(max = 520.dp).fillMaxWidth(0.9f).heightIn(max = maxH).clip(RoundedCornerShape(28.dp))
-                .background(Palette.ink).border(1.dp, Palette.line, RoundedCornerShape(28.dp)).padding(top = 20.dp).testTag(tag)) { content() }
+                .background(Palette.ink).border(1.dp, Palette.line, RoundedCornerShape(28.dp)).padding(top = 20.dp).testTag(tag)) {
+                // A plain box doesn't set the text color the way the phone's bottom sheet does.
+                CompositionLocalProvider(LocalContentColor provides Palette.text) { content() }
+            }
         }
     } else ModalBottomSheet(onClose, Modifier.testTag(tag), containerColor = Palette.ink) { content() }
 }

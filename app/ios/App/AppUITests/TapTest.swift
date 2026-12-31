@@ -334,8 +334,8 @@ final class TapTest: XCTestCase {
         XCTAssertFalse(any("catalog-wordle").exists, "and only matches")
         tap(app.buttons["Clear text"].firstMatch, "clear the search")
         // The list may stay by Nerdle or go to the top: a neighbor of either will do.
-        let back = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'catalog-contexto', 'catalog-wordle'}"))
-        XCTAssertTrue(back.firstMatch.waitForExistence(timeout: 3), "every game is back")
+        let neighbors = app.descendants(matching: .any).matching(NSPredicate(format: "identifier IN {'catalog-contexto', 'catalog-wordle'}"))
+        XCTAssertTrue(neighbors.firstMatch.waitForExistence(timeout: 3), "every game is back")
         // iOS 26 and later label it Close; earlier, Cancel.
         let close = app.buttons["Close"].firstMatch.exists ? app.buttons["Close"].firstMatch : app.buttons["Cancel"].firstMatch
         tap(close, "close the search")
