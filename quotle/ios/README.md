@@ -1,4 +1,4 @@
-# Quotle for iPhone
+# Quotle for iPhone and iPad
 
 The daily Quotle game (gameshelf.co/quotle) as a native SwiftUI app: the same quote as the website every day, the same
 rules, and the story behind each quote from quotle.info, read natively. Bundle ID `com.runmast.quotle`, store name
@@ -15,6 +15,14 @@ rules, and the story behind each quote from quotle.info, read natively. Bundle I
 | `tools/gen-quotes.mjs` | Makes `quotle-data.json` and the parity fixture from the website's own code. |
 | `icon/icon.html`, `icon/achievement.html` | Sources of the app icon and achievement pictures (render at 1024 x 1024, no transparency). |
 | `GameCenter/` | Achievement pictures, one per vendor id, read by servicehouse `ios.py standup`. |
+
+## iPhone and iPad
+
+One layout, chosen by the width it has (`App/App/Views/GameLayout.swift`, `docs/tablet-pattern.md`): under 600 points the
+phone's; from 600 a centered column; from 600 and wider than tall, the quote and clues on the left with the list of people
+always open on the right. What's typed and who's picked live in `GameModel`, so a turn keeps them. The search box is the
+system's own; Return picks the first match and then guesses, and the arrows move the pick. The Android app has the same
+numbers in its `GameLayout.kt`.
 
 ## Where the quotes come from
 
@@ -43,5 +51,5 @@ xcodebuild test -project App/App.xcodeproj -scheme App \
 ```
 
 Debug builds accept test switches (release builds ignore them): `-QuotleDay 2026-03-01`, `-QuotleReset`,
-`-QuotleNoGameCenter`, `-QuotleSkipTutorial`, `-QuotleOffline`, `-QuotleSilent` (never read aloud; the tap test uses it so the build Mac stays quiet), and the `QUOTLE_STORY_FIXTURE` environment variable
-(a quotle.info record as JSON). Set `TEST_RUNNER_QUOTLE_SNAP_DIR=/some/dir` to save screenshots from the tap test.
+`-QuotleNoGameCenter`, `-QuotleSkipTutorial`, `-QuotleOffline`, `-QuotleNarrow 507` (a column that wide, as split screen on an iPad makes it), `-QuotleSilent` (never read aloud; the tap test uses it so the build Mac stays quiet), and the `QUOTLE_STORY_FIXTURE` environment variable
+(a quotle.info record as JSON). `ios.py tap-test quotle --tablet` runs the tap test on an iPad. Set `TEST_RUNNER_QUOTLE_SNAP_DIR=/some/dir` to save screenshots from the tap test.

@@ -11,49 +11,108 @@ struct GameView: View {
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 14) {
+        GeometryReader { geo in
+            // The on-screen keyboard takes height away here and gives it back as a bottom inset. Adding the inset keeps
+            // the choice about the screen, so typing on an upright iPad doesn't make it look wider than tall.
+            screen(GameLayout(width: geo.size.width, height: geo.size.height + geo.safeAreaInsets.bottom))
+        }
+    }
+
+    private func screen(_ layout: GameLayout) -> some View {
+        content(layout)
+            .background(RoomBackground())
+            .overlay(alignment: .top) { toast }
+            .overlay { GoldLeaf(trigger: model.celebrate, firstTry: model.game.attempts == 1).allowsHitTesting(false) }
+            .overlay { if let name = model.mixup { MixupCard(name: name, quote: model.game.quote) { model.mixup = nil } } }
+            .modifier(Sheets(model: model, store: store, layout: layout, showMenu: $showMenu, showStats: $showStats, showTutorial: $showTutorial))
+            .modifier(GiveUpQuestion(shown: $confirmGiveUp, wide: layout.wide) { model.giveUp() })
+            .environment(\.wide, layout.wide)
+            .onAppear {
+                Haptics.shared.prepare()
+                if !store.tutorialDone && !ProcessInfo.processInfo.arguments.contains("-QuotleSkipTutorial") { showTutorial = true }
+            }
+            .onChange(of: phase) { _, p in if p == .active { model.refreshDay() } }
+            .onChange(of: layout.sideBySide) { _, side in
+                // Turned upright with a guess half made: open the list so it's still in front of you.
+                if !side && !model.game.over && (model.chosen != nil || !model.query.isEmpty) { model.showPicker = true }
+            }
+    }
+
+    @ViewBuilder private func content(_ layout: GameLayout) -> some View {
+        if layout.sideBySide {
+            // Sideways on a tablet: the quote and what you know on the left, the list of people on the right.
+            VStack(spacing: 10) {
                 header
                 if model.isPractice { practiceBar }
-                QuoteCard(quote: model.game.quote, inkKey: model.inkKey, animate: !model.game.hasStarted && !model.game.over)
-                if !model.game.guesses.isEmpty || model.flipping != nil { KnowCard(model: model) }
-                ClueCard(game: model.game)
-                if model.game.over { finished } else { controls }
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 24)
-        }
-        .scrollIndicators(.hidden)
-        .background(RoomBackground())
-        .overlay(alignment: .top) { toast }
-        .overlay { GoldLeaf(trigger: model.celebrate, firstTry: model.game.attempts == 1).allowsHitTesting(false) }
-        .overlay { if let name = model.mixup { MixupCard(name: name, quote: model.game.quote) { model.mixup = nil } } }
-        .sheet(isPresented: $model.showPicker) {
-            PickerView(model: model).presentationDetents([.large]).presentationDragIndicator(.visible)
-        }
-        .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]).presentationDragIndicator(.visible) }
-        .sheet(isPresented: $showMenu) { MenuView(model: model, store: store) }
-        .sheet(isPresented: $showStats) {
-            NavigationStack {
-                StatsView(store: store).toolbar {
-                    ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { showStats = false }.accessibilityIdentifier("stats-done")
+                HStack(alignment: .top, spacing: GameLayout.gap) {
+                    ScrollView {
+                        VStack(spacing: 14) {
+                            quoteAndClues(layout)
+                            if !model.game.over { quillButtons }
+                        }
+                        .padding(.bottom, 24)
                     }
+                    .scrollIndicators(.hidden)
+                    .frame(width: layout.quoteWidth)
+                    people.frame(width: layout.peopleWidth)
                 }
             }
-            .presentationDetents([.medium, .large])
+            .frame(width: layout.quoteWidth + GameLayout.gap + layout.peopleWidth)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        } else {
+            // One column: the phone layout, or on a tablet held upright the same column grown to a top size.
+            ScrollView {
+                VStack(spacing: layout.wide ? 18 : 14) {
+                    header
+                    if model.isPractice { practiceBar }
+                    quoteAndClues(layout)
+                    if model.game.over { finished } else { controls }
+                }
+                .frame(maxWidth: layout.wide ? layout.quoteWidth : .infinity)
+                .padding(.top, layout.topGap)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+                .frame(maxWidth: .infinity)
+            }
+            .scrollIndicators(.hidden)
         }
-        .fullScreenCover(isPresented: $showTutorial) { TutorialView { store.tutorialDone = true; showTutorial = false } }
-        .confirmationDialog("Give up today's quote?", isPresented: $confirmGiveUp, titleVisibility: .visible) {
-            Button("Give up and see who said it", role: .destructive) { model.giveUp() }
-                .accessibilityIdentifier("confirm-give-up")
-            Button("Keep guessing", role: .cancel) {}
-        } message: { Text("It counts as a loss and ends your streak.") }
-        .onAppear {
-            Haptics.shared.prepare()
-            if !store.tutorialDone && !ProcessInfo.processInfo.arguments.contains("-QuotleSkipTutorial") { showTutorial = true }
+    }
+
+    @ViewBuilder private func quoteAndClues(_ layout: GameLayout) -> some View {
+        QuoteCard(quote: model.game.quote, layout: layout, inkKey: model.inkKey,
+                  animate: !model.game.hasStarted && !model.game.over && !(layout.wide && model.inkedKey == model.inkKey),
+                  onInk: { model.inkedKey = model.inkKey })
+        if !model.game.guesses.isEmpty || model.flipping != nil { KnowCard(model: model) }
+        ClueCard(game: model.game)
+    }
+
+    /// The right side of a tablet held sideways: the list to guess from, and after the game how it went and the story.
+    private var people: some View {
+        VStack(spacing: 10) {
+            if model.game.over {
+                ScrollView {
+                    VStack(spacing: 14) {
+                        finished
+                        // Not behind the results, which show the same story.
+                        if !model.showFinish { StorySection(model: model) }
+                    }
+                    .padding(.top, 10).padding(.bottom, 24)
+                }
+                .scrollIndicators(.hidden)
+            } else {
+                HStack(spacing: 14) {
+                    TriesDots(game: model.game)
+                    Spacer(minLength: 0)
+                    quills
+                    if !model.game.guesses.isEmpty { giveUpButton }
+                }
+                .padding(.horizontal, 4).padding(.top, 10)
+                PickerView(model: model, beside: true)
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(Theme.line))
+                    .padding(.bottom, 12)
+            }
         }
-        .onChange(of: phase) { _, p in if p == .active { model.refreshDay() } }
     }
 
     // MARK: Header
@@ -63,9 +122,9 @@ struct GameView: View {
             circleButton("line.3.horizontal", label: "Menu", id: "menu") { showMenu = true }
             Spacer()
             VStack(spacing: 0) {
-                Text("Quotle").font(Theme.serif(30)).foregroundStyle(Theme.gold)
+                Text("Quotle").serifFont(30).foregroundStyle(Theme.gold)
                     .shadow(color: Theme.gold.opacity(0.25), radius: 10)
-                Text(subtitle).font(Theme.body(12, .semibold)).tracking(1.2).foregroundStyle(Theme.muted)
+                Text(subtitle).bodyFont(12, .semibold).tracking(1.2).foregroundStyle(Theme.muted)
             }
             .accessibilityElement(children: .combine)
             Spacer()
@@ -98,7 +157,7 @@ struct GameView: View {
             Spacer()
             Button("Back to today") { model.backToToday() }.fontWeight(.bold).accessibilityIdentifier("back-to-today")
         }
-        .font(Theme.body(14, .medium))
+        .bodyFont(14, .medium)
         .foregroundStyle(Theme.gold)
         .padding(.horizontal, 14).padding(.vertical, 10)
         .card()
@@ -108,32 +167,43 @@ struct GameView: View {
 
     private var controls: some View {
         VStack(spacing: 12) {
-            if !model.game.firstLetterUsed || !model.game.narrowUsed {
-                HStack(spacing: 10) {
-                    HoldToSpend(title: "First letter", cost: Game.firstLetterCost, used: model.game.firstLetterUsed,
-                                id: "quill-letter", say: { model.say($0, .info) }) { model.spendFirstLetter() }
-                    HoldToSpend(title: "Down to five", cost: Game.narrowCost, used: model.game.narrowUsed,
-                                id: "quill-five", say: { model.say($0, .info) }) { model.spendNarrow() }
-                }
-            }
+            quillButtons
             Button { model.openPicker() } label: {
                 Text("Who said it?").goldButton()
             }
+            .keyboardShortcut(model.mixup == nil ? .defaultAction : nil)   // Return, on a keyboard
             .accessibilityIdentifier("who-said-it")
             HStack(spacing: 14) {
                 TriesDots(game: model.game)
                 Spacer()
-                Label("\(store.quills) \(store.quills == 1 ? "quill" : "quills")", systemImage: "pencil.and.scribble")
-                    .font(Theme.body(14, .medium)).foregroundStyle(Theme.muted)
-                    .accessibilityIdentifier("quills")
+                quills
             }
             .padding(.horizontal, 4)
-            if !model.game.guesses.isEmpty {
-                Button("Give up") { confirmGiveUp = true }
-                    .font(Theme.body(15, .medium)).foregroundStyle(Theme.muted)
-                    .accessibilityIdentifier("give-up")
+            if !model.game.guesses.isEmpty { giveUpButton }
+        }
+    }
+
+    @ViewBuilder private var quillButtons: some View {
+        if !model.game.firstLetterUsed || !model.game.narrowUsed {
+            HStack(spacing: 10) {
+                HoldToSpend(title: "First letter", cost: Game.firstLetterCost, used: model.game.firstLetterUsed,
+                            id: "quill-letter", say: { model.say($0, .info) }) { model.spendFirstLetter() }
+                HoldToSpend(title: "Down to five", cost: Game.narrowCost, used: model.game.narrowUsed,
+                            id: "quill-five", say: { model.say($0, .info) }) { model.spendNarrow() }
             }
         }
+    }
+
+    private var quills: some View {
+        Label("\(store.quills) \(store.quills == 1 ? "quill" : "quills")", systemImage: "pencil.and.scribble")
+            .bodyFont(14, .medium).foregroundStyle(Theme.muted)
+            .accessibilityIdentifier("quills")
+    }
+
+    private var giveUpButton: some View {
+        Button("Give up") { confirmGiveUp = true }
+            .bodyFont(15, .medium).foregroundStyle(Theme.muted)
+            .accessibilityIdentifier("give-up")
     }
 
     private var finished: some View {
@@ -141,14 +211,15 @@ struct GameView: View {
             HStack(spacing: 12) {
                 Monogram(name: model.game.quote.name, size: 44)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(model.game.quote.name).font(Theme.serif(20)).foregroundStyle(Theme.text)
+                    Text(model.game.quote.name).serifFont(20).foregroundStyle(Theme.text)
                     Text(model.game.won ? "Got it in \(model.game.attempts)" : model.game.gaveUp ? "You gave up" : "Not this time")
-                        .font(Theme.body(14)).foregroundStyle(Theme.muted)
+                        .bodyFont(14).foregroundStyle(Theme.muted)
                 }
                 Spacer()
             }
             .padding(14).card()
             Button { model.showFinish = true } label: { Text("The story behind it").goldButton() }
+                .keyboardShortcut(.defaultAction)
                 .accessibilityIdentifier("see-story")
             if !model.isPractice { NextQuoteCountdown() }
         }
@@ -157,7 +228,7 @@ struct GameView: View {
     @ViewBuilder private var toast: some View {
         if let t = model.toast {
             Text(t.text)
-                .font(Theme.body(15, .semibold))
+                .bodyFont(15, .semibold)
                 .foregroundStyle(t.tone == .bad ? Theme.bad : t.tone == .good ? Theme.good : Theme.text)
                 .padding(.horizontal, 16).padding(.vertical, 10)
                 .background(.ultraThinMaterial, in: Capsule())
@@ -171,13 +242,67 @@ struct GameView: View {
     }
 }
 
+/// Everything that opens over the game.
+private struct Sheets: ViewModifier {
+    @ObservedObject var model: GameModel
+    @ObservedObject var store: Store
+    let layout: GameLayout
+    @Binding var showMenu: Bool
+    @Binding var showStats: Bool
+    @Binding var showTutorial: Bool
+
+    func body(content: Content) -> some View {
+        content
+            // Beside the quote (an iPad sideways) the list is already on screen, so its sheet stays away.
+            .sheet(isPresented: Binding(get: { model.showPicker && !layout.sideBySide }, set: { model.showPicker = $0 })) {
+                PickerView(model: model).presentationDetents([.large]).presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $model.showFinish) { FinishView(model: model, store: store).presentationDetents([.large]).presentationDragIndicator(.visible) }
+            .sheet(isPresented: $showMenu) { MenuView(model: model, store: store) }
+            .sheet(isPresented: $showStats) {
+                NavigationStack {
+                    StatsView(store: store).toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") { showStats = false }.keyboardShortcut(.cancelAction).accessibilityIdentifier("stats-done")
+                        }
+                    }
+                }
+                .presentationDetents([.medium, .large])
+            }
+            .fullScreenCover(isPresented: $showTutorial) { TutorialView { store.tutorialDone = true; showTutorial = false } }
+    }
+}
+
+/// "Give up today's quote?": from the bottom of a phone, in the middle of a tablet (where the phone's kind would be a
+/// small bubble pointing at nothing).
+private struct GiveUpQuestion: ViewModifier {
+    @Binding var shown: Bool
+    let wide: Bool
+    let giveUp: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .confirmationDialog("Give up today's quote?", isPresented: when(!wide), titleVisibility: .visible) { choices } message: { note }
+            .alert("Give up today's quote?", isPresented: when(wide)) { choices } message: { note }
+    }
+
+    private func when(_ mine: Bool) -> Binding<Bool> { Binding(get: { shown && mine }, set: { if mine { shown = $0 } }) }
+    private var note: some View { Text("It counts as a loss and ends your streak.") }
+    @ViewBuilder private var choices: some View {
+        Button("Give up and see who said it", role: .destructive, action: giveUp).accessibilityIdentifier("confirm-give-up")
+        Button("Keep guessing", role: .cancel) {}
+    }
+}
+
 // MARK: - The quote
 
 /// The quote on warm paper. A new quote inks in a word at a time; hold it to hear it read aloud.
 struct QuoteCard: View {
     let quote: Quote
+    let layout: GameLayout
     let inkKey: Int
     let animate: Bool
+    let onInk: () -> Void
     @State private var shown = Int.max
     @StateObject private var voice = Voice()
 
@@ -185,7 +310,7 @@ struct QuoteCard: View {
         let words = quote.shownText.split(separator: " ").map(String.init)
         VStack(alignment: .leading, spacing: 12) {
             Text(attributed(words))
-                .font(Theme.serif(words.count > 30 ? 19 : 22, .medium).italic())
+                .font(Theme.serif(layout.quoteSize(words: words.count), .medium).italic())
                 .foregroundStyle(Theme.inkOnPaper)
                 .lineSpacing(3)
                 .fixedSize(horizontal: false, vertical: true)
@@ -194,7 +319,7 @@ struct QuoteCard: View {
                 .accessibilityIdentifier("quote")
             HStack {
                 Text("\(icon) \(quote.category)")
-                    .font(Theme.body(12, .medium)).foregroundStyle(Color(red: 0.35, green: 0.27, blue: 0.21))
+                    .bodyFont(12, .medium).foregroundStyle(Color(red: 0.35, green: 0.27, blue: 0.21))
                     .padding(.horizontal, 9).padding(.vertical, 4)
                     .background(.black.opacity(0.07), in: Capsule())
                 Spacer()
@@ -250,6 +375,7 @@ struct QuoteCard: View {
     }
 
     private func inkIn(_ count: Int) {
+        onInk()
         shown = 0
         Task { @MainActor in
             for i in 0..<count {
@@ -271,7 +397,7 @@ struct KnowCard: View {
     var body: some View {
         let game = model.game
         VStack(alignment: .leading, spacing: 10) {
-            Text("WHAT YOU KNOW").font(Theme.body(11, .semibold)).tracking(1.4).foregroundStyle(Theme.muted)
+            Text("WHAT YOU KNOW").bodyFont(11, .semibold).tracking(1.4).foregroundStyle(Theme.muted)
             HStack(spacing: 8) {
                 ForEach(Array(Knowledge(game: game, pending: model.flipping?.guess).tiles.enumerated()), id: \.offset) { _, t in
                     tile(t)
@@ -289,7 +415,7 @@ struct KnowCard: View {
 
     private func tile(_ t: Knowledge.Tile) -> some View {
         Text(t.text)
-            .font(Theme.body(12.5, .semibold))
+            .bodyFont(12.5, .semibold)
             .lineLimit(1).minimumScaleFactor(0.7)
             .frame(maxWidth: .infinity, minHeight: 36)
             .foregroundStyle(t.state == .match ? Theme.good : t.state == .miss ? Theme.bad : Theme.muted.opacity(0.7))
@@ -334,7 +460,7 @@ struct GuessRow: View {
         HStack(spacing: 8) {
             Image(systemName: guess.correct ? "checkmark.circle.fill" : "xmark.circle.fill")
                 .foregroundStyle(guess.correct ? Theme.sage : Theme.wine)
-            Text(guess.author).font(Theme.body(14.5, .medium)).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
+            Text(guess.author).bodyFont(14.5, .medium).foregroundStyle(Theme.text).lineLimit(1).minimumScaleFactor(0.8)
             Spacer(minLength: 4)
             chip(guess.gender == "Male" ? "♂" : "♀", guess.genderMatch, 0)
             chip(guess.category, guess.categoryMatch, 1)
@@ -349,7 +475,7 @@ struct GuessRow: View {
         let up = i < shown
         let ok = guess.correct || match
         return Text(up ? text : " ")
-            .font(Theme.body(11, .semibold)).lineLimit(1)
+            .bodyFont(11, .semibold).lineLimit(1)
             .padding(.horizontal, 7).padding(.vertical, 4)
             .foregroundStyle(ok ? Theme.good : Theme.bad)
             .background(Capsule().fill(up ? (ok ? Theme.sage.opacity(0.2) : Theme.wine.opacity(0.18)) : Theme.line))
@@ -373,7 +499,7 @@ struct ClueCard: View {
                 ForEach(lines, id: \.1) { icon, text in
                     HStack(alignment: .top, spacing: 10) {
                         Text(icon).font(.system(size: 16))
-                        Text(text).font(Theme.body(14.5)).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
+                        Text(text).bodyFont(14.5).foregroundStyle(Theme.text).fixedSize(horizontal: false, vertical: true)
                     }
                 }
             }
@@ -405,7 +531,7 @@ struct TriesDots: View {
                 Circle().fill(i < game.guesses.count ? (game.guesses[i].correct ? Theme.sage : Theme.wine) : Theme.line)
                     .frame(width: 11, height: 11)
             }
-            Text("\(game.triesLeft) \(game.triesLeft == 1 ? "try" : "tries") left").font(Theme.body(14, .medium)).foregroundStyle(Theme.muted)
+            Text("\(game.triesLeft) \(game.triesLeft == 1 ? "try" : "tries") left").bodyFont(14, .medium).foregroundStyle(Theme.muted)
                 .padding(.leading, 4)
         }
         .accessibilityElement(children: .combine)
@@ -435,9 +561,9 @@ struct HoldToSpend: View {
                         .rotationEffect(.degrees(-90))
                 }
                 .frame(width: 16, height: 16)
-                Text("\(cost) \(cost == 1 ? "quill" : "quills")").font(Theme.body(13, .bold)).foregroundStyle(Theme.gold)
+                Text("\(cost) \(cost == 1 ? "quill" : "quills")").bodyFont(13, .bold).foregroundStyle(Theme.gold)
             }
-            Text(used ? "\(title) · used" : title).font(Theme.body(12.5)).foregroundStyle(Theme.muted)
+            Text(used ? "\(title) · used" : title).bodyFont(12.5).foregroundStyle(Theme.muted)
         }
         .frame(maxWidth: .infinity, minHeight: 54)
         .card()
@@ -486,7 +612,7 @@ struct NextQuoteCountdown: View {
             let next = cal.startOfDay(for: cal.date(byAdding: .day, value: 1, to: ctx.date)!)
             let s = Int(next.timeIntervalSince(ctx.date))
             Text("Next quote in \(s / 3600)h \(s % 3600 / 60)m \(s % 60)s")
-                .font(Theme.body(14, .medium).monospacedDigit())
+                .bodyFont(14, .medium).monospacedDigit()
                 .foregroundStyle(Theme.muted)
         }
     }
@@ -506,20 +632,21 @@ struct MixupCard: View {
             Color.black.opacity(0.6).ignoresSafeArea().onTapGesture(perform: close)
             VStack(spacing: 12) {
                 Text("POPULAR MIX-UP!")
-                    .font(Theme.body(14, .heavy)).tracking(2)
+                    .bodyFont(14, .heavy).tracking(2)
                     .foregroundStyle(Color(red: 0.9, green: 0.55, blue: 0.55))
                     .padding(.horizontal, 12).padding(.vertical, 6)
                     .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(Theme.wine, lineWidth: 2))
                     .rotationEffect(.degrees(-6))
                     .scaleEffect(stamped ? 1 : 1.8)
                     .opacity(stamped ? 1 : 0)
-                Text("Not \(name)").font(Theme.serif(23)).foregroundStyle(Theme.text).multilineTextAlignment(.center)
+                Text("Not \(name)").serifFont(23).foregroundStyle(Theme.text).multilineTextAlignment(.center)
                 Text("This line gets pinned on \(name), but it isn't theirs.")
-                    .font(Theme.body(15)).foregroundStyle(Theme.text.opacity(0.85)).multilineTextAlignment(.center)
+                    .bodyFont(15).foregroundStyle(Theme.text.opacity(0.85)).multilineTextAlignment(.center)
                 Text("Clue: the real author is from \(quote.period == "Ancient" ? "ancient times" : "the \(quote.period)").")
-                    .font(Theme.body(15, .semibold)).foregroundStyle(Theme.gold).multilineTextAlignment(.center)
-                Label("That guess doesn't use a try", systemImage: "checkmark").font(Theme.body(13)).foregroundStyle(Theme.sage)
+                    .bodyFont(15, .semibold).foregroundStyle(Theme.gold).multilineTextAlignment(.center)
+                Label("That guess doesn't use a try", systemImage: "checkmark").bodyFont(13).foregroundStyle(Theme.sage)
                 Button(action: close) { Text("Keep guessing").goldButton() }
+                    .keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("mixup-close")
                     .padding(.top, 4)
             }
@@ -528,6 +655,7 @@ struct MixupCard: View {
                                        startPoint: .top, endPoint: .bottom), in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 22, style: .continuous).strokeBorder(Theme.gold.opacity(0.8)))
             .shadow(color: .black.opacity(0.7), radius: 30, y: 16)
+            .frame(maxWidth: 480)
             .padding(.horizontal, 24)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("mixup")

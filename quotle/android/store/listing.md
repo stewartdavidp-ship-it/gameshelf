@@ -36,6 +36,8 @@ Quotle is one of the daily games at Game Shelf (gameshelf.co).
 - App icon: `../icon/play-store-icon-512.png`
 - Feature graphic: `../icon/play-feature-graphic.png` (from `../icon/feature-graphic.html`)
 - Phone screenshots: 1080x1920 (9:16), from the quotle-test emulator
+- 7-inch tablet screenshots: `tablet7-1.png` to `tablet7-4.png` (1080x1920 upright, 1920x1080 sideways)
+- 10-inch tablet screenshots: `tablet10-1.png` to `tablet10-4.png` (1600x2844 upright, 2844x1600 sideways). Both sets are the tap test's own dark snaps from the Pixel Tablet emulator (`android.py tap-test quotle --tablet`), framed to Play's 16:9: the quote, a guess made sideways, the story beside the quote, the results
 
 **Store settings**
 - App category: Game > Trivia

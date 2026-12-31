@@ -2,6 +2,8 @@ package com.runmast.quotle
 
 import android.Manifest
 import android.content.Intent
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -15,17 +17,26 @@ import android.os.Bundle
 import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
+import android.view.KeyEvent
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
@@ -57,12 +68,53 @@ class MainActivity : ComponentActivity() {
      * quotleDay=2026-03-01 (a fixed quote), quotleReset (start from nothing), quotleNoGames (no Play Games),
      * quotleSkipTutorial, quotleOffline (never fetch), quotleSilent (never read aloud: the build Macs stay quiet),
      * quotleStoryFixture=<a quotle.info record as JSON>, quotleBreak=menu (the menu button does nothing, so the tap test can
-     * prove it catches a broken control).
+     * prove it catches a broken control), quotleNarrow=507 (the app in a column that many dp wide, as split screen at half a
+     * tablet makes it: the emulator can't split its screen from a test).
      */
     private fun flag(name: String) = BuildConfig.DEBUG && intent.getBooleanExtra(name, false)
     private fun fixedDay(): DayKey? = if (BuildConfig.DEBUG) intent.getStringExtra("quotleDay")?.let(DayKey::parse) else null
 
+    /**
+     * Phones stay upright; tablets (smallest width 600dp and up) turn every way and fill the screen. Decided at runtime,
+     * not in the manifest, so a foldable switches as it opens and closes. Android 16 honors this for a game
+     * (appCategory="game"); without that it would ignore the phone lock on tablets anyway.
+     */
+    private fun pickOrientation(config: Configuration = resources.configuration) {
+        val want = if (config.smallestScreenWidthDp >= 600) ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                   else ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        if (requestedOrientation != want) requestedOrientation = want
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        pickOrientation(newConfig)
+    }
+
+    /** Tells the screens whether the window is a tablet's width (LocalWide), from the space the app actually has. */
+    @Composable
+    private fun WideAware(content: @Composable () -> Unit) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            CompositionLocalProvider(LocalWide provides (maxWidth >= GameLayout.WIDE_FROM)) { WideText(content) }
+        }
+    }
+
+    /** True while the game is in front: then Return on a hardware keyboard opens the list, or the story once it's over. */
+    private var gameInFront = false
+
+    /**
+     * Typing goes to the search box, which is the system's own and takes Return and the arrows itself (Picker.kt). This is
+     * only for Return when nothing else on the screen wants it.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (super.dispatchKeyEvent(event)) return true
+        if (!gameInFront || event.action != KeyEvent.ACTION_DOWN || event.repeatCount > 0) return false
+        if (event.keyCode != KeyEvent.KEYCODE_ENTER && event.keyCode != KeyEvent.KEYCODE_NUMPAD_ENTER) return false
+        model.returnPressed()
+        return true
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        pickOrientation()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val store = Store(this)
@@ -82,7 +134,12 @@ class MainActivity : ComponentActivity() {
             startDay = { day ?: DayKey.today() }, version = version.versionName ?: "?")
         Reminders.reschedule(this, store)
         handle(intent)
-        setContent { QuotleTheme { App(model, version.versionName ?: "?", version.longVersionCode.toString()) } }
+        val narrow = if (BuildConfig.DEBUG) intent.getStringExtra("quotleNarrow")?.toIntOrNull() ?: 0 else 0
+        setContent { QuotleTheme {
+            if (narrow > 0) Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                Box(Modifier.width(narrow.dp).fillMaxHeight()) { WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) } }
+            } else WideAware { App(model, version.versionName ?: "?", version.longVersionCode.toString()) }
+        } }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -160,6 +217,8 @@ class MainActivity : ComponentActivity() {
                 if (model.playGames.configured) "Couldn't open Google Play Games." else "Achievements are coming soon on Android.", GameModel.Toast.Tone.info)
         }
 
+        SideEffect { gameInFront = !tutorial && stack.last() == Page.Game }
+
         if (tutorial) {
             TutorialScreen(onDone = { store.tutorialDone = true; tutorial = false }, onPage = { model.haptics.select() })
             return
@@ -178,13 +237,12 @@ class MainActivity : ComponentActivity() {
                         model.say("Vibration ${if (hapticsOn) "on" else "off"}", GameModel.Toast.Tone.info); if (hapticsOn) model.haptics.select() }
                     else -> dialog = item
                 }
-            })
+            }, onLink = ::open)
             Page.Stats -> key(model.statsVersion) { StatsScreen(store.stats, model.quills, store.practiceStats, ::pop) }
             Page.About -> AboutScreen(version, build, model.finishedQuotePage, onLink = ::open, onBack = ::pop)
             Page.HowTo -> HowToScreen(::pop)
         } }
 
-        if (model.showPicker && stack.last() == Page.Game) PickerSheet(model, onClose = { model.showPicker = false })
         if (model.showFinish && stack.last() == Page.Game) {
             FinishSheet(model, reminderOn, onReminder = ::setReminder, onShare = { share(model.game, model.shareText) },
                 onTrophy = { trophy() }, onLink = ::open, onClose = { model.showFinish = false })

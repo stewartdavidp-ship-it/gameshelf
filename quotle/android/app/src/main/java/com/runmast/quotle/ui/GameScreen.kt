@@ -15,6 +15,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -33,11 +34,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -47,6 +52,11 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -88,17 +98,75 @@ object DebugSwitches { var broken: String? = null }
 enum class MenuItem { HowTo, Practice, Mode, Reminder, Haptics, Achievements, About }
 
 @Composable
-fun GameScreen(model: GameModel, voice: Voice, onStats: () -> Unit, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
+fun GameScreen(model: GameModel, voice: Voice, onStats: () -> Unit, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit, onLink: (String) -> Unit) {
     var confirmGiveUp by remember { mutableStateOf(false) }
+    // Holds the focus when no box or button has it. Without it, Android spends the first Return after a touch on
+    // choosing something to focus, and the next one presses it. It draws nothing and screen readers don't see it.
+    val keys = remember { FocusRequester() }
     RoomBackground {
-        Column(Modifier.fillMaxSize().systemBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Header(model, onStats, onTrophy, onMenu)
-            if (model.isPractice) PracticeBar(model)
-            QuoteCard(model.game.quote, model.inkKey, animate = !model.game.hasStarted && !model.game.over, voice, model)
-            if (model.game.guesses.isNotEmpty() || model.flipping != null) KnowCard(model)
-            ClueCard(model.game)
-            if (model.game.over) Finished(model) else Controls(model, onGiveUp = { confirmGiveUp = true })
+        BoxWithConstraints(Modifier.fillMaxSize().focusRequester(keys).onKeyEvent { e ->
+            val enter = e.key == Key.Enter || e.key == Key.NumPadEnter
+            if (enter && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) model.returnPressed()
+            enter
+        }.focusTarget().systemBarsPadding()) {
+            val layout = GameLayout(maxWidth, maxHeight)
+            // Beside the quote the search box takes the focus instead (Picker.kt).
+            LaunchedEffect(layout.sideBySide, model.game.over, model.showPicker, model.showFinish) {
+                if (!layout.sideBySide || model.game.over) runCatching { keys.requestFocus() }
+            }
+            SideEffect { model.listBeside = layout.sideBySide }
+            // Turned upright with a guess half made: open the list so it's still in front of you.
+            var wasSideBySide by rememberSaveable { mutableStateOf(layout.sideBySide) }
+            LaunchedEffect(layout.sideBySide) {
+                if (wasSideBySide && !layout.sideBySide && !model.game.over && model.picking.started) model.showPicker = true
+                wasSideBySide = layout.sideBySide
+            }
+            if (layout.sideBySide) {
+                // Sideways on a tablet: the quote and what you know on the left, the list of people on the right.
+                Column(Modifier.align(Alignment.TopCenter).width(layout.quoteWidth + GameLayout.GAP.dp + layout.peopleWidth).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Header(model, onStats, onTrophy, onMenu)
+                    if (model.isPractice) PracticeBar(model)
+                    Row(Modifier.fillMaxWidth().weight(1f), horizontalArrangement = Arrangement.spacedBy(GameLayout.GAP.dp)) {
+                        Column(Modifier.width(layout.quoteWidth).fillMaxHeight().verticalScroll(rememberScrollState()).padding(bottom = 24.dp),
+                            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            QuoteAndClues(model, voice, layout)
+                            if (!model.game.over) QuillButtons(model)
+                        }
+                        Column(Modifier.width(layout.peopleWidth).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            if (model.game.over) Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = 10.dp, bottom = 24.dp),
+                                verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Finished(model)
+                                // Not behind the results, which show the same story.
+                                if (!model.showFinish) StorySection(model, onLink, Modifier)
+                            } else {
+                                Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 10.dp).heightIn(min = 40.dp),
+                                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                    TriesDots(model.game, Modifier.weight(1f))
+                                    QuillCount(model)
+                                    if (model.game.guesses.isNotEmpty()) GiveUpButton(Modifier) { confirmGiveUp = true }
+                                }
+                                Box(Modifier.fillMaxWidth().weight(1f).padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp)).background(Q.sheet)
+                                    .border(1.dp, Q.line, RoundedCornerShape(18.dp))) { People(model, beside = true) }
+                            }
+                        }
+                    }
+                }
+            } else {
+                // One column: the phone layout, or on a tablet held upright the same column grown to a top size.
+                Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
+                    Column(Modifier.then(if (layout.wide) Modifier.width(layout.quoteWidth + 32.dp).padding(top = layout.topGap) else Modifier.fillMaxWidth())
+                        .padding(horizontal = 16.dp).padding(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (layout.wide) 18.dp else 14.dp)) {
+                        Header(model, onStats, onTrophy, onMenu)
+                        if (model.isPractice) PracticeBar(model)
+                        QuoteAndClues(model, voice, layout)
+                        if (model.game.over) Finished(model) else Controls(model, onGiveUp = { confirmGiveUp = true })
+                    }
+                }
+                // Beside the quote (a tablet sideways) the list is already on screen, so it doesn't open on its own.
+                if (model.showPicker) PickerSheet(model, onClose = { model.showPicker = false })
+            }
         }
         ToastView(model.toast, Modifier.align(Alignment.TopCenter).systemBarsPadding().padding(top = 4.dp))
         GoldLeaf(model.celebrate, model.game.attempts == 1)
@@ -114,10 +182,19 @@ fun GameScreen(model: GameModel, voice: Voice, onStats: () -> Unit, onTrophy: ()
     }
 }
 
+/** The quote, what the guesses have told you, and the clues. */
+@Composable
+private fun QuoteAndClues(model: GameModel, voice: Voice, layout: GameLayout) {
+    QuoteCard(model.game.quote, model.inkKey, animate = !model.game.hasStarted && !model.game.over, voice, model, layout)
+    if (model.game.guesses.isNotEmpty() || model.flipping != null) KnowCard(model)
+    ClueCard(model.game)
+}
+
 @Composable
 private fun Header(model: GameModel, onStats: () -> Unit, onTrophy: () -> Unit, onMenu: (MenuItem) -> Unit) {
     Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box {
+        // On a tablet, as wide as the two buttons on the right, so the title sits in the middle.
+        Box(if (LocalWide.current) Modifier.width(90.dp) else Modifier) {
             var open by remember { mutableStateOf(false) }
             Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White.copy(alpha = if (open) 0.14f else 0.06f))
                 .clickable { if (DebugSwitches.broken != "menu") open = true }.semantics { contentDescription = "Menu" }.testTag("menu"),
@@ -172,11 +249,12 @@ private fun PracticeBar(model: GameModel) {
 
 /** The quote on warm paper. A new quote inks in a word at a time; hold it to hear it read aloud. */
 @Composable
-private fun QuoteCard(quote: Quote, inkKey: Int, animate: Boolean, voice: Voice, model: GameModel) {
+private fun QuoteCard(quote: Quote, inkKey: Int, animate: Boolean, voice: Voice, model: GameModel, layout: GameLayout) {
     val words = remember(quote.number) { quote.shownText.split(" ") }
     var shown by remember(quote.number) { mutableIntStateOf(Int.MAX_VALUE) }
     LaunchedEffect(inkKey, quote.number) {
-        if (!animate) { shown = Int.MAX_VALUE; return@LaunchedEffect }
+        if (!animate || (layout.wide && model.inkedKey == inkKey)) { shown = Int.MAX_VALUE; return@LaunchedEffect }
+        model.inkedKey = inkKey
         shown = 0
         for (i in words.indices) {
             delay(55)
@@ -197,7 +275,9 @@ private fun QuoteCard(quote: Quote, inkKey: Int, animate: Boolean, voice: Voice,
             .semantics { onLongClick("Read aloud") { voice.toggle(quote.shownText); true } }
             .testTag("quote-card")
             .padding(start = 20.dp, end = 20.dp, top = 26.dp, bottom = 14.dp)) {
-            Text(text, style = Q.serif(if (words.size > 30) 19.sp else 22.sp, FontWeight.Medium).copy(fontStyle = FontStyle.Italic, lineHeight = 30.sp),
+            // The layout's size is the finished one, so WideText's growth is taken back out.
+            val size = layout.quoteSize(words.size) / if (layout.wide) GameLayout.TEXT else 1f
+            Text(text, style = Q.serif(size.sp, FontWeight.Medium).copy(fontStyle = FontStyle.Italic, lineHeight = if (layout.wide) (size * 1.34f).sp else 30.sp),
                 modifier = Modifier.semantics { contentDescription = quote.shownText }.testTag("quote"))
             Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("${categoryIcon(quote.category)} ${quote.category}", fontSize = 12.sp, fontWeight = FontWeight.Medium,
@@ -322,20 +402,34 @@ private fun ClueCard(game: Game) {
 private fun Controls(model: GameModel, onGiveUp: () -> Unit) {
     val game = model.game
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (!game.firstLetterUsed || !game.narrowUsed) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            HoldToSpend("First letter", Game.FIRST_LETTER_COST, game.firstLetterUsed, "quill-letter", model, Modifier.weight(1f)) { model.spendFirstLetter() }
-            HoldToSpend("Down to five", Game.NARROW_COST, game.narrowUsed, "quill-five", model, Modifier.weight(1f)) { model.spendNarrow() }
-        }
+        QuillButtons(model)
         GoldButton("Who said it?", Modifier.testTag("who-said-it")) { model.openPicker() }
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             TriesDots(game, Modifier.weight(1f))
-            Text("✒ ${model.quills} ${if (model.quills == 1) "quill" else "quills"}", fontSize = 14.sp, fontWeight = FontWeight.Medium,
-                color = Q.muted, modifier = Modifier.testTag("quills"))
+            QuillCount(model)
         }
-        if (game.guesses.isNotEmpty()) TextButton(onClick = onGiveUp, modifier = Modifier.align(Alignment.CenterHorizontally).testTag("give-up")) {
-            Text("Give up", color = Q.muted, fontSize = 15.sp)
-        }
+        if (game.guesses.isNotEmpty()) GiveUpButton(Modifier.align(Alignment.CenterHorizontally), onGiveUp)
     }
+}
+
+@Composable
+private fun QuillButtons(model: GameModel) {
+    val game = model.game
+    if (!game.firstLetterUsed || !game.narrowUsed) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        HoldToSpend("First letter", Game.FIRST_LETTER_COST, game.firstLetterUsed, "quill-letter", model, Modifier.weight(1f)) { model.spendFirstLetter() }
+        HoldToSpend("Down to five", Game.NARROW_COST, game.narrowUsed, "quill-five", model, Modifier.weight(1f)) { model.spendNarrow() }
+    }
+}
+
+@Composable
+private fun QuillCount(model: GameModel) {
+    Text("✒ ${model.quills} ${if (model.quills == 1) "quill" else "quills"}", fontSize = 14.sp, fontWeight = FontWeight.Medium,
+        color = Q.muted, modifier = Modifier.testTag("quills"))
+}
+
+@Composable
+private fun GiveUpButton(modifier: Modifier, onGiveUp: () -> Unit) {
+    TextButton(onClick = onGiveUp, modifier = modifier.testTag("give-up")) { Text("Give up", color = Q.muted, fontSize = 15.sp) }
 }
 
 @Composable
@@ -443,8 +537,14 @@ private fun ToastView(toast: GameModel.Toast?, modifier: Modifier) {
 private fun MixupCard(name: String, quote: Quote, close: () -> Unit) {
     val stamp = remember { Animatable(0f) }
     LaunchedEffect(name) { delay(100); stamp.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)) }
-    androidx.compose.ui.window.Dialog(onDismissRequest = close) {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp))
+    // Return puts it away too, on a hardware keyboard.
+    val keys = remember { FocusRequester() }
+    val keyboard = hasKeyboard()
+    androidx.compose.ui.window.Dialog(onDismissRequest = close) { WideText {
+        LaunchedEffect(keyboard) { if (keyboard) runCatching { keys.requestFocus() } }
+        Column(Modifier.widthIn(max = 480.dp).fillMaxWidth()
+            .onKeyEvent { if (it.type == KeyEventType.KeyDown && (it.key == Key.Enter || it.key == Key.NumPadEnter)) { close(); true } else false }
+            .then(if (keyboard) Modifier.focusRequester(keys).focusable() else Modifier).clip(RoundedCornerShape(22.dp))
             .background(Brush.verticalGradient(listOf(Color(0xFF2E2520), Color(0xFF231C18))))
             .border(1.dp, Q.gold.copy(alpha = 0.8f), RoundedCornerShape(22.dp)).padding(22.dp).testTag("mixup"),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -458,7 +558,7 @@ private fun MixupCard(name: String, quote: Quote, close: () -> Unit) {
             Text("✓ That guess doesn't use a try", fontSize = 13.sp, color = Q.sage)
             GoldButton("Keep guessing", Modifier.padding(top = 4.dp).testTag("mixup-close"), close)
         }
-    }
+    } }
 }
 
 // The win
