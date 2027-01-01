@@ -4,8 +4,14 @@ import android.Manifest
 import android.app.Activity
 import android.app.Instrumentation
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Bitmap
+import android.os.Build
+import android.os.ParcelFileDescriptor
+import android.os.SystemClock
+import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -250,6 +256,122 @@ class TapTest {
         waitFor("Delete to take the B back out and pick its square") { desc("tile-0-$c").endsWith("blank") && isSelected("tile-0-$c") }
         inst.sendKeyDownUpSync(KeyEvent.KEYCODE_ENTER)
         waitFor("Enter to pick the next word's first open square") { selectedTile()?.startsWith("tile-1-") == true }
+    }
+
+    /** A touch the way the screen sends it, through Android itself: Compose's own test clicks skip Android's "touch mode". */
+    private fun touch(tag: String) {
+        val at = node(tag).fetchSemanticsNode().boundsInWindow.center
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val down = SystemClock.uptimeMillis()
+        for ((what, time) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 60)) {
+            val e = MotionEvent.obtain(down, time, what, at.x, at.y, 0)
+            inst.sendPointerSync(e); e.recycle()
+        }
+        compose.waitForIdle()
+    }
+
+    /**
+     * A real keyboard to Android, as in Word Boxing's tap test: a USB one made by the system's `uinput` tool, so the device's
+     * configuration changes the way it does when someone connects or removes one. Closing it is pulling it out.
+     */
+    private class PluggedKeyboard : AutoCloseable {
+        private val ends = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommandRw("uinput -")
+        private val out = ParcelFileDescriptor.AutoCloseOutputStream(ends[1])
+
+        init {
+            // 100 = the kinds of event it sends (1: keys); 101 = its keys: Escape, Delete, Tab, Return, space, the arrows, letters.
+            // No OK key (353): with one, Android takes the arrows for a direction pad and doesn't count this as a keyboard.
+            val keys = listOf(1, 14, TAB, RETURN, 57, 103, 105, 106, 108) + (16..25) + (30..38) + (44..50)
+            send("""{"id":1,"command":"register","name":"Slate test keyboard","vid":6353,"pid":11538,"bus":"usb",
+                "configuration":[{"type":100,"data":[1]},{"type":101,"data":$keys}]}""")
+        }
+
+        private fun send(json: String) { out.write((json + "\n").toByteArray()); out.flush() }
+        fun press(code: Int) = send("""{"id":1,"command":"inject","events":[1,$code,1,0,0,0,1,$code,0,0,0,0]}""")
+        override fun close() { out.close(); ends[0].close() }
+
+        companion object { const val TAB = 15; const val RETURN = 28; const val B = 48 }
+    }
+
+    private fun keyboardAttached(): Boolean {
+        var kind = 0
+        scenario.onActivity { kind = it.resources.configuration.keyboard }
+        return kind == Configuration.KEYBOARD_QWERTY
+    }
+
+    private fun plugIn(): PluggedKeyboard {
+        val k = PluggedKeyboard()
+        try { waitFor("Android to see the keyboard") { keyboardAttached() } } catch (e: AssertionError) {
+            // Type 2 is a letter keyboard; anything else and the configuration doesn't change, so the test proves nothing.
+            val has = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.joinToString { "${it.name} (type ${it.keyboardType})" }
+            throw AssertionError("${e.message}. It has: $has", e)
+        }
+        Thread.sleep(1000); compose.waitForIdle()
+        return k
+    }
+
+    private fun PluggedKeyboard.pullOut() {
+        close()
+        waitFor("Android to see the keyboard go") { !keyboardAttached() }
+        Thread.sleep(1000); compose.waitForIdle()
+    }
+
+    /** Connecting or removing a keyboard mid-game doesn't restart the screen: the guess and the picked square stay. */
+    @Test fun keyboardPluggedInKeepsTheGame() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch()
+        assertTrue("no keyboard to begin with, so connecting one is a change", !keyboardAttached())
+        // A word with three blanks or more, so two letters never fill it (a full word is checked at once).
+        val row = (0 until Slate.WORD_COUNT).first { r -> (0 until Slate.WORD_LENGTH).count { desc("tile-$r-$it").endsWith("blank") } >= 3 }
+        val open = (0 until Slate.WORD_LENGTH).filter { desc("tile-$row-$it").endsWith("blank") }
+        tap("tile-$row-${open[0]}"); tap("key-T")
+        var screen: MainActivity? = null
+        scenario.onActivity { screen = it }
+        fun kept(when_: String, letters: String) {
+            assertEquals("the letters after $when_", letters, letters.indices.joinToString("") { desc("tile-$row-${open[it]}").last().toString() })
+            assertEquals("the picked square after $when_", "tile-$row-${open[letters.length]}", selectedTile())
+            scenario.onActivity { assertTrue("the screen restarted after $when_", it === screen) }
+        }
+        kept("typing", "T")
+        val keyboard = plugIn()
+        try {
+            kept("connecting a keyboard", "T")
+            keyboard.press(PluggedKeyboard.B)
+            waitFor("the keyboard to type B") { desc("tile-$row-${open[1]}").endsWith("your B") }
+            snap("12-keyboard-plugged-in")
+        } finally { keyboard.pullOut() }
+        kept("removing the keyboard", "TB")
+    }
+
+    /**
+     * Touch a square, then press Return on a real keyboard: the first press counts, and goes to the next word. The second
+     * time round, Tab had moved Android's own focus to a button before the touch.
+     */
+    @Test fun returnWorksRightAfterATouch() {
+        assumeTrue("needs Android 12's shell", Build.VERSION.SDK_INT >= 31)
+        launch()
+        val c = (0 until Slate.WORD_LENGTH).first { desc("tile-0-$it").endsWith("blank") }
+        val keyboard = plugIn()
+        try {
+            val lost = mutableListOf<String>()
+            for (how in listOf("a touch", "touch, Tab, touch")) {
+                if (isSelected("tile-0-$c")) touch("tile-0-$c")   // a Return lost the first time round left it picked
+                if (how != "a touch") {
+                    touch("tile-0-$c")
+                    waitFor("a touch to pick the square") { isSelected("tile-0-$c") }
+                    keyboard.press(PluggedKeyboard.TAB); Thread.sleep(500); compose.waitForIdle()
+                    touch("tile-0-$c")   // picked already, so this puts it down again
+                    waitFor("a touch to put the square down") { !isSelected("tile-0-$c") }
+                }
+                touch("tile-0-$c")
+                waitFor("a touch to pick the square ($how)") { isSelected("tile-0-$c") }
+                scenario.onActivity { assertTrue("a real touch puts Android in touch mode", it.window.decorView.isInTouchMode) }
+                keyboard.press(PluggedKeyboard.RETURN)
+                Thread.sleep(1500); compose.waitForIdle()
+                if (selectedTile()?.startsWith("tile-1-") != true) lost += "$how (picked: ${selectedTile()})"
+            }
+            assertTrue("the first Return was lost after: $lost", lost.isEmpty())
+        } finally { keyboard.pullOut() }
     }
 
     /** Split screen at half a tablet's width (507dp, from the debug switch slateNarrow) gets the phone layout, and plays. */

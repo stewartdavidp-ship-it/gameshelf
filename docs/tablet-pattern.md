@@ -1,6 +1,8 @@
 # Tablets: the pattern from Slate (2026-12-12)
 
 Status: **agreed as the pattern for the other five apps** (David, 2026-12-13: "Yes, copy it").
+Corrected 2026-12-31 with what the other apps found: connecting a keyboard on Android (step 1), the first Return after a
+touch on Android (step 5), the iPad's window buttons (step 9), and how to test all three.
 
 Slate is the pilot for making every Game Shelf app a real tablet app on iPad and Android tablets (David, 2026-12-12),
 following ServiceHouse's tablet standard (`docs/services/tablets.md` in servicehouse, section 3). This note is what the
@@ -55,8 +57,11 @@ The numbers live in one small type per platform, with unit tests:
    - Android: remove `android:screenOrientation` from the manifest; keep `android:appCategory="game"`; set the
      orientation at runtime in `MainActivity` from `resources.configuration.smallestScreenWidthDp` (portrait under 600,
      `SCREEN_ORIENTATION_UNSPECIFIED` from 600), in `onCreate` before `super.onCreate` and again in
-     `onConfigurationChanged` (a foldable opening or closing). Keep `configChanges` as it is, so turning doesn't recreate
-     the activity and the game state stays.
+     `onConfigurationChanged` (a foldable opening or closing). `configChanges` lists what must not recreate the activity,
+     so the game in progress stays:
+     `orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|density`.
+     `keyboard` and `navigation` are the easy ones to miss: without them, connecting or removing a keyboard mid-game
+     restarts the screen. (An earlier version of this note said to leave the list as it was; Slate's didn't have them.)
 2. **The layout type** (`GameLayout`) and the screen built from it: an `if sideBySide { HStack } else { VStack }` at
    the top of the game screen, both branches built from the same pieces (header, scores, board, footer/keyboard). The
    game's state lives in the model, so swapping branches on a turn keeps the guess and the picked square.
@@ -75,6 +80,15 @@ The numbers live in one small type per platform, with unit tests:
    - Android: override `Activity.dispatchKeyEvent` (not a Compose key modifier: Compose's own focus would otherwise eat
      the arrow keys) and handle only while the board is in front (`keysLive`, set from the root composable in a
      `SideEffect`).
+   - **Android loses the first Return after a touch** unless something on the screen already has the focus. A touch puts
+     the window in "touch mode", where buttons can't hold the focus; the next Return or arrow is then used up choosing
+     something to focus, and `dispatchKeyEvent` never hears it. Letters aren't affected. Two fixes, both in use:
+     - Parity and Slate: `holdKeyFocus()` in `MainActivity`. The window's content frame is `isFocusableInTouchMode`,
+       draws no highlight, is hidden from screen readers, and asks for the focus at the end of `onCreate`.
+       `dispatchTouchEvent` asks again on every `ACTION_DOWN`, because Tab moves the focus to a button and the next touch
+       would otherwise leave nothing holding it.
+     - Word Boxing and the hub: `HoldsFocus` (Word Boxing's `ui/HardwareKeys.kt`), a Compose `focusTarget` around the
+       screen that asks for the focus whenever nothing inside it has it. Use this one when the screen has text boxes.
    - The model gets small functions (`keyLetter`, `keyErase`, `keyReturn`, `keyMove`) beside the tap functions, so both
      platforms behave the same. Slate's keys: a letter fills the gold square (picking the first open one if none is),
      Shift and a letter is a clue, Delete takes the last letter back out, Return goes to the next word (Slate checks a word
@@ -93,6 +107,12 @@ The numbers live in one small type per platform, with unit tests:
    - Android: `isTablet` from the instrumentation argument `tablet=1` (`android.py tap-test APP --tablet`), the same
      three tests, turning with `UiAutomation.setRotation` and checking which way the window ended up (the Pixel Tablet's
      natural direction is landscape), keys with `Instrumentation.sendKeyDownUpSync`.
+   - A keyboard connecting, and the first Return after a touch (Android; `keyboardPluggedInKeepsTheGame` and
+     `returnWorksRightAfterATouch` in Slate's `TapTest.kt`): make a keyboard with the `uinput -` shell command through
+     `UiAutomation.executeShellCommandRw`. Give it letters but **not** an OK key (`KEY_OK`), or Android takes it for a
+     remote control and `Configuration.keyboard` never changes. Touch with `Instrumentation.sendPointerSync`: Compose's
+     `performClick` never puts the window in touch mode, so a test that uses it passes with the bug there. Check
+     `isInTouchMode` before pressing Return, and try both "a touch" and "a touch, Tab, a touch".
    - Screenshots: save them where the tools collect them. iOS: `TAP_SNAP_DIR`, and take
      `XCUIScreen.main.screenshot()` turned upright yourself (`app.screenshot()` comes back sideways and cropped when the
      device is turned). Make the image from `pngRepresentation` and decide by the CGImage's pixel size, not `UIImage.size`:
@@ -102,8 +122,28 @@ The numbers live in one small type per platform, with unit tests:
    keyboard fit without scrolling sideways on a 13-inch iPad.
 8. **The features row** `tablet-layouts` (service tag `tablets`), `has` on web, iOS and Android, in the same PR. Run
    ServiceHouse's `features.py install` first if `.github/servicehouse/vocabulary.json` doesn't know `tablets` yet.
+9. **The iPad's window buttons.** From iPadOS 26, a window that isn't full screen has close, minimize and full-screen
+   buttons drawn over its top left corner, about 62 points across and 65 down, on top of anything the app has there. The
+   safe area doesn't allow for them. Two ways to move out of the way, both iOS 26 and later and iPad only, and both
+   doing nothing in full screen or on an iPhone:
+   - The top row doesn't scroll (Parity, Slate, Word Boxing): `.clearOfWindowControls()` on that row, which is
+     `.containerCornerOffset(.leading, sizeToFit: true)`. Put it inside the row's own side padding.
+   - The top row is inside a `ScrollView` or `List` (the hub, Quotle): that call does nothing there. Read
+     `geo.containerCornerInsets.topLeading` in a `GeometryReader` outside the scrolling view and pass the shift in
+     (`headerShift` in Quotle's `GameLayout.swift`; `windowButtons` in the hub's `HubScreen.swift`).
+   Look at every screen with something top left, not only the game.
+   Before and after, dark: [Slate](tablet-pattern/window-buttons-slate.jpg) ·
+   [Quotle](tablet-pattern/window-buttons-quotle.jpg) · [Word Boxing](tablet-pattern/window-buttons-word-boxing.jpg).
+   A narrow window can also be much taller than any iPhone, so check that the board still fits its width (Slate's didn't).
 
-## Split screen in the tests
+## Split screen and resized windows in the tests
+
+**A resized iPad window can be tested for real.** `testTabletResizedWindow` (in the apps' `TapTest.swift`) drags the
+window's bottom right corner through SpringBoard's coordinates, checks that nothing the app draws is under the window
+buttons at three sizes (side by side, one wide column, phone width), then drags it back and checks that full screen is as
+it was. Three things to know: the window shrinks around the middle of the screen, so aim by its new frame, and iPadOS remembers
+the size between launches, so put it back in `tearDown` (a tap that finds nothing ends the test before its last lines).
+Put the on-screen keyboard away first: it covers the corner.
 
 Neither the iPad simulator nor the Pixel Tablet emulator can be put into split screen from a test. Slate adds a
 debug-only launch switch that draws the app in a column of a given width, the width split screen gives at half a 13-inch

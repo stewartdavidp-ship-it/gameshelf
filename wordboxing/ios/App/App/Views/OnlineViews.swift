@@ -16,7 +16,7 @@ struct OnlineHubView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack { BackButton(action: onBack); Spacer() }.padding(.horizontal, 16)
+            HStack { BackButton(action: onBack); Spacer() }.clearOfWindowControls().padding(.horizontal, 16)
             ScrollView {
                 VStack(spacing: 14) {
                     Text("Box online").font(Theme.title(34)).foregroundStyle(Theme.ink).padding(.top, 4)
@@ -197,6 +197,7 @@ struct OnlineMatchView: View {
                     Spacer()
                     Text(match.node?.mode?.label ?? "").font(Theme.label(12)).foregroundStyle(Theme.muted).frame(width: 70, alignment: .trailing)
                 }
+                .clearOfWindowControls()
                 .padding(.horizontal, 16)
             }
             if let s = match.awaySeconds, match.screen != .matchOver {

@@ -27,12 +27,14 @@ struct GameLayout: Equatable {
     let quoteSize: CGFloat, longQuoteSize: CGFloat
     /// Upright on a tall screen, the column starts a little lower, so it doesn't all hang from the top edge.
     let topGap: CGFloat
+    /// Where the header starts, from the window's left edge.
+    let headerLeft: CGFloat
 
     init(width: CGFloat, height: CGFloat) {
         wide = width >= Self.wideFrom
         sideBySide = wide && width > height
         guard wide else {
-            quoteWidth = width - 32; peopleWidth = 0; quoteSize = 22; longQuoteSize = 19; topGap = 0
+            quoteWidth = width - 32; peopleWidth = 0; quoteSize = 22; longQuoteSize = 19; topGap = 0; headerLeft = 16
             return
         }
         let inside = width - 2 * Self.margin
@@ -40,16 +42,22 @@ struct GameLayout: Equatable {
             peopleWidth = min(Self.peoplePaneMax, max(Self.peoplePaneMin, (inside - Self.gap) * 0.45))
             quoteWidth = min(Self.quotePaneMax, inside - Self.gap - peopleWidth)
             topGap = 0
+            headerLeft = (width - quoteWidth - Self.gap - peopleWidth) / 2
         } else {
             peopleWidth = 0
             quoteWidth = min(Self.columnMax, inside)
             topGap = min(140, max(0, (height - 820) * 0.3))
+            headerLeft = (width - quoteWidth) / 2
         }
         quoteSize = min(Self.topQuote, max(Self.smallestWideQuote, quoteWidth / Self.lettersAcross))
         longQuoteSize = quoteSize * 0.86
     }
 
     func quoteSize(words: Int) -> CGFloat { words > 30 ? longQuoteSize : quoteSize }
+
+    /// How far the header moves over so its menu button isn't under a resized iPad window's own buttons, which take up
+    /// `buttons` of the top left corner. 0 when there are none, or when the header is clear of them already.
+    func headerShift(_ buttons: CGSize) -> CGFloat { topGap >= buttons.height ? 0 : max(0, buttons.width - headerLeft) }
 }
 
 private struct WideKey: EnvironmentKey { static let defaultValue = false }

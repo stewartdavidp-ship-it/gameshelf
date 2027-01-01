@@ -16,7 +16,7 @@ struct MenuView: View {
     var body: some View {
         if let page {
             VStack(spacing: 0) {
-                HStack { BackButton { self.page = nil }; Spacer() }.padding(.horizontal, 16)
+                HStack { BackButton { self.page = nil }; Spacer() }.clearOfWindowControls().padding(.horizontal, 16)
                 switch page {
                 case .howTo: HowToView()
                 case .about: AboutView()
@@ -30,7 +30,7 @@ struct MenuView: View {
 
     private var main: some View {
         VStack(spacing: 0) {
-            HStack { BackButton(action: onBack); Spacer() }.padding(.horizontal, 16)
+            HStack { BackButton(action: onBack); Spacer() }.clearOfWindowControls().padding(.horizontal, 16)
             List {
                 Section {
                     row("How to play", "questionmark.circle", id: "menu-howto") { page = .howTo }

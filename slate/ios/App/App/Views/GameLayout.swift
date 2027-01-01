@@ -26,13 +26,17 @@ struct GameLayout {
     /// The column's width when wide and upright; the whole width otherwise.
     let columnWidth: CGFloat
 
-    init(width: CGFloat, height: CGFloat) {
+    /// `iPad`: a narrow window there can be much taller than any iPhone, and then the phone layout's tiles are limited only by
+    /// the width, where the score column and its matching space don't quite fit: the board would push the header off both
+    /// sides. So on an iPad the whole board has to fit. An iPhone keeps the sizes it has.
+    init(width: CGFloat, height: CGFloat, iPad: Bool = false) {
         wide = width >= Self.wideFrom
         sideBySide = wide && width > height
         if !wide {
             // The phone layout, unchanged: tiles as big as fit, 5 tiles + the score column across, and the board's
             // share of the height.
-            tile = max(Self.minTile, min(Self.phoneTile, (width - 48) / 5.9 - 6, (height - 360) / 8.9))
+            let whole = iPad ? (width - 32) / Self.boardWide : .infinity
+            tile = max(Self.minTile, min(Self.phoneTile, (width - 48) / 5.9 - 6, (height - 360) / 8.9, whole))
             key = min(Self.phoneKey, (width - 16 - 6 * 6) / 7)
             columnWidth = width
         } else if sideBySide {
@@ -52,4 +56,14 @@ struct GameLayout {
     /// Text grows a little on a wide screen.
     var textScale: CGFloat { wide ? 1.15 : 1 }
     var keyGap: CGFloat { wide ? 8 : 6 }
+}
+
+extension View {
+    /// In a resized iPad window (iPadOS 26 and later), the system draws its close, minimize and full-screen buttons over the
+    /// window's top left corner. The header moves over to make room. In a full-screen window, and on iPhone, nothing changes.
+    /// It does nothing inside a scrolling list (docs/tablet-pattern.md).
+    @ViewBuilder func clearOfWindowControls() -> some View {
+        if #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad { containerCornerOffset(.leading, sizeToFit: true) }
+        else { self }
+    }
 }

@@ -14,12 +14,21 @@ struct GameView: View {
         GeometryReader { geo in
             // The on-screen keyboard takes height away here and gives it back as a bottom inset. Adding the inset keeps
             // the choice about the screen, so typing on an upright iPad doesn't make it look wider than tall.
-            screen(GameLayout(width: geo.size.width, height: geo.size.height + geo.safeAreaInsets.bottom))
+            let layout = GameLayout(width: geo.size.width, height: geo.size.height + geo.safeAreaInsets.bottom)
+            screen(layout, headerShift: layout.headerShift(windowButtons(geo)))
         }
     }
 
-    private func screen(_ layout: GameLayout) -> some View {
-        content(layout)
+    /// The corner a resized iPad window's close, minimize and full-screen buttons take up (iPadOS 26 and later); nothing
+    /// anywhere else. Measured out here because the header is inside a scrolling list when upright, and in there iPadOS
+    /// doesn't say: containerCornerOffset, which the other games use, does nothing (docs/tablet-pattern.md).
+    private func windowButtons(_ geo: GeometryProxy) -> CGSize {
+        guard #available(iOS 26.0, *), UIDevice.current.userInterfaceIdiom == .pad else { return .zero }
+        return geo.containerCornerInsets.topLeading
+    }
+
+    private func screen(_ layout: GameLayout, headerShift: CGFloat) -> some View {
+        content(layout, headerShift: headerShift)
             .background(RoomBackground())
             .overlay(alignment: .top) { toast }
             .overlay { GoldLeaf(trigger: model.celebrate, firstTry: model.game.attempts == 1).allowsHitTesting(false) }
@@ -38,11 +47,11 @@ struct GameView: View {
             }
     }
 
-    @ViewBuilder private func content(_ layout: GameLayout) -> some View {
+    @ViewBuilder private func content(_ layout: GameLayout, headerShift: CGFloat) -> some View {
         if layout.sideBySide {
             // Sideways on a tablet: the quote and what you know on the left, the list of people on the right.
             VStack(spacing: 10) {
-                header
+                header.padding(.leading, headerShift)
                 if model.isPractice { practiceBar }
                 HStack(alignment: .top, spacing: GameLayout.gap) {
                     ScrollView {
@@ -63,7 +72,7 @@ struct GameView: View {
             // One column: the phone layout, or on a tablet held upright the same column grown to a top size.
             ScrollView {
                 VStack(spacing: layout.wide ? 18 : 14) {
-                    header
+                    header.padding(.leading, headerShift)
                     if model.isPractice { practiceBar }
                     quoteAndClues(layout)
                     if model.game.over { finished } else { controls }

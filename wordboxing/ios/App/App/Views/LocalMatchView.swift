@@ -19,6 +19,7 @@ struct LocalMatchView: View {
                     Spacer()
                     Text(match.duel.mode.label).font(Theme.label(12)).foregroundStyle(Theme.muted).frame(width: 70, alignment: .trailing)
                 }
+                .clearOfWindowControls()
                 .padding(.horizontal, 16)
             }
             content.environment(\.keysLive, keysLive && !confirmForfeit)
