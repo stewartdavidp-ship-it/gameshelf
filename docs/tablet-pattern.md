@@ -132,6 +132,9 @@ The numbers live in one small type per platform, with unit tests:
      `geo.containerCornerInsets.topLeading` in a `GeometryReader` outside the scrolling view and pass the shift in
      (`headerShift` in Quotle's `GameLayout.swift`; `windowButtons` in the hub's `HubScreen.swift`).
    Look at every screen with something top left, not only the game.
+   Before and after, dark: [Slate](tablet-pattern/window-buttons-slate.jpg) ·
+   [Quotle](tablet-pattern/window-buttons-quotle.jpg) · [Word Boxing](tablet-pattern/window-buttons-word-boxing.jpg).
+   A narrow window can also be much taller than any iPhone, so check that the board still fits its width (Slate's didn't).
 
 ## Split screen and resized windows in the tests
 
