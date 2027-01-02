@@ -57,6 +57,8 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -108,7 +110,16 @@ fun GameScreen(model: GameModel, voice: Voice, onStats: () -> Unit, onTrophy: ()
             val enter = e.key == Key.Enter || e.key == Key.NumPadEnter
             if (enter && e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) model.returnPressed()
             enter
-        }.focusTarget().systemBarsPadding()) {
+        }.focusTarget().pointerInput(keys) {
+            // Tab gives the focus to a button and the next touch takes it away again, leaving nobody to hear Return: take it
+            // back as the touch lands. Only watches: the touch still does what it was going to.
+            awaitPointerEventScope {
+                while (true) {
+                    val down = awaitPointerEvent(PointerEventPass.Initial).type == PointerEventType.Press
+                    if (down && !model.typing) runCatching { keys.requestFocus() }
+                }
+            }
+        }.systemBarsPadding()) {
             val layout = GameLayout(maxWidth, maxHeight)
             // Beside the quote the search box takes the focus instead (Picker.kt).
             LaunchedEffect(layout.sideBySide, model.game.over, model.showPicker, model.showFinish) {

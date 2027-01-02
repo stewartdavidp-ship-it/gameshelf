@@ -57,7 +57,9 @@ fun FinishSheet(model: GameModel, reminderOn: Boolean, onReminder: (Boolean) -> 
         return
     }
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Q.sheet, modifier = Modifier.testTag("finish"),
+    ModalBottomSheet(onDismissRequest = onClose, sheetState = state, containerColor = Q.sheet,
+        // A long story fills the screen: stop below the clock and battery, or the ✕ sits on top of them.
+        modifier = Modifier.statusBarsPadding().testTag("finish"),
         dragHandle = null) { FinishContent(model, reminderOn, onReminder, onShare, onTrophy, onLink, onClose) }
 }
 

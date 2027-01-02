@@ -88,6 +88,9 @@ fun LocalMatchScreen(match: LocalMatch, haptics: Haptics, onRematch: (LocalMatch
     }
 }
 
+/** Whose corner it is, over the word you pick: "MAYA'S CORNER", or "YOUR CORNER" against the computer, where your name is "You". */
+internal fun cornerTitle(name: String) = if (name.equals("You", ignoreCase = true)) "YOUR CORNER" else "${name.uppercase()}'S CORNER"
+
 /**
  * Pick your secret word on a keyboard that shows each letter's points. The total updates as you type; the lower total swings
  * first. 🎲 deals a random everyday word. Not a word: the tiles shake with a dull buzz.
@@ -117,7 +120,8 @@ fun PickWordScreen(corner: Corner, name: String, round: Int, haptics: Haptics, o
     MatchPanes(top = {
         Column(Modifier.padding(top = 12.dp, start = 20.dp, end = 20.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(if (round > 1) "ROUND $round" else "${name.uppercase()}'S CORNER", style = WB.label((12 * t).sp), color = WB.corner(corner))
+            Text(if (round > 1) "ROUND $round" else cornerTitle(name), style = WB.label((12 * t).sp), color = WB.corner(corner),
+                modifier = Modifier.testTag("pick-corner"))
             Text("Pick your word", style = WB.title((32 * t).sp), color = WB.ink, modifier = Modifier.testTag("pick-title"))
             Text("Five letters. Your opponent has to find it.", style = WB.text((14 * t).sp), color = WB.muted, textAlign = TextAlign.Center)
         }
@@ -126,10 +130,10 @@ fun PickWordScreen(corner: Corner, name: String, round: Int, haptics: Haptics, o
         TileRow((0 until 5).map { letters.getOrNull(it) },
             (0 until 5).map { if (it < letters.length) TileLook.plain else if (it == letters.length) TileLook.entry else TileLook.blank },
             size = layout.pickTile, points = true, shake = shake, tag = "pick")
-        Row(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp).widthIn(max = 520.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Stat("${Rules.score(letters)}", "POINTS", "pick-points", Modifier.weight(1f))
+        Row(Modifier.padding(horizontal = 20.dp).padding(top = 18.dp).widthIn(max = 520.dp).height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Stat("${Rules.score(letters)}", "POINTS", "pick-points", Modifier.weight(1f).fillMaxHeight())
             Stat(problem ?: if (letters.length == 5) pickStatus(letters) else "${5 - letters.length} to go",
-                "LOWER TOTAL SWINGS FIRST", "pick-status", Modifier.weight(1f), small = true)
+                "LOWER TOTAL SWINGS FIRST", "pick-status", Modifier.weight(1f).fillMaxHeight(), small = true)
         }
     }, controls = {
         Row(Modifier.padding(horizontal = 20.dp).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -192,7 +196,7 @@ fun PlanWordsScreen(corner: Corner, name: String, haptics: Haptics, onDone: (Lis
     }
     MatchPanes(top = {
         Column(Modifier.padding(top = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("${name.uppercase()}'S CORNER · ADVANCED", style = WB.label((12 * t).sp), color = WB.corner(corner))
+            Text("${cornerTitle(name)} · ADVANCED", style = WB.label((12 * t).sp), color = WB.corner(corner))
             Text("Plan three words", style = WB.title((30 * t).sp), color = WB.ink, modifier = Modifier.testTag("plan-title"))
             Text("One per round. No letter can be in two words.", style = WB.text((14 * t).sp), color = WB.muted)
         }

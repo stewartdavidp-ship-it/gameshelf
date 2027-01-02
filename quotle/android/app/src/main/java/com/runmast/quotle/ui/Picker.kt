@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -81,6 +82,7 @@ fun People(model: GameModel, beside: Boolean, onClose: () -> Unit = {}) {
 
     // With a hardware keyboard on a tablet, just type: the search box is ready without a tap.
     if (wide) LaunchedEffect(keyboard) { if (keyboard) runCatching { searchBox.requestFocus() } }
+    DisposableEffect(Unit) { onDispose { model.typing = false } }   // closed with the cursor still in the search box
     var fromKeys by remember { mutableStateOf(false) }
     LaunchedEffect(chosen) {
         // Picked from the keyboard: bring the row into view.
@@ -97,6 +99,7 @@ fun People(model: GameModel, beside: Boolean, onClose: () -> Unit = {}) {
             }
             OutlinedTextField(query, onValueChange = { picking.query = it }, singleLine = true,
                 modifier = Modifier.fillMaxWidth().then(if (beside) Modifier.padding(top = 14.dp) else Modifier).focusRequester(searchBox)
+                    .onFocusChanged { model.typing = it.isFocused }
                     .onPreviewKeyEvent { e ->
                         val step = when (e.key) { Key.DirectionDown -> 1; Key.DirectionUp -> -1; else -> 0 }
                         val enter = e.key == Key.Enter || e.key == Key.NumPadEnter

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.intent.Intents
@@ -34,6 +35,7 @@ import com.runmast.wordboxing.engine.Bot
 import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -438,6 +440,24 @@ class TapTest {
         waitFor("Delete to take the P back out") { desc("their-$blank") != "P" }
         inst.sendKeyDownUpSync(KeyEvent.KEYCODE_ESCAPE)
         waitFor("Escape to close the knockout") { !exists("solve-throw") }
+    }
+
+    private fun textOf(tag: String): TextLayoutResult {
+        val out = mutableListOf<TextLayoutResult>()
+        node(tag).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out.first()
+    }
+
+    /** Against the computer your corner is "YOUR CORNER", and the hint under the word shows all of its words. */
+    @Test fun pickScreenReadsRight() {
+        launch()
+        tap("home-computer"); tap("setup-start")
+        waitFor("the pick screen") { exists("pick-title") }
+        snap("t60-pick")
+        assertEquals("YOUR CORNER", textOf("pick-corner").layoutInput.text.text)
+        val hint = textOf("pick-status-label")
+        assertEquals("LOWER TOTAL SWINGS FIRST", hint.layoutInput.text.text)
+        assertFalse("the hint is cut off", hint.hasVisualOverflow)
     }
 
     // The tests
