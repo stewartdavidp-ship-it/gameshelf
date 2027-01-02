@@ -457,7 +457,13 @@ class TapTest {
         assertEquals("YOUR CORNER", textOf("pick-corner").layoutInput.text.text)
         val hint = textOf("pick-status-label")
         assertEquals("LOWER TOTAL SWINGS FIRST", hint.layoutInput.text.text)
-        assertFalse("the hint is cut off", hint.hasVisualOverflow)
+        // Not hasVisualOverflow: it was true on a tablet that showed every word. This asks whether the last word is drawn, inside its box.
+        val last = hint.lineCount - 1
+        val seen = "lines ${hint.lineCount}, box ${hint.size}, text ${hint.multiParagraph.width} x ${hint.multiParagraph.height}"
+        assertFalse("the hint lost its last words: $seen", hint.multiParagraph.didExceedMaxLines)
+        assertEquals("the hint stops early: $seen", hint.layoutInput.text.length, hint.getLineEnd(last, visibleEnd = true))
+        assertTrue("the hint runs out of its box: $seen",
+            (0..last).all { hint.getLineRight(it) - hint.getLineLeft(it) <= hint.size.width + 1f } && hint.getLineBottom(last) <= hint.size.height + 1f)
     }
 
     // The tests
