@@ -6,7 +6,9 @@ import android.app.Instrumentation
 import android.app.UiAutomation
 import android.content.Intent
 import android.graphics.Bitmap
+import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.Surface
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -23,6 +25,8 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.intent.Intents
@@ -394,6 +398,66 @@ class TapTest {
         // A phone's results are Android's own bottom sheet, which closes on Back and takes no notice of Escape.
         if (isTablet) key(KeyEvent.KEYCODE_ESCAPE) else back()
         waitFor("the results to be put away from the keyboard") { !exists("finish") }
+    }
+
+    private fun bounds(tag: String) = node(tag).fetchSemanticsNode().let { it.boundsInWindow.translate(it.positionOnScreen - it.positionInWindow) }
+
+    /** A touch the way the screen sends it, through Android itself: Compose's own test clicks skip Android's "touch mode". */
+    private fun touch(tag: String) {
+        val b = bounds(tag)
+        val down = SystemClock.uptimeMillis()
+        for ((what, at) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 60)) {
+            val e = MotionEvent.obtain(down, at, what, b.center.x, b.center.y, 0)
+            inst.sendPointerSync(e); e.recycle()
+        }
+        compose.waitForIdle()
+    }
+
+    /** Return counts the first time after a touch, whether or not Tab had moved the focus to a button before it. */
+    @Test fun returnWorksRightAfterATouch() {
+        launch()
+        if (isTablet) turn(portrait = true)
+        settle()
+        for (tabFirst in listOf(false, true)) {
+            if (tabFirst) { touch("quote-card"); key(KeyEvent.KEYCODE_TAB) }
+            touch("quote-card")
+            Thread.sleep(500)
+            key(KeyEvent.KEYCODE_ENTER)
+            waitFor("the first Return after a touch to open the list (Tab first: $tabFirst)", 4000) { exists("picker-close") }
+            tap("picker-close")
+            waitFor("the list to go") { !exists("picker-close") }
+        }
+    }
+
+    /** A tablet held sideways: touching the quote while you type leaves the search box ready for the next letter. */
+    @Test fun tabletTouchKeepsTheSearchBox() {
+        assumeTrue("tablet only", isTablet)
+        launch()
+        turn(portrait = false)
+        settle()
+        touch("search")
+        waitFor("the search box to be ready") { isFocused("search") }
+        key(KeyEvent.KEYCODE_T)
+        touch("quote-card")
+        assertTrue("the search box keeps its place", isFocused("search"))
+        key(KeyEvent.KEYCODE_W)
+        waitFor("both letters in the search box") { typed()?.lowercase() == "tw" }
+    }
+
+    /** The results' ✕ is below the clock and battery, even when the story is long enough to fill the screen. */
+    @Test fun resultsStayBelowTheStatusBar() {
+        launch(true, "quotleStoryFixture" to realStory)
+        if (isTablet) turn(portrait = true)
+        settle()
+        guess(answer)
+        waitFor("the results", 15000) { exists("finish") }
+        settle()
+        snap("16-results-long-story")
+        var bar = 0
+        scenario.onActivity { bar = ViewCompat.getRootWindowInsets(it.window.decorView)!!.getInsets(WindowInsetsCompat.Type.statusBars()).top }
+        assertTrue("there is a status bar to stay clear of", bar > 0)
+        val top = bounds("finish-x").top
+        assertTrue("the ✕ starts at $top, under the status bar, which ends at $bar", top >= bar)
     }
 
     // The tests

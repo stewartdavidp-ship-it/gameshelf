@@ -2,6 +2,11 @@ import XCTest
 @testable import WordBoxing
 
 final class GameTests: XCTestCase {
+    func testWhoseCorner() {
+        XCTAssertEqual(cornerTitle("You"), "YOUR CORNER")
+        XCTAssertEqual(cornerTitle("Maya"), "MAYA'S CORNER")
+    }
+
     func testAFullMatchToTwoWins() {
         var d = Duel(mode: .beginner, red: "R", blue: "B")
         XCTAssertFalse(d.pick(.red, "QQQQQ"), "not a word")

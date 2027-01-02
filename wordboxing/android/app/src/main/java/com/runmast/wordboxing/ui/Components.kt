@@ -315,6 +315,7 @@ fun Stat(value: String, label: String, tag: String, modifier: Modifier = Modifie
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
         Text(value, style = WB.text(((if (small) 17 else 26) * scale).sp, FontWeight.Black), color = WB.gold, maxLines = 1,
             modifier = Modifier.testTag(tag))
-        Text(label, style = WB.label((10 * scale).sp), color = WB.muted, maxLines = 1)
+        // Two lines where it doesn't fit on one (most phones), so it never loses its last word.
+        Text(label, style = WB.label((10 * scale).sp), color = WB.muted, textAlign = TextAlign.Center, maxLines = 2, modifier = Modifier.testTag("$tag-label"))
     }
 }

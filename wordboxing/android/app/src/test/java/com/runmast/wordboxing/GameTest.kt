@@ -13,6 +13,11 @@ import kotlin.random.Random
 class GameTest {
     @Before fun words() = TestWords.load()
 
+    @Test fun whoseCorner() {
+        assertEquals("YOUR CORNER", com.runmast.wordboxing.ui.cornerTitle("You"))
+        assertEquals("MAYA'S CORNER", com.runmast.wordboxing.ui.cornerTitle("Maya"))
+    }
+
     @Test fun aFullMatchToTwoWins() {
         val d = Duel(Mode.beginner, "R", "B")
         assertFalse("not a word", d.pick(Corner.red, "QQQQQ"))

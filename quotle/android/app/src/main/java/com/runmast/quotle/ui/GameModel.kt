@@ -85,6 +85,8 @@ class GameModel(
     val picking = Picking({ game }, { source.library })
     /** The list is open beside the quote (a tablet held sideways), so there's nothing to open. */
     var listBeside = false
+    /** The search box has the focus (Picker.kt): a touch elsewhere leaves it there. */
+    var typing = false
     val isPractice get() = game.practice
     val hasStarted get() = game.hasStarted
     val streak get() = store.stats.liveStreak(startDay())

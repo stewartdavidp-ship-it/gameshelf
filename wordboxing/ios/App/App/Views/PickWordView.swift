@@ -1,5 +1,10 @@
 import SwiftUI
 
+/// Whose corner it is, over the word you pick: "MAYA'S CORNER", or "YOUR CORNER" against the computer, where your name is "You".
+func cornerTitle(_ name: String) -> String {
+    name.lowercased() == "you" ? "YOUR CORNER" : "\(name.uppercased())'S CORNER"
+}
+
 /// Pick your secret word on a keyboard that shows each letter's points. The total updates as you type; the lower total
 /// swings first. 🎲 deals a random everyday word. Not a word: the tiles shake with a dull buzz. A blocked word (slurs and
 /// crude words, which the other boxer would see) is refused the same way and says it isn't allowed.
@@ -21,7 +26,7 @@ struct PickWordView: View {
         let t = layout.textScale
         MatchPanes(minGap: 12) {
             VStack(spacing: 6) {
-                Text(round > 1 ? "ROUND \(round)" : "\(name.uppercased())'S CORNER").font(Theme.label(12 * t)).tracking(2)
+                Text(round > 1 ? "ROUND \(round)" : cornerTitle(name)).font(Theme.label(12 * t)).tracking(2)
                     .foregroundStyle(Theme.corner(corner))
                 Text("Pick your word").font(Theme.title(32 * t)).foregroundStyle(Theme.ink)
                 Text(note ?? "Five letters. Your opponent has to find it.").font(Theme.text(14 * t)).foregroundStyle(Theme.muted)
@@ -130,7 +135,7 @@ struct PlanWordsView: View {
         let t = layout.textScale
         MatchPanes {
             VStack(spacing: 6) {
-                Text("\(name.uppercased())'S CORNER · ADVANCED").font(Theme.label(12 * t)).tracking(2).foregroundStyle(Theme.corner(corner))
+                Text("\(cornerTitle(name)) · ADVANCED").font(Theme.label(12 * t)).tracking(2).foregroundStyle(Theme.corner(corner))
                 Text("Plan three words").font(Theme.title(30 * t)).foregroundStyle(Theme.ink)
                 Text("One per round. No letter can be in two words.").font(Theme.text(14 * t)).foregroundStyle(Theme.muted)
             }

@@ -23,6 +23,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso
 import androidx.test.espresso.intent.Intents
@@ -34,6 +35,7 @@ import com.runmast.wordboxing.engine.Bot
 import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
@@ -438,6 +440,30 @@ class TapTest {
         waitFor("Delete to take the P back out") { desc("their-$blank") != "P" }
         inst.sendKeyDownUpSync(KeyEvent.KEYCODE_ESCAPE)
         waitFor("Escape to close the knockout") { !exists("solve-throw") }
+    }
+
+    private fun textOf(tag: String): TextLayoutResult {
+        val out = mutableListOf<TextLayoutResult>()
+        node(tag).fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action!!(out)
+        return out.first()
+    }
+
+    /** Against the computer your corner is "YOUR CORNER", and the hint under the word shows all of its words. */
+    @Test fun pickScreenReadsRight() {
+        launch()
+        tap("home-computer"); tap("setup-start")
+        waitFor("the pick screen") { exists("pick-title") }
+        snap("t60-pick")
+        assertEquals("YOUR CORNER", textOf("pick-corner").layoutInput.text.text)
+        val hint = textOf("pick-status-label")
+        assertEquals("LOWER TOTAL SWINGS FIRST", hint.layoutInput.text.text)
+        // Not hasVisualOverflow: it was true on a tablet that showed every word. This asks whether the last word is drawn, inside its box.
+        val last = hint.lineCount - 1
+        val seen = "lines ${hint.lineCount}, box ${hint.size}, text ${hint.multiParagraph.width} x ${hint.multiParagraph.height}"
+        assertFalse("the hint lost its last words: $seen", hint.multiParagraph.didExceedMaxLines)
+        assertEquals("the hint stops early: $seen", hint.layoutInput.text.length, hint.getLineEnd(last, visibleEnd = true))
+        assertTrue("the hint runs out of its box: $seen",
+            (0..last).all { hint.getLineRight(it) - hint.getLineLeft(it) <= hint.size.width + 1f } && hint.getLineBottom(last) <= hint.size.height + 1f)
     }
 
     // The tests
